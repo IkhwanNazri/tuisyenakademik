@@ -22,7 +22,7 @@ const JANTINA = [
     <div class="grid gap-5 sm:grid-cols-2">
         <MedanInput v-model="form.student_name" class="sm:col-span-2" label="Nama Penuh Pelajar" placeholder="Contoh: Muhammad Ali bin Ahmad" :ralat="ralat.student_name" />
         <MedanInput v-model="form.mykid" label="No. MyKid / IC" inputmode="numeric" maxlength="14" placeholder="Contoh: 150102101234" :ralat="ralat.mykid" />
-        <MedanInput v-model="form.umur" label="Umur (2026)" :pilihan="UMUR" :ralat="ralat.umur" />
+        <MedanInput v-model="form.umur" label="Umur (2027)" :pilihan="UMUR" :ralat="ralat.umur" />
         <MedanInput v-model="form.gender" label="Jantina" :pilihan="JANTINA" :ralat="ralat.gender" />
     </div>
 </template>

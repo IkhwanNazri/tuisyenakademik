@@ -9,7 +9,7 @@
  * jumlah = bayaran pertama pelajar baru (pendaftaran + modul + yuran bulan pertama)
  */
 return [
-    'sesi' => 2026,
+    'sesi' => 2027,
 
     'kelas' => [
         [

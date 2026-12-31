@@ -12,11 +12,14 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Artisan;
 
 // 1. HOME & VIEW DAFTAR
-Route::get('/', function () {
-    return view('index'); // Tunjuk index asal user
-});
+// Homepage: resources/js/Pages/Utama/Index.vue. Kelas dan yuran dari config/pakej.php.
+Route::get('/', fn () => Inertia\Inertia::render('Utama/Index', [
+    'sesi' => config('pakej.sesi'),
+    'kelas' => config('pakej.kelas'),
+    'telefon' => config('pusat.telefon_admin'),
+])->rootView('utama'));
 
-// Cadangan homepage baru. Bila setuju: tukar view('index') di atas kepada view('rumah').
+// Cadangan homepage lama, tidak dipautkan di mana-mana.
 Route::view('/homepage-baru', 'rumah');
 
 // Tukar nama route 'GET' supaya tak clash dengan POST pendaftaran
