@@ -11,6 +11,9 @@ use App\Models\Daftar;
 use App\Models\Pelajar;
 use Tarsoft\Toyyibpay\ToyyibpayFacade;
 use Illuminate\Support\Facades\Log;
+use App\Services\YuranBulanan;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 
 
 class TransactionController extends Controller
@@ -34,117 +37,119 @@ class TransactionController extends Controller
         return $pdf->stream('resit-pembayaran-' . $transaction->id . '.pdf');
     }
 
-    public function payYuran(Request $request)
+    /**
+     * Buka bil Toyyibpay untuk yuran bulanan, modul atau bayaran lain.
+     */
+    public function payYuran(Request $request, YuranBulanan $yuran)
     {
+        $bulanan = $request->type === 'monthly';
+
+        $data = $request->validate([
+            'type' => ['required', Rule::in(['monthly', 'module', 'other'])],
+            'daftar_id' => ['required', 'integer'],
+            'amount' => ['required', 'numeric', 'min:1', 'max:9999'],
+            'bulan' => [Rule::requiredIf($bulanan), 'nullable', Rule::in(YuranBulanan::BULAN)],
+            'tahun' => [Rule::requiredIf($bulanan), 'nullable', 'integer', 'between:'.(now()->year - 1).','.(now()->year + 1)],
+        ]);
+
         $user = Auth::user();
-        $type = $request->type; // 'monthly' or 'module'
-        $amount = $request->amount; // Custom amount from input
-        $bulan = ($type === 'monthly') ? $request->bulan : null;
-        
-        if (!$amount || $amount <= 0) {
-            return back()->with('error', 'Sila masukkan jumlah bayaran yang sah.');
+        $jumlah = round((float) $data['amount'], 2);
+
+        // Hanya anak bawah akaun ini. Kelas diambil dari DB, bukan dari browser.
+        $anak = $yuran->senaraiAnak($user)->firstWhere('daftar_id', (int) $data['daftar_id']);
+
+        if (! $anak) {
+            return back()->with('error', 'Rekod pendaftaran tidak dijumpai. Sila hubungi admin.');
         }
 
-        $kelas_name = $request->kelas;
-        
-        // Find associated daftar_id (from earliest successful registration)
-        $registration = Transaction::where('user_id', $user->id)
-            ->where('type', 'registration')
-            ->orderBy('created_at', 'asc')
-            ->first();
-            
-        if (!$registration) {
-            return back()->with('error', 'Rekod pendaftaran tidak dijumpai. Sila hubungi admin.');
+        if ($bulanan) {
+            $status = $yuran->semak($anak, $data['bulan'], (int) $data['tahun']);
+            $ralat = $this->semakJumlahYuran($jumlah, $status);
+
+            if ($ralat) {
+                return back()->with('error', $ralat);
+            }
         }
 
         try {
             $bill = [
-                'userSecretKey' => config('toyyibpay.key'), // Assuming it's in config or use hardcoded like in DaftarController
-                'categoryCode' => config('toyyibpay.category_code'),
-                'billName' => 'Bayaran ' . ucfirst($type),
-                'billDescription' => 'Bayaran ' . $type . ' untuk kelas ' . $kelas_name,
+                'billName' => 'Bayaran '.ucfirst($data['type']),
+                'billDescription' => 'Bayaran '.$data['type'].' untuk kelas '.$anak['kelas'],
                 'billPriceSetting' => 1,
                 'billPayorInfo' => 1,
-                'billExternalReferenceNo' => 'FEES-' . time(),
-                'billAmount' => (int)($amount * 100),
-                'billReturnUrl' => route('toyyibpay.callback', ['daftar_id' => $registration->daftar_id]),
-                'billCallbackUrl' => route('toyyibpay.callback', ['daftar_id' => $registration->daftar_id]),
+                'billExternalReferenceNo' => 'FEES-'.time(),
+                'billAmount' => (int) round($jumlah * 100), // dalam sen
+                'billReturnUrl' => route('toyyibpay.callback', ['daftar_id' => $anak['daftar_id']]),
+                'billCallbackUrl' => route('toyyibpay.callback', ['daftar_id' => $anak['daftar_id']]),
                 'billTo' => $user->name,
                 'billEmail' => $user->email,
-                'billPhone' => '0123456789', // We should probably store phone in user table
+                'billPhone' => $anak['telefon'],
                 'billPaymentChannel' => '0',
             ];
-            
-            // Note: Use the same hardcoded key from DaftarController if config is not set
-            $uKey = config('toyyibpay.client_secret');
-            $cCode = 'lh21w2f1';
 
-            $data = ToyyibpayFacade::createBill($cCode, (object) $bill);
-            
-            if (isset($data[0]->BillCode)) {
-                $bill_code = $data[0]->BillCode;
-                
-                Transaction::create([
-                    'user_id' => $user->id,
-                    'daftar_id' => $registration->daftar_id,
-                    'type' => $type,
-                    'bulan' => $bulan,
-                    'kelas' => $kelas_name,
-                    'harga_kelas' => $amount,
-                    'jumlah' => $amount,
-                    'bill_code' => $bill_code,
-                    'status' => 'pending',
-                    'tarikh' => now(),
-                ]);
+            $respons = ToyyibpayFacade::createBill(config('toyyibpay.category_code'), (object) $bill);
+            $kodBil = $respons[0]->BillCode ?? null;
 
-                return redirect(ToyyibpayFacade::billPaymentLink($bill_code));
+            if (! $kodBil) {
+                return back()->with('error', 'Gagal menghubungi Toyyibpay. Sila cuba lagi.');
             }
-            
-            return back()->with('error', 'Gagal menghubungi Toyyibpay. Sila cuba lagi.');
-            
+
+            Transaction::create([
+                'user_id' => $user->id,
+                'daftar_id' => $anak['daftar_id'],
+                'type' => $data['type'],
+                'bulan' => $bulanan ? $data['bulan'] : null,
+                'tahun' => $bulanan ? $data['tahun'] : null,
+                'kelas' => $anak['kelas'],
+                'harga_kelas' => $bulanan ? $anak['yuran'] : $jumlah,
+                'jumlah' => $jumlah,
+                'bill_code' => $kodBil,
+                'status' => 'pending',
+                'tarikh' => now(),
+            ]);
+
+            // Laman luar: buka penuh (jalan untuk Vue dan Blade)
+            return Inertia::location(ToyyibpayFacade::billPaymentLink($kodBil));
         } catch (\Exception $e) {
-            Log::error('PayYuran Error: ' . $e->getMessage());
-            return back()->with('error', 'Ralat: ' . $e->getMessage());
-        }
-    }
-    
-    
-    
-    public function bayaranPage()
-{
-    $user = Auth::user();
-    
-    // Get student info
-    $latestTransaction = \App\Models\Transaction::where('user_id', $user->id)
-        ->where('type', 'registration')
-        ->latest()
-        ->first();
-    
-    $student = null;
-    $kelasInfo = null;
-    
-    if ($latestTransaction) {
-        $student = \App\Models\Pelajar::where('daftar_id', $latestTransaction->daftar_id)->first();
-        if ($student) {
-            $kelasInfo = \App\Models\Kelas::where('nama', $student->kelas)->first();
+            Log::error('PayYuran Error: '.$e->getMessage());
+
+            return back()->with('error', 'Sistem pembayaran tidak dapat dihubungi. Sila cuba lagi.');
         }
     }
 
-    // Get monthly payment status
-    $months = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
-    
-    $monthlyStatus = [];
-    foreach ($months as $m) {
-        $paid = \App\Models\Transaction::where('user_id', $user->id)
-            ->where('status', 'success')
-            ->where('type', 'monthly')
-            ->where('bulan', $m)
-            ->sum('jumlah');
-        $monthlyStatus[$m] = $paid;
+    /** Pulangkan mesej ralat, atau null jika jumlah sah. */
+    private function semakJumlahYuran(float $jumlah, array $status): ?string
+    {
+        $tempoh = $status['bulan'].' '.$status['tahun'];
+
+        if ($status['yuran'] <= 0) {
+            return 'Yuran kelas ini belum ditetapkan. Sila hubungi admin.';
+        }
+
+        if ($status['baki'] <= 0) {
+            return "Yuran {$tempoh} sudah dibayar.";
+        }
+
+        if ($jumlah < $status['minimum']) {
+            return "Bayaran minimum untuk {$tempoh} ialah RM ".number_format($status['minimum'], 2).'.';
+        }
+
+        if ($jumlah > $status['baki']) {
+            return "Baki yuran {$tempoh} hanya RM ".number_format($status['baki'], 2).'.';
+        }
+
+        return null;
     }
 
-    return view('user.bayaran', compact('student', 'kelasInfo', 'months', 'monthlyStatus'));
-}
+    public function bayaranPage(YuranBulanan $yuran)
+    {
+        return view('user.bayaran', [
+            'anak' => $yuran->senaraiAnak(Auth::user()),
+            'months' => YuranBulanan::BULAN,
+            'bulanIni' => YuranBulanan::BULAN[now()->month - 1],
+            'tahunIni' => now()->year,
+        ]);
+    }
 
 public function listTransactions()
 {

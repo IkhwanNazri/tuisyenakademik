@@ -12,6 +12,7 @@ class Transaction extends Model
         'daftar_id',
         'type',
         'bulan',
+        'tahun',
         'kelas',
         'jumlah',
         'bill_code',

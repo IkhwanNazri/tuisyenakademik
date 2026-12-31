@@ -2,14 +2,24 @@
 import { Head } from '@inertiajs/vue3'
 import AppLayout from '../../Layouts/AppLayout.vue'
 import StatCard from '../../Components/StatCard.vue'
+import PopupYuran from '../../Components/PopupYuran.vue'
 
 // Data datang dari DashboardController@user
 defineProps({
-    pelajar: Object,
+    anak: Array,
+    tahun: Number,
     jumlahBayaran: Number,
-    statusBulanan: Object,
+    yuranTertunggak: Array,
+    kunciPopup: String,
     acara: Array,
 })
+
+const STATUS = {
+    dibayar: { label: 'Dibayar', kelas: 'bg-green-100 text-green-700' },
+    separa: { label: 'Separuh', kelas: 'bg-amber-100 text-amber-800' },
+    belum: { label: 'Belum', kelas: 'bg-[#F3EFFA] text-[#6B6680] dark:bg-white/5 dark:text-[#A9A4C0]' },
+    tiada: { label: '-', kelas: 'bg-[#F3EFFA] text-[#8C86A3] opacity-60 dark:bg-white/5 dark:text-[#8F8AA8]' },
+}
 
 const rm = (nilai) => `RM ${Number(nilai).toFixed(2)}`
 const tarikh = (nilai) => new Date(nilai).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -20,27 +30,30 @@ const tarikh = (nilai) => new Date(nilai).toLocaleDateString('ms-MY', { day: 'nu
 
     <AppLayout title="Dashboard">
         <!-- Belum ada rekod pelajar -->
-        <p v-if="!pelajar" class="rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">
+        <p v-if="!anak.length" class="rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">
             Tiada rekod pelajar lagi. Rekod akan muncul selepas pembayaran pendaftaran berjaya.
         </p>
 
+        <PopupYuran v-if="yuranTertunggak.length" :senarai="yuranTertunggak" :kunci="kunciPopup" />
+
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StatCard label="Pelajar" :value="pelajar?.nama ?? '-'" :note="pelajar?.kelas" />
+            <StatCard v-for="a in anak" :key="a.daftar_id" label="Pelajar" :value="a.nama" :note="a.kelas" />
             <StatCard label="Jumlah dibayar" :value="rm(jumlahBayaran)" />
         </div>
 
-        <!-- Status yuran bulanan -->
-        <section class="kad-kaca p-5">
-            <h2 class="mb-3 font-semibold">Yuran bulanan</h2>
+        <!-- Status yuran bulanan, satu bahagian bagi setiap anak -->
+        <section v-for="a in anak" :key="a.daftar_id" class="kad-kaca p-5">
+            <h2 class="font-semibold">Yuran bulanan {{ tahun }}</h2>
+            <p class="mb-3 text-sm text-[#6B6680] dark:text-[#A9A4C0]">{{ a.nama }}</p>
             <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                 <div
-                    v-for="(jumlah, bulan) in statusBulanan"
+                    v-for="(status, bulan) in a.statusBulanan"
                     :key="bulan"
                     class="rounded-2xl p-3 text-center text-xs font-semibold"
-                    :class="jumlah > 0 ? 'bg-green-100 text-green-700' : 'bg-[#F3EFFA] text-[#8C86A3] dark:bg-white/5 dark:text-[#8F8AA8]'"
+                    :class="STATUS[status].kelas"
                 >
                     <p>{{ bulan }}</p>
-                    <p class="mt-1">{{ jumlah > 0 ? 'Dibayar' : 'Belum' }}</p>
+                    <p class="mt-1">{{ STATUS[status].label }}</p>
                 </div>
             </div>
         </section>

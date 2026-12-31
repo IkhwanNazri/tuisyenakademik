@@ -24,6 +24,22 @@ class NewPasswordController extends Controller
     }
 
     /**
+     * Link daripada admin (sah 7 hari) -> buka borang tetapkan password.
+     */
+    public function dariPautan(Request $request, User $user): RedirectResponse
+    {
+        // Password sudah pernah ditukar = link ini tidak boleh diguna lagi
+        if (! hash_equals(sha1($user->password), (string) $request->query('cop'))) {
+            return redirect()->route('login')->with('error', 'Link ini sudah digunakan. Sila log masuk.');
+        }
+
+        return redirect()->route('password.reset', [
+            'token' => Password::createToken($user),
+            'email' => $user->email,
+        ]);
+    }
+
+    /**
      * Handle an incoming new password request.
      *
      * @throws \Illuminate\Validation\ValidationException

@@ -1,0 +1,195 @@
+<script setup>
+import { computed, nextTick, ref } from 'vue'
+import { Head, useForm, usePage } from '@inertiajs/vue3'
+import Stepper, { Step } from '../../Components/VueBits/Stepper.vue'
+import CountUp from '../../Components/CountUp.vue'
+import BintangLapan from './BintangLapan.vue'
+import PanelRingkasan from './PanelRingkasan.vue'
+import LangkahKelas from './LangkahKelas.vue'
+import LangkahPelajar from './LangkahPelajar.vue'
+import LangkahPenjaga from './LangkahPenjaga.vue'
+import { semakLangkah, langkahBagiRalat } from './semakan.js'
+
+// Borang pendaftaran awam. Data datang dari DaftarController@create (config/pakej.php)
+const props = defineProps({
+    sesi: { type: Number, required: true },
+    senaraiKelas: { type: Array, required: true },
+})
+
+const JUMLAH_LANGKAH = 3
+const logo = '/images/logo-pwa.webp'
+
+const form = useForm({
+    kelas: '',
+    student_name: '', mykid: '', umur: '', gender: '',
+    guardian_first_name: '', guardian_mobile: '', alamat: '', guardian_email: '',
+    password: '', password_confirmation: '',
+})
+
+// ---------- Kelas & bayaran ----------
+const kelas = computed(() => props.senaraiKelas.find((k) => k.nama === form.kelas) ?? null)
+const bayaran = computed(() => kelas.value?.jumlah ?? 0)
+const labelBayaran = 'Bayar Sekarang (Full Package)'
+
+// ---------- Langkah ----------
+const langkah = ref(1)
+const ralatSetempat = ref({})
+const kandungan = ref(null)
+
+// Ralat dari server + ralat yang disemak di browser
+const ralat = computed(() => ({ ...form.errors, ...ralatSetempat.value }))
+const ralatUmum = computed(() => usePage().props.flash?.error)
+const tajuk = computed(() => [`Pilih Kelas ${props.sesi}`, 'Maklumat Pelajar', 'Maklumat Penjaga'][langkah.value - 1])
+const nota = computed(() => [
+    'Pilih kelas yang sesuai.',
+    'Sila isi maklumat anak/jagaan anda',
+    'Maklumat perhubungan kecemasan & urusan rasmi',
+][langkah.value - 1])
+
+const teksButang = computed(() => {
+    if (form.processing) return 'Menghantar...'
+    return langkah.value === JUMLAH_LANGKAH ? 'Hantar' : 'Teruskan'
+})
+
+const fokusRalatPertama = async () => {
+    await nextTick()
+    const sasaran = kandungan.value.querySelector('.stepper__pane:not(.stepper__pane--leaving) [aria-invalid="true"], [role="alert"]')
+    sasaran?.focus({ preventScroll: true })
+    sasaran?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+
+// Benarkan ke `sasaran` hanya jika semua langkah sebelumnya lengkap
+const pergi = (sasaran) => {
+    for (let n = 1; n < sasaran; n++) {
+        const jumpa = semakLangkah(n, form)
+
+        if (Object.keys(jumpa).length) {
+            ralatSetempat.value = jumpa
+            langkah.value = n
+            fokusRalatPertama()
+            return
+        }
+    }
+
+    ralatSetempat.value = {}
+
+    if (sasaran > JUMLAH_LANGKAH) {
+        hantar()
+        return
+    }
+
+    langkah.value = sasaran
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const hantar = () => {
+    form.post('/daftar', {
+        preserveScroll: true,
+        onError: (ralatServer) => {
+            langkah.value = langkahBagiRalat(ralatServer)
+            fokusRalatPertama()
+        },
+    })
+}
+</script>
+
+<template>
+    <Head title="Daftar">
+        <link head-key="lexend" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap" />
+    </Head>
+
+    <div class="halaman-daftar min-h-[100dvh] bg-[#E6E9F8] text-[#23256B] lg:grid lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)] lg:gap-4 lg:p-4">
+        <PanelRingkasan
+            class="sticky top-4 hidden h-[calc(100dvh-2rem)] min-h-[600px] lg:flex"
+            :kelas="kelas" :bayaran="bayaran" :label-bayaran="labelBayaran" :putaran="(langkah - 1) * 45"
+        />
+
+        <!-- Kepala: telefon & tablet -->
+        <header class="flex items-center justify-between bg-[#373A96] px-5 py-3 text-white lg:hidden">
+            <a href="/"><img :src="logo" alt="Pusat Tuisyen Akademik Terbilang" class="h-14 brightness-0 invert" /></a>
+            <BintangLapan :putaran="(langkah - 1) * 45" class="size-14 text-[#FFD84D]">
+                <span class="text-sm font-semibold text-white" :aria-label="`Langkah ${langkah} daripada 3`">{{ langkah }}/3</span>
+            </BintangLapan>
+        </header>
+
+        <main class="mx-auto flex w-full max-w-3xl flex-col px-4 sm:px-8">
+            <div class="flex-1 pb-8 pt-7 lg:pt-10">
+                <h1 class="text-3xl font-semibold leading-tight tracking-[-.025em] sm:text-4xl">{{ tajuk }}</h1>
+                <p class="mt-2 text-[#55588A]">{{ nota }}</p>
+
+                <p v-if="ralatUmum" role="alert" tabindex="-1" class="squircle [--jejari:18px] mt-5 bg-[#FBE3E8] p-4 text-[#8E1B32]">{{ ralatUmum }}</p>
+
+                <!-- Vue Bits Stepper: penunjuk langkah + peralihan slide ikut arah -->
+                <form ref="kandungan" class="mt-6" novalidate @submit.prevent="pergi(langkah + 1)">
+                    <Stepper
+                        :step="langkah" :on-step-change="pergi" linear
+                        theme="light" accent-color="#373A96" :frame="false" :show-footer="false" width="100%" :radius="22"
+                        :style="{ '--stepper-ink': '#23256B', '--stepper-muted': '#55588A' }"
+                    >
+                        <Step title="Kelas">
+                            <LangkahKelas :form="form" :ralat="ralat" :senarai-kelas="senaraiKelas" :sesi="sesi" />
+                        </Step>
+                        <Step title="Pelajar">
+                            <LangkahPelajar :form="form" :ralat="ralat" />
+                        </Step>
+                        <Step title="Penjaga">
+                            <LangkahPenjaga :form="form" :ralat="ralat" />
+                        </Step>
+                    </Stepper>
+                    <button type="submit" class="hidden" tabindex="-1" aria-hidden="true"></button>
+                </form>
+            </div>
+
+            <!-- Bar tindakan: sentiasa di bawah skrin -->
+            <div class="bar-tindakan squircle [--jejari:28px] sticky bottom-3 z-10 mb-3 flex items-center gap-2 p-2.5 lg:ml-auto">
+                <div class="min-w-0 flex-1 pl-3 lg:hidden">
+                    <p class="text-xl font-semibold leading-tight">RM<CountUp :ke="bayaran" :tempoh="600" /></p>
+                    <p class="truncate text-xs text-[#474A7D]">{{ kelas?.nama ?? 'Belum pilih kelas' }}</p>
+                </div>
+                <button v-if="langkah > 1" type="button" class="butang squircle [--jejari:20px] bg-[#DDE0F4] px-4 sm:px-6" aria-label="Kembali" :disabled="form.processing" @click="pergi(langkah - 1)">
+                    <!-- Telefon: anak panah sahaja, supaya harga muat -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-5 sm:hidden" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+                    <span class="hidden sm:inline">Kembali</span>
+                </button>
+                <button type="button" class="butang squircle [--jejari:20px] bg-[#373A96] px-5 text-white hover:bg-[#2B2E80] sm:px-8" :disabled="form.processing" @click="pergi(langkah + 1)">
+                    {{ teksButang }}<span v-if="langkah === JUMLAH_LANGKAH && !form.processing" class="hidden sm:inline">&nbsp;pendaftaran</span>
+                </button>
+            </div>
+        </main>
+    </div>
+</template>
+
+<style>
+/* Squircle: Chrome & Edge guna corner-shape, browser lain dapat sudut bulat biasa */
+.squircle { border-radius: var(--jejari, 24px); }
+@supports (corner-shape: squircle) {
+    .squircle { border-radius: calc(var(--jejari, 24px) * 1.7); corner-shape: squircle; }
+}
+
+.halaman-daftar { font-family: 'Lexend', system-ui, sans-serif; }
+
+/* Bar kaca: kandungan mengalir di bawahnya */
+.halaman-daftar .bar-tindakan {
+    background: rgba(255, 255, 255, .78);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 12px 32px -12px rgba(35, 37, 107, .35);
+}
+
+.halaman-daftar .butang {
+    height: 3rem;
+    flex: none;
+    font-size: .9375rem;
+    font-weight: 600;
+    transition: transform .12s ease-out, background-color .15s ease;
+}
+.halaman-daftar .butang:active { transform: scale(.97); }
+.halaman-daftar .butang:disabled { opacity: .6; }
+.halaman-daftar .butang:focus-visible { outline: 3px solid #FFD84D; outline-offset: 2px; }
+
+@media (prefers-reduced-transparency: reduce) {
+    .halaman-daftar .bar-tindakan { background: #fff; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .halaman-daftar .butang:active { transform: none; }
+}
+</style>

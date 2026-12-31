@@ -1,0 +1,44 @@
+<?php
+
+/*
+ * Pakej kelas pada borang pendaftaran awam (/daftar).
+ * Ubah harga atau jadual di sini sahaja: paparan dan bil Toyyibpay kedua-duanya baca fail ini.
+ *
+ * jumlah = bayaran pertama pelajar baru (pendaftaran + modul + yuran bulan pertama)
+ */
+return [
+    'sesi' => 2026,
+
+    'kelas' => [
+        [
+            'nama' => 'Kelas Membaca',
+            'pendaftaran' => 30, 'modul' => 70, 'yuran' => 80, 'jumlah' => 180,
+            'hari' => ['Sabtu'], 'masa' => '8.30am - 10.30am',
+        ],
+        [
+            'nama' => 'Tahun 3 & 4',
+            'pendaftaran' => 30, 'modul' => 100, 'yuran' => 100, 'jumlah' => 230,
+            'hari' => ['Isnin', 'Selasa'], 'masa' => '8.00pm - 10.00pm',
+        ],
+        [
+            'nama' => 'Tahun 5 & 6',
+            'pendaftaran' => 30, 'modul' => 100, 'yuran' => 120, 'jumlah' => 250,
+            'hari' => ['Khamis', 'Jumaat'], 'masa' => '8.00pm - 10.00pm',
+        ],
+        [
+            'nama' => 'Tingkatan 1',
+            'pendaftaran' => 30, 'modul' => 80, 'yuran' => 80, 'jumlah' => 190,
+            'hari' => ['Sabtu'], 'masa' => '8.30am - 10.30am',
+        ],
+        [
+            'nama' => 'Tingkatan 2 & 3',
+            'pendaftaran' => 30, 'modul' => 80, 'yuran' => 80, 'jumlah' => 190,
+            'hari' => ['Sabtu'], 'masa' => '10.30am - 12.30pm',
+        ],
+        [
+            'nama' => 'Tingkatan 4 & 5',
+            'pendaftaran' => 30, 'modul' => 100, 'yuran' => 100, 'jumlah' => 230,
+            'hari' => ['Rabu', 'Sabtu'], 'masa' => '8.00pm - 10.00pm',
+        ],
+    ],
+];

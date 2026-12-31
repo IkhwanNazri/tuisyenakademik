@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\DaftarController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TransactionController;
@@ -14,9 +15,7 @@ Route::get('/', function () {
 });
 
 // Tukar nama route 'GET' supaya tak clash dengan POST pendaftaran
-Route::get('/daftar', function () {
-    return view('daftar');
-})->name('daftar');
+Route::get('/daftar', [DaftarController::class, 'create'])->name('daftar');
 
 // 2. LOGIC PENDAFTARAN
 Route::post('/daftar', [DaftarController::class, 'register'])->name('daftar.submit');
@@ -27,6 +26,11 @@ Route::post('/payment/upload/{bill_code}', [DaftarController::class, 'processMan
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Link WhatsApp daripada admin: ibu bapa tetapkan password sendiri
+Route::get('/akaun/{user}/password', [\App\Http\Controllers\Auth\NewPasswordController::class, 'dariPautan'])
+    ->middleware('signed')
+    ->name('akaun.password');
 
 // 4. TOYYIBPAY & TRANSAKSI
 Route::match(['get', 'post'], '/toyyibpay/callback', [DaftarController::class, 'callback'])->name('toyyibpay.callback');
@@ -42,11 +46,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('role:admin,superadmin')
         ->name('panel');
 
-    // CRUD Pendaftaran (Vue): admin & superadmin
-    Route::middleware('role:admin,superadmin')->prefix('panel')->group(function () {
-        Route::resource('pendaftaran', \App\Http\Controllers\Admin\PendaftaranController::class)
-            ->only(['index', 'store', 'update', 'destroy'])
-            ->parameters(['pendaftaran' => 'daftar']);
+    // Halaman pengurusan (Vue): admin & superadmin
+    Route::middleware('role:admin,superadmin')->prefix('panel')->name('panel.')->group(function () {
+        $crud = ['index', 'store', 'update', 'destroy'];
+
+        Route::resource('pendaftaran', Admin\PendaftaranController::class)->only($crud)->parameters(['pendaftaran' => 'daftar']);
+        Route::post('pendaftaran/{daftar}/akaun', [Admin\PendaftaranController::class, 'bukaAkaun'])->name('pendaftaran.akaun');
+        Route::resource('pelajar', Admin\PelajarController::class)->only($crud);
+        Route::resource('kelas', Admin\KelasController::class)->only($crud)->parameters(['kelas' => 'kelas']);
+        Route::resource('transaksi', Admin\TransaksiController::class)->only($crud);
+        Route::resource('kehadiran', Admin\KehadiranController::class)->only($crud);
+
+        Route::get('imbas-qr', [Admin\KehadiranController::class, 'imbas'])->name('imbas');
+        Route::post('imbas-qr', [Admin\KehadiranController::class, 'rekodImbasan'])->name('imbas.rekod');
     });
 });
 
@@ -90,38 +102,7 @@ Route::middleware('auth')->group(function () {
 
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/bayaran', function () {
-        $user = Auth::user();
-        
-        $latestTransaction = \App\Models\Transaction::where('user_id', $user->id)
-            ->where('type', 'registration')
-            ->latest()
-            ->first();
-        
-        $student = null;
-        $kelasInfo = null;
-        
-        if ($latestTransaction) {
-            $student = \App\Models\Pelajar::where('daftar_id', $latestTransaction->daftar_id)->first();
-            if ($student) {
-                $kelasInfo = \App\Models\Kelas::where('nama', $student->kelas)->first();
-            }
-        }
-
-        $months = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
-        
-        $monthlyStatus = [];
-        foreach ($months as $m) {
-            $paid = \App\Models\Transaction::where('user_id', $user->id)
-                ->where('status', 'success')
-                ->where('type', 'monthly')
-                ->where('bulan', $m)
-                ->sum('jumlah');
-            $monthlyStatus[$m] = $paid;
-        }
-
-        return view('user.bayaran', compact('student', 'kelasInfo', 'months', 'monthlyStatus'));
-    })->name('bayaran.page');
+    Route::get('/bayaran', [TransactionController::class, 'bayaranPage'])->name('bayaran.page');
     
     // OR alternatif guna prefix lain
     // Route::get('/portal/bayaran', function () { ... })->name('portal.bayaran');

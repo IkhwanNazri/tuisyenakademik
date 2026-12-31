@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Kelas;
+use App\Models\Transaction;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * Semua kiraan yuran bulanan ada di sini:
+ * dashboard, popup dan halaman bayaran guna kiraan yang sama.
+ */
+class YuranBulanan
+{
+    public const BULAN = [
+        'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun',
+        'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember',
+    ];
+
+    /**
+     * Anak-anak bawah satu akaun ibu bapa, dengan yuran kelas masing-masing.
+     */
+    public function senaraiAnak(User $user): Collection
+    {
+        return Transaction::with('daftar.pelajar')
+            ->where('user_id', $user->id)
+            ->where('type', 'registration')
+            ->where('status', 'success')
+            ->oldest()
+            ->get()
+            ->filter(fn (Transaction $pendaftaran) => $pendaftaran->daftar !== null)
+            ->unique('daftar_id')
+            ->map(fn (Transaction $pendaftaran) => $this->maklumatAnak($pendaftaran))
+            ->values();
+    }
+
+    /**
+     * Status satu bulan bagi seorang anak: yuran, jumlah dibayar dan baki.
+     */
+    public function semak(array $anak, string $bulan, int $tahun): array
+    {
+        $dibayar = (float) Transaction::where('daftar_id', $anak['daftar_id'])
+            ->where('type', 'monthly')
+            ->where('status', 'success')
+            ->where('bulan', $bulan)
+            ->where('tahun', $tahun)
+            ->sum('jumlah');
+
+        // Bayaran pendaftaran pelajar baru sudah termasuk yuran bulan pertama
+        if ($this->termasukDalamPendaftaran($anak, $bulan, $tahun)) {
+            $dibayar = max($dibayar, $anak['yuran']);
+        }
+
+        $baki = round(max(0, $anak['yuran'] - $dibayar), 2);
+
+        return [
+            'daftar_id' => $anak['daftar_id'],
+            'nama' => $anak['nama'],
+            'kelas' => $anak['kelas'],
+            'bulan' => $bulan,
+            'tahun' => $tahun,
+            'yuran' => $anak['yuran'],
+            'dibayar' => $dibayar,
+            'baki' => $baki,
+            // Boleh bayar separuh dahulu, tetapi tidak kurang daripada itu
+            'minimum' => min($baki, round($anak['yuran'] / 2, 2)),
+        ];
+    }
+
+    /**
+     * Yuran bulan ini yang belum habis dibayar (untuk popup di dashboard).
+     */
+    public function tertunggakBulanIni(User $user): array
+    {
+        $bulan = self::BULAN[now()->month - 1];
+        $tahun = now()->year;
+
+        return $this->senaraiAnak($user)
+            ->map(fn (array $anak) => $this->semak($anak, $bulan, $tahun))
+            ->filter(fn (array $status) => $status['baki'] > 0)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Status 12 bulan: ['Januari' => 'dibayar', 'Februari' => 'separa', 'Mac' => 'belum', ...]
+     * 'tiada' = bulan sebelum anak itu mendaftar.
+     */
+    public function statusSetahun(array $anak, int $tahun): array
+    {
+        $bulanDaftar = $anak['tarikh_daftar']->copy()->startOfMonth();
+        $status = [];
+
+        foreach (self::BULAN as $indeks => $bulan) {
+            $semakan = $this->semak($anak, $bulan, $tahun);
+            $sebelumDaftar = Carbon::create($tahun, $indeks + 1, 1)->lt($bulanDaftar);
+
+            $status[$bulan] = match (true) {
+                $semakan['dibayar'] > 0 && $semakan['baki'] <= 0 => 'dibayar',
+                $semakan['dibayar'] > 0 => 'separa',
+                $sebelumDaftar => 'tiada',
+                default => 'belum',
+            };
+        }
+
+        return $status;
+    }
+
+    private function maklumatAnak(Transaction $pendaftaran): array
+    {
+        $daftar = $pendaftaran->daftar;
+        $kelas = $daftar->pelajar?->kelas ?? $daftar->kelas;
+
+        return [
+            'daftar_id' => $daftar->id,
+            'nama' => $daftar->pelajar?->nama ?? $daftar->student_name,
+            'kelas' => $kelas,
+            'yuran' => $this->yuranKelas($kelas),
+            'telefon' => $daftar->guardian_mobile,
+            'tarikh_daftar' => $pendaftaran->tarikh ?? $pendaftaran->created_at,
+            'bayar_pendaftaran' => $pendaftaran->jumlah > 0,
+        ];
+    }
+
+    /**
+     * Yuran daripada Senarai Kelas (admin). Jika tiada, guna config/pakej.php.
+     */
+    private function yuranKelas(string $kelas): float
+    {
+        $yuran = (float) Kelas::where('nama', $kelas)->value('yuran_bulanan');
+
+        if ($yuran > 0) {
+            return $yuran;
+        }
+
+        $pakej = collect(config('pakej.kelas'))->firstWhere('nama', $kelas);
+
+        return (float) ($pakej['yuran'] ?? 0);
+    }
+
+    private function termasukDalamPendaftaran(array $anak, string $bulan, int $tahun): bool
+    {
+        $tarikh = $anak['tarikh_daftar'];
+
+        return $anak['bayar_pendaftaran']
+            && $tarikh->year === $tahun
+            && self::BULAN[$tarikh->month - 1] === $bulan;
+    }
+}

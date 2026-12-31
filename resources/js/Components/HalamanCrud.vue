@@ -1,0 +1,211 @@
+<script setup>
+/**
+ * Halaman CRUD kongsi: ringkasan, borang tambah/edit, carian, tab, jadual, pagination.
+ * Setiap halaman hanya beri `medan` (borang) dan `lajur` (jadual).
+ *
+ * Ubah rupa satu sel jadual dengan slot: <template #sel-status="{ baris }">...</template>
+ */
+import { computed, ref, watch } from 'vue'
+import { Head, router, useForm } from '@inertiajs/vue3'
+import AppLayout from '../Layouts/AppLayout.vue'
+import CountUp from './CountUp.vue'
+import Pagination from './Pagination.vue'
+
+const props = defineProps({
+    tajuk: { type: String, required: true },
+    url: { type: String, required: true },         // contoh: /panel/pelajar
+    senarai: { type: Object, required: true },     // hasil paginate()
+    tapis: { type: Object, required: true },       // { cari, status }
+    ringkasan: { type: Array, default: () => [] }, // [{ label, nilai }]
+    tab: { type: Array, default: () => [] },       // [{ kunci, label, bil }]
+    lajur: { type: Array, required: true },        // [{ kunci, label }]
+    // [{ kunci, label, jenis, pilihan: [{ nilai, label }], wajib, separuh, asal }]
+    medan: { type: Array, required: true },
+    petunjukCari: { type: String, default: 'Cari...' },
+})
+
+// ---------- Gaya (sama dengan sistem laporan pegawai bertugas) ----------
+const kadClass = 'rounded-2xl bg-white ring-1 ring-[#EEEAF6] dark:bg-[#1A1826] dark:ring-white/[.06]'
+const inputClass = 'w-full rounded-xl border border-[#E4DCF7] bg-white/70 px-4 py-2.5 text-sm text-[#29233F] shadow-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-200 dark:border-white/10 dark:bg-[#232033] dark:text-[#EEEBFA]'
+const tabAktif = 'border-purple-800 bg-purple-800 text-white shadow-md shadow-purple-900/20'
+const tabBiasa = 'border-[#E4DCF7] bg-white/70 text-gray-600 hover:border-purple-300 hover:text-purple-700 dark:border-white/10 dark:bg-white/5 dark:text-[#C9C4DE]'
+
+// ---------- Carian & tab ----------
+const cari = ref(props.tapis.cari)
+const status = ref(props.tapis.status ?? 'semua')
+
+const muatSemula = () => {
+    router.get(props.url, { cari: cari.value, status: status.value }, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    })
+}
+
+let pemasa
+watch(cari, () => {
+    clearTimeout(pemasa)
+    pemasa = setTimeout(muatSemula, 300) // tunggu pengguna berhenti menaip
+})
+
+const pilihTab = (kunci) => {
+    status.value = kunci
+    muatSemula()
+}
+
+// ---------- Borang ----------
+const nilaiKosong = () => Object.fromEntries(props.medan.map((m) => [m.kunci, m.asal ?? '']))
+const form = useForm(nilaiKosong())
+const idEdit = ref(null) // null = mod tambah
+const borang = ref(null)
+
+const isiBorang = (nilai) => {
+    form.clearErrors()
+    props.medan.forEach((m) => { form[m.kunci] = nilai[m.kunci] ?? '' })
+}
+
+const mulaEdit = (baris) => {
+    idEdit.value = baris.id
+    isiBorang(baris)
+    borang.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+const batal = () => {
+    idEdit.value = null
+    isiBorang(nilaiKosong())
+}
+
+const simpan = () => {
+    const pilihan = { preserveScroll: true, onSuccess: batal }
+
+    if (idEdit.value) form.put(`${props.url}/${idEdit.value}`, pilihan)
+    else form.post(props.url, pilihan)
+}
+
+const padam = (baris) => {
+    if (!confirm('Padam rekod ini?')) return
+
+    router.delete(`${props.url}/${baris.id}`, {
+        preserveScroll: true,
+        onSuccess: () => { if (idEdit.value === baris.id) batal() },
+    })
+}
+
+const teksButang = computed(() => {
+    if (form.processing) return 'Menyimpan...'
+    return idEdit.value ? 'Kemas kini' : 'Simpan'
+})
+</script>
+
+<template>
+    <Head :title="tajuk" />
+
+    <AppLayout :title="tajuk">
+        <div class="space-y-5 text-[#29233F] dark:text-[#EEEBFA]">
+            <!-- RINGKASAN -->
+            <dl class="flex flex-wrap items-baseline gap-x-8 gap-y-2 px-1 text-[13px]">
+                <div v-for="r in ringkasan" :key="r.label" class="flex items-baseline gap-2">
+                    <dt class="text-[#6B6680] dark:text-[#8F8AA8]">{{ r.label }}</dt>
+                    <dd class="text-[16px] font-semibold">{{ r.awalan }}<CountUp :ke="r.nilai" /></dd>
+                </div>
+            </dl>
+
+            <div class="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]">
+                <!-- BORANG TAMBAH / EDIT -->
+                <section ref="borang" :class="kadClass" class="h-fit p-6">
+                    <h3 class="mb-5 text-[16px] font-semibold">{{ idEdit ? 'Edit rekod' : 'Tambah rekod' }}</h3>
+
+                    <form class="grid grid-cols-2 gap-4" @submit.prevent="simpan">
+                        <div v-for="m in medan" :key="m.kunci" :class="m.separuh ? 'col-span-1' : 'col-span-2'">
+                            <label :for="m.kunci" class="mb-1.5 block text-sm font-semibold">{{ m.label }}</label>
+
+                            <select v-if="m.pilihan" :id="m.kunci" v-model="form[m.kunci]" :required="m.wajib" :class="inputClass">
+                                <option value="">Pilih</option>
+                                <option v-for="p in m.pilihan" :key="p.nilai" :value="p.nilai">{{ p.label }}</option>
+                            </select>
+
+                            <input
+                                v-else
+                                :id="m.kunci" v-model="form[m.kunci]"
+                                :type="m.jenis ?? 'text'" :step="m.jenis === 'number' ? '0.01' : undefined"
+                                :required="m.wajib" :class="inputClass"
+                            />
+
+                            <p v-if="form.errors[m.kunci]" class="mt-1 text-xs text-red-600">{{ form.errors[m.kunci] }}</p>
+                        </div>
+
+                        <div class="col-span-2 flex gap-2 pt-1">
+                            <button
+                                type="submit" :disabled="form.processing"
+                                class="h-11 flex-1 rounded-full bg-purple-900 px-5 text-sm font-medium text-white transition hover:bg-purple-800 disabled:opacity-50"
+                            >
+                                {{ teksButang }}
+                            </button>
+                            <button
+                                v-if="idEdit" type="button"
+                                class="h-11 rounded-full px-5 text-sm font-medium text-[#6B6680] ring-1 ring-[#E4DCF7] hover:bg-[#F3EFFA] dark:text-[#C9C4DE] dark:ring-white/10 dark:hover:bg-white/5"
+                                @click="batal"
+                            >
+                                Batal
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <div class="min-w-0 space-y-5">
+                    <!-- CARIAN & TAB -->
+                    <section :class="kadClass" class="p-5">
+                        <input v-model="cari" type="search" :placeholder="petunjukCari" :aria-label="petunjukCari" :class="inputClass" />
+
+                        <div v-if="tab.length" class="mt-4 flex flex-wrap gap-2">
+                            <button
+                                v-for="t in tab" :key="t.kunci" type="button"
+                                class="rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition"
+                                :class="status === t.kunci ? tabAktif : tabBiasa"
+                                @click="pilihTab(t.kunci)"
+                            >
+                                {{ t.label }} <span class="ml-1 opacity-70">({{ t.bil }})</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- JADUAL -->
+                    <section :class="kadClass" class="overflow-hidden">
+                        <div class="flex items-center justify-between border-b border-purple-100/70 px-5 py-4 dark:border-white/[.06]">
+                            <h3 class="font-bold">Rekod {{ tajuk.toLowerCase() }}</h3>
+                            <span class="rounded-lg bg-purple-100 px-3 py-1.5 text-xs font-bold text-purple-800">{{ senarai.total }} Rekod</span>
+                        </div>
+
+                        <div class="tanpa-skrol overflow-x-auto">
+                            <table class="w-full table-auto text-left text-sm">
+                                <thead>
+                                    <tr class="border-b border-purple-100/70 text-[11px] uppercase tracking-wider text-gray-500 dark:border-white/[.06] dark:text-[#8F8AA8]">
+                                        <th v-for="l in lajur" :key="l.kunci" class="whitespace-nowrap px-4 py-3.5">{{ l.label }}</th>
+                                        <th class="px-4 py-3.5 text-right">Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-purple-100/50 dark:divide-white/[.06]">
+                                    <tr v-for="baris in senarai.data" :key="baris.id" class="transition hover:bg-purple-50/40 dark:hover:bg-white/5">
+                                        <td v-for="l in lajur" :key="l.kunci" class="px-4 py-4">
+                                            <slot :name="`sel-${l.kunci}`" :baris="baris">{{ baris[l.kunci] ?? '-' }}</slot>
+                                        </td>
+                                        <td class="whitespace-nowrap px-4 py-4 text-right text-xs font-semibold">
+                                            <slot name="tindakan" :baris="baris" />
+                                            <button type="button" class="rounded-lg px-2.5 py-2 text-purple-700 hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-white/5" @click="mulaEdit(baris)">Edit</button>
+                                            <button type="button" class="rounded-lg px-2.5 py-2 text-red-500 hover:bg-red-50 hover:text-red-700 dark:hover:bg-white/5" @click="padam(baris)">Padam</button>
+                                        </td>
+                                    </tr>
+                                    <tr v-if="!senarai.data.length">
+                                        <td :colspan="lajur.length + 1" class="px-4 py-10 text-center text-gray-500">Tiada rekod.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="px-5 pb-4"><Pagination :links="senarai.links" /></div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </AppLayout>
+</template>

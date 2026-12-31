@@ -11,12 +11,26 @@ use Tarsoft\Toyyibpay\ToyyibpayFacade;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 
 class DaftarController extends Controller
 {
+    /** Borang pendaftaran awam (Vue). */
+    public function create()
+    {
+        return Inertia::render('Daftar/Index', [
+            'sesi' => config('pakej.sesi'),
+            'senaraiKelas' => config('pakej.kelas'),
+        ]);
+    }
+
     public function register(Request $request)
     {
         try {
+            // Harga diambil dari config/pakej.php, bukan dari browser, supaya tidak boleh diubah
+            $pakej = collect(config('pakej.kelas'))->firstWhere('nama', $request->kelas);
+            $request->merge(['harga_kelas' => $pakej['jumlah'] ?? null]);
+
             $request->validate([
                 // 1.0 Enrollment Information
                
@@ -37,7 +51,8 @@ class DaftarController extends Controller
              
              
                 'guardian_email' => 'required|email',
-                'password' => 'required|string|min:3',
+                'guardian_mobile' => 'required|string|min:9',
+                'password' => 'required|string|min:8',
                 'password_confirmation' => 'required|same:password',
                
            
@@ -68,7 +83,7 @@ class DaftarController extends Controller
                 'guardian_email.required' => 'Alamat email diperlukan.',
                 'guardian_email.email' => 'Format alamat email tidak sah.',
                 'password.required' => 'Kata laluan diperlukan.',
-                'password.min' => 'Kata laluan mestilah sekurang-kurangnya 3 aksara.',
+                'password.min' => 'Kata laluan mestilah sekurang-kurangnya 8 aksara.',
                 'password_confirmation.required' => 'Pengesahan kata laluan diperlukan.',
                 'password_confirmation.same' => 'Kata laluan dan pengesahan kata laluan tidak sepadan.',
                 // 'guardian_relation.required' => 'Hubungan dengan pelajar diperlukan.',
@@ -190,55 +205,6 @@ class DaftarController extends Controller
                     ->withInput();
             }
 
-            // --- LOGIK KHAS UNTUK PELAJAR SEDIA ADA (MANUAL) ---
-            if ($request->payment_method == 'manual') {
-                try {
-                    // 1. Update status pendaftaran terus jadi paid
-                    $daftar->update(['status' => 'paid']);
-                    
-                    // 2. Cipta akaun User supaya mereka boleh login terus
-                    $user = User::create([
-                        'name' => $request->guardian_first_name,
-                        'email' => $request->guardian_email,
-                        'password' => bcrypt($request->password),
-                        'role' => 'user', // Kita set role sebagai user biasa
-                    ]);
-                    
-                    // 3. Rekodkan dalam table transactions sebagai bukti pendaftaran manual
-                    Transaction::create([
-                        'user_id' => $user->id,
-                        'daftar_id' => $daftar->id,
-                        'type' => 'registration',
-                        'kelas' => $request->kelas,
-                        'harga_kelas' => $request->harga_kelas,
-                        'jumlah' => 0, // Pelajar lama dah bayar/skip pendaftaran
-                        'bill_code' => 'MANUAL-' . strtoupper(uniqid()),
-                        'status' => 'success',
-                        'tarikh' => now(),
-                    ]);
-
-                    // 4. Cipta rekod Pelajar untuk QR Code
-                    $kelasRecord = \App\Models\Kelas::where('nama', $request->kelas)->first();
-                    
-                    Pelajar::create([
-                        'nama' => $request->student_name,
-                        'kelas' => $request->kelas,
-                        'kelas_id' => $kelasRecord?->id, // Link kan ke table kelas
-                        'daftar_id' => $daftar->id,
-                    ]);
-
-                    Log::info('Pendaftaran Manual Pelajar Lama Berjaya: ' . $user->email);
-                    
-                    return redirect('/login')->with('success', 'Akaun anda telah berjaya dicipta sebagai pelajar sedia ada! Sila login dengan email dan password yang anda daftarkan.');
-                    
-                } catch (\Exception $e) {
-                    Log::error('Ralat Pendaftaran Manual: ' . $e->getMessage());
-                    if (isset($daftar)) $daftar->delete(); // Padam balik kalau gagal
-                    return redirect('/daftar')->with('error', 'Sistem gagal mendaftarkan pelajar lama. Sila pastikan email ini belum pernah digunakan.');
-                }
-            }
-            // --- END LOGIK KHAS ---
-
             // Cipta bill Toyyibpay (Untuk Pelajar Baru sahaja)
             try {
                 // Debug: Log data yang akan dihantar
@@ -356,7 +322,7 @@ class DaftarController extends Controller
                 Log::info('Toyyibpay Debug - Redirect URL:', ['payment_url' => $paymentUrl]);
 
                 // Redirect ke payment link
-                return redirect($paymentUrl);
+                return Inertia::location($paymentUrl); // laman luar: buka penuh
                 
             } catch (\Exception $toyyibpayError) {
                 Log::error('Toyyibpay Error: ' . $toyyibpayError->getMessage());
@@ -406,7 +372,8 @@ class DaftarController extends Controller
 {
     Log::info('Toyyibpay Callback:', $request->all());
     
-    $statusId = $request->status_id;
+    // Return URL hantar `status_id`, callback server Toyyibpay hantar `status`
+    $statusId = $request->status_id ?? $request->status;
     $billCode = $request->billcode;
     $daftarId = $request->daftar_id;
     
@@ -460,12 +427,18 @@ class DaftarController extends Controller
             if ($transaction->type === 'registration') {
                 return redirect('/login')->with('success', 'Pembayaran pendaftaran berjaya! Sila login dengan email dan password anda.');
             } else {
-                return redirect('/user')->with('success', 'Pembayaran ' . $transaction->type . ' berjaya! Terima kasih.');
+                return redirect('/dashboard')->with('success', 'Pembayaran berjaya! Terima kasih.');
             }
             
         } else {
-            // Payment failed
-            $transaction->update(['status' => 'failed']);
+            // 3 = gagal. Status lain kekal pending, dan bayaran yang sudah berjaya tidak diubah.
+            if ($statusId == 3 && $transaction->status !== 'success') {
+                $transaction->update(['status' => 'failed']);
+            }
+
+            if ($transaction->type !== 'registration') {
+                return redirect('/dashboard')->with('error', 'Pembayaran belum berjaya. Sila cuba lagi.');
+            }
             
             return redirect('/daftar')
                 ->with('error', 'Pembayaran tidak berjaya. Sila cuba lagi.')

@@ -30,29 +30,12 @@
             @endif
 
             <!-- STUDENT INFO CARD -->
-            @if($student)
-            <div class="bg-gradient-to-br from-slate-700 via-slate-600 to-slate-800 rounded-[40px] p-8 shadow-2xl shadow-slate-200 relative overflow-hidden">
-                <div class="relative z-10">
-                    <p class="text-slate-300 text-[10px] font-black uppercase tracking-[0.2em] opacity-80 mb-2">Maklumat Pelajar</p>
-                    <h3 class="text-3xl font-black text-white mb-6">{{ $student->nama }}</h3>
-                    
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="py-3 px-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/10">
-                            <p class="text-[8px] font-black text-slate-100 uppercase mb-1 opacity-60 tracking-widest">Kelas</p>
-                            <p class="text-sm font-black text-white uppercase tracking-wide">{{ $student->kelas }}</p>
-                        </div>
-                        <div class="py-3 px-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/10">
-                            <p class="text-[8px] font-black text-slate-100 uppercase mb-1 opacity-60 tracking-widest">Yuran Bulanan</p>
-                            <p class="text-sm font-black text-white">RM {{ number_format($kelasInfo->yuran_bulanan ?? 80, 2) }}</p>
-                        </div>
-                    </div>
-                </div>
-                <!-- Decor -->
-                <div class="absolute top-[-20px] right-[-20px] opacity-5">
-                    <i class="fa-solid fa-graduation-cap text-[200px] rotate-12"></i>
-                </div>
+            @foreach($anak as $a)
+            <div class="bg-slate-700 rounded-[32px] p-6 text-white">
+                <h3 class="text-2xl font-black">{{ $a['nama'] }}</h3>
+                <p class="mt-1 text-sm">{{ $a['kelas'] }}, yuran RM {{ number_format($a['yuran'], 2) }} sebulan</p>
             </div>
-            @endif
+            @endforeach
 
             <!-- PAYMENT FORM -->
             <div class="bg-white rounded-[40px] p-8 shadow-sm border border-slate-100">
@@ -63,15 +46,22 @@
                     <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Portal Bayaran</h3>
                 </div>
 
-                @if($student)
+                @if($anak->isNotEmpty())
                 @php
-                    $yuranBulanan = $kelasInfo->yuran_bulanan ?? 80;
+                    $yuranBulanan = $anak->first()['yuran'];
                     $minimumPayment = $yuranBulanan / 2;
                 @endphp
                 
                 <form action="{{ route('pay.yuran') }}" method="POST" id="payment-form" class="space-y-6">
                     @csrf
-                    <input type="hidden" name="kelas" value="{{ $student->kelas }}">
+                    <div class="space-y-2">
+                        <label for="anak-select" class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-2">Pelajar</label>
+                        <select name="daftar_id" id="anak-select" class="block w-full px-5 py-4 bg-slate-50 border-transparent rounded-2xl focus:bg-white focus:ring-2 focus:ring-indigo-500 font-bold text-xs text-slate-700" onchange="tukarAnak()">
+                            @foreach($anak as $a)
+                                <option value="{{ $a['daftar_id'] }}" data-minimum="{{ $a['yuran'] / 2 }}">{{ $a['nama'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                     <input type="hidden" id="yuran-bulanan" value="{{ $yuranBulanan }}">
                     <input type="hidden" id="minimum-payment" value="{{ $minimumPayment }}">
                     
@@ -89,7 +79,12 @@
                             <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-2">Bulan</label>
                             <select name="bulan" id="month-select" class="block w-full px-5 py-4 bg-slate-50 border-transparent rounded-2xl focus:bg-white focus:ring-2 focus:ring-indigo-500 font-bold text-xs text-slate-700 transition-all appearance-none">
                                 @foreach($months as $m)
-                                    <option value="{{ $m }}">{{ $m }}</option>
+                                    <option value="{{ $m }}" @selected($m === $bulanIni)>{{ $m }}</option>
+                                @endforeach
+                            </select>
+                            <select name="tahun" aria-label="Tahun" class="block w-full px-5 py-4 bg-slate-50 border-transparent rounded-2xl focus:bg-white focus:ring-2 focus:ring-indigo-500 font-bold text-xs text-slate-700">
+                                @foreach([$tahunIni - 1, $tahunIni, $tahunIni + 1] as $t)
+                                    <option value="{{ $t }}" @selected($t === $tahunIni)>{{ $t }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -113,7 +108,7 @@
                         <!-- Minimum Payment Notice -->
                         <div id="minimum-notice" class="mt-4">
                             <p class="text-[8px] font-bold text-indigo-400 px-4 py-1.5 bg-white rounded-full inline-block">
-                                Minimum bayaran: <span class="font-black text-indigo-600">RM {{ number_format($minimumPayment, 2) }}</span> (separuh dari yuran bulanan)
+                                Minimum bayaran: <span id="minimum-papar" class="font-black text-indigo-600">RM {{ number_format($minimumPayment, 2) }}</span> (separuh dari yuran bulanan)
                             </p>
                         </div>
                         
@@ -189,6 +184,17 @@
     </style>
     
     <script>
+        // Setiap anak mungkin kelas lain, jadi bayaran minimum pun lain
+        function tukarAnak() {
+            const pilihan = document.getElementById('anak-select').selectedOptions[0];
+            const minimum = parseFloat(pilihan.dataset.minimum);
+
+            document.getElementById('minimum-payment').value = minimum;
+            document.getElementById('minimum-papar').textContent = 'RM ' + minimum.toFixed(2);
+            document.getElementById('min-amount-display').textContent = minimum.toFixed(2);
+            toggleMonthSelect();
+        }
+
         function toggleMonthSelect() {
             const type = document.getElementById('payment-type').value;
             const container = document.getElementById('month-select-container');

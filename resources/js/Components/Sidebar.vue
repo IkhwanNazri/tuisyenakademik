@@ -14,7 +14,7 @@ const bilMenu = computed(() => page.props.bilMenu ?? {})
 const open = ref(true)
 const logoUrl = '/images/logo-pwa.webp' // dalam folder public/
 
-const aktif = (href) => page.url === href || page.url.startsWith(href + '?') || page.url.startsWith(href + '/')
+const aktif = (href) => page.url.split('?')[0] === href
 </script>
 
 <template>

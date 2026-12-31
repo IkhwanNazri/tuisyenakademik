@@ -8,42 +8,35 @@ use App\Models\Kelas;
 use App\Models\Pelajar;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\YuranBulanan;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    private const BULAN = [
-        'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun',
-        'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember',
-    ];
-
     /**
      * Dashboard ibu bapa / pelajar (role: user).
      */
-    public function user(Request $request): Response
+    public function user(Request $request, YuranBulanan $yuran): Response
     {
         $user = $request->user();
+        $tahun = now()->year;
 
-        // Pendaftaran pertama user ini -> cari pelajar & kelasnya
-        $pendaftaran = Transaction::where('user_id', $user->id)
-            ->where('type', 'registration')
-            ->latest()
-            ->first();
-
-        $pelajar = $pendaftaran
-            ? Pelajar::where('daftar_id', $pendaftaran->daftar_id)->first()
-            : null;
-
-        $jumlahBayaran = Transaction::where('user_id', $user->id)
-            ->where('status', 'success')
-            ->sum('jumlah');
+        $anak = $yuran->senaraiAnak($user)->map(fn (array $anak) => [
+            'daftar_id' => $anak['daftar_id'],
+            'nama' => $anak['nama'],
+            'kelas' => $anak['kelas'],
+            'statusBulanan' => $yuran->statusSetahun($anak, $tahun),
+        ]);
 
         return Inertia::render('Dashboard/User', [
-            'pelajar' => $pelajar?->only(['id', 'nama', 'kelas']),
-            'jumlahBayaran' => (float) $jumlahBayaran,
-            'statusBulanan' => $this->statusBulanan($user->id),
+            'anak' => $anak,
+            'tahun' => $tahun,
+            'jumlahBayaran' => (float) Transaction::where('user_id', $user->id)->where('status', 'success')->sum('jumlah'),
+            'yuranTertunggak' => $yuran->tertunggakBulanIni($user),
+            // ID session bertukar setiap kali login, jadi popup keluar semula
+            'kunciPopup' => sha1($request->session()->getId()),
             'acara' => Event::orderBy('start')->take(5)->get(['title', 'start', 'end', 'color']),
         ]);
     }
@@ -64,23 +57,5 @@ class DashboardController extends Controller
             'transaksiTerkini' => Transaction::latest()->take(8)
                 ->get(['id', 'type', 'bulan', 'jumlah', 'status', 'created_at']),
         ]);
-    }
-
-    /**
-     * Jumlah dibayar setiap bulan: ['Januari' => 50, 'Februari' => 0, ...]
-     */
-    private function statusBulanan(int $userId): array
-    {
-        $status = [];
-
-        foreach (self::BULAN as $bulan) {
-            $status[$bulan] = (float) Transaction::where('user_id', $userId)
-                ->where('status', 'success')
-                ->where('type', 'monthly')
-                ->where('bulan', $bulan)
-                ->sum('jumlah');
-        }
-
-        return $status;
     }
 }
