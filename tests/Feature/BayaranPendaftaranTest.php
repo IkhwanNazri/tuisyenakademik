@@ -25,7 +25,7 @@ class BayaranPendaftaranTest extends TestCase
 
         $daftar = Daftar::forceCreate(array_merge($wajib, [
             'student_name' => 'Anak Ujian', 'kelas' => 'Tahun 5', 'guardian_first_name' => 'Ibu Ujian',
-            'guardian_email' => 'ibu@example.test', 'guardian_mobile' => '012-345 6789',
+            'guardian_ic' => '850102101234', 'guardian_email' => 'ibu@example.test', 'guardian_mobile' => '012-345 6789',
             'password' => 'rahsia-123', 'status' => 'pending',
         ]));
 
@@ -46,8 +46,19 @@ class BayaranPendaftaranTest extends TestCase
         $this->get('/toyyibpay/callback?status_id=1&billcode=BIL1')->assertRedirectContains('/bayaran-berjaya/');
 
         $this->assertSame('', DB::table('daftars')->where('id', $daftar->id)->value('password'));
-        $this->post('/login', ['email' => 'ibu@example.test', 'password' => 'rahsia-123']);
+        $this->post('/login', ['ic' => '850102-10-1234', 'password' => 'rahsia-123']);
         $this->assertAuthenticatedAs(User::firstWhere('email', 'ibu@example.test'));
+    }
+
+    public function test_akaun_tetap_dibuka_jika_ic_sudah_dipakai_semasa_menunggu_bayaran(): void
+    {
+        Http::fake(['*' => Http::response([['billpaymentStatus' => 1]])]);
+        $this->pendaftaran();
+        User::factory()->create(['ic' => '850102101234']);
+
+        $this->get('/toyyibpay/callback?status_id=1&billcode=BIL1')->assertRedirectContains('/bayaran-berjaya/');
+
+        $this->assertNull(User::firstWhere('email', 'ibu@example.test')->ic);
     }
 
     public function test_page_berjaya_ada_link_resit_yang_boleh_dibuka(): void

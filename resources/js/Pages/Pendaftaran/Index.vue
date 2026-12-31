@@ -43,7 +43,7 @@ const lajur = [
 
 const medan = computed(() => [
     { kunci: 'student_name', label: 'Nama pelajar', wajib: true },
-    { kunci: 'mykid', label: 'MyKid', wajib: true, separuh: true },
+    { kunci: 'mykid', label: 'MyKid / IC anak (jika ada)', separuh: true },
     {
         kunci: 'gender', label: 'Jantina', wajib: true, separuh: true,
         pilihan: [{ nilai: 'Lelaki', label: 'Lelaki' }, { nilai: 'Perempuan', label: 'Perempuan' }],
@@ -55,6 +55,7 @@ const medan = computed(() => [
     { kunci: 'harga_kelas', label: 'Harga kelas (RM)', jenis: 'number', wajib: true, separuh: true },
     { kunci: 'alamat', label: 'Alamat', wajib: true },
     { kunci: 'guardian_first_name', label: 'Nama penjaga', wajib: true },
+    { kunci: 'guardian_ic', label: 'No. IC penjaga (untuk login)', separuh: true },
     { kunci: 'guardian_email', label: 'Emel penjaga', jenis: 'email', wajib: true },
     { kunci: 'guardian_mobile', label: 'No. telefon', wajib: true, separuh: true },
     {
@@ -66,7 +67,7 @@ const medan = computed(() => [
 
 <template>
     <HalamanCrud
-        tajuk="Pendaftaran" url="/panel/pendaftaran" petunjuk-cari="Cari pelajar, penjaga, emel atau MyKid..."
+        tajuk="Pendaftaran" url="/panel/pendaftaran" petunjuk-cari="Cari pelajar, penjaga, emel atau No. IC..."
         :senarai="senarai" :tapis="tapis" :ringkasan="ringkasan" :tab="tab" :lajur="lajur" :medan="medan"
     >
         <template #sel-student_name="{ baris }">

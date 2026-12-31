@@ -8,6 +8,21 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('ic')) {
+            $this->merge(['ic' => User::bersihIc($this->ic)]);
+        }
+    }
+
+    public function messages(): array
+    {
+        return [
+            'ic.digits' => 'No. IC mestilah 12 digit nombor.',
+            'ic.unique' => 'No. IC ini sudah dipakai akaun lain.',
+        ];
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -17,6 +32,7 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'ic' => ['sometimes', 'bail', 'nullable', 'string', 'digits:12', Rule::unique(User::class)->ignore($this->user()->id)],
             'email' => [
                 'required',
                 'string',

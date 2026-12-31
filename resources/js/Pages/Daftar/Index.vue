@@ -27,9 +27,9 @@ const logo = '/images/logo-pwa.webp'
 
 const form = useForm({
     kelas: props.kelasDipilih,
-    student_name: '', mykid: '', umur: '', gender: '',
+    student_name: '', mykid: '', tiada_mykid: false, umur: '', gender: '',
     guardian_first_name: props.akaun?.nama ?? '', guardian_mobile: props.akaun?.telefon ?? '',
-    alamat: props.akaun?.alamat ?? '', guardian_email: props.akaun?.email ?? '',
+    alamat: props.akaun?.alamat ?? '', guardian_ic: '', guardian_email: props.akaun?.email ?? '',
     password: '', password_confirmation: '',
 })
 
@@ -52,7 +52,7 @@ const nota = computed(() => [
     'Maklumat perhubungan kecemasan & urusan rasmi',
 ][langkah.value - 1])
 
-// ---------- MyKid / email sudah didaftarkan ----------
+// ---------- MyKid / IC penjaga / email sudah didaftarkan ----------
 const alert = ref(null)
 const menyemak = ref(false)
 

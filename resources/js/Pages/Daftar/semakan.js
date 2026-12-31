@@ -4,18 +4,20 @@ const wajib = (form, medan) => Object.fromEntries(
     Object.entries(medan).filter(([kunci]) => !form[kunci].trim()),
 )
 
+const cukup12 = (ic) => ic.replace(/\D/g, '').length === 12
+
 const semakKelas = (form) => wajib(form, { kelas: 'Sila pilih satu kelas dahulu.' })
 
 const semakPelajar = (form) => {
     const ralat = wajib(form, {
         student_name: 'Sila isi nama penuh pelajar.',
-        mykid: 'Sila isi nombor MyKid atau IC.',
         umur: 'Sila pilih umur pelajar.',
         gender: 'Sila pilih jantina pelajar.',
     })
 
-    if (!ralat.mykid && form.mykid.replace(/\D/g, '').length !== 12) {
-        ralat.mykid = 'Nombor MyKid mestilah 12 digit nombor.'
+    // Tidak wajib, tetapi "Tiada" mesti ditekan supaya medan kosong bukan kerana terlupa
+    if (!form.tiada_mykid && !cukup12(form.mykid)) {
+        ralat.mykid = form.mykid.trim() ? 'Nombor MyKid mestilah 12 digit nombor.' : 'Isi nombor, atau tekan "Tiada" jika belum ada.'
     }
 
     return ralat
@@ -34,6 +36,9 @@ const semakPenjaga = (form, { sudahLogin, passwordMinimum }) => {
     }
     if (sudahLogin) return ralat // tiada password baru
 
+    if (!cukup12(form.guardian_ic)) {
+        ralat.guardian_ic = form.guardian_ic.trim() ? 'No. IC mestilah 12 digit nombor.' : 'Sila isi No. IC penjaga.'
+    }
     if (form.password.length < passwordMinimum) {
         ralat.password = `Password mestilah sekurang-kurangnya ${passwordMinimum} aksara.`
     }
@@ -57,16 +62,16 @@ export const langkahBagiRalat = (ralat) => {
 }
 
 // Medan yang mungkin sudah didaftarkan, ikut langkah
-const MEDAN_PENDUA = { 2: 'mykid', 3: 'guardian_email' }
+const MEDAN_PENDUA = { 2: ['mykid'], 3: ['guardian_ic', 'guardian_email'] }
 
 /** Tanya server. Pulangkan nama medan yang sudah didaftarkan, atau null. */
 export const semakSudahDaftar = async (langkah, form, sudahLogin) => {
-    const medan = MEDAN_PENDUA[langkah]
-    if (!medan || (medan === 'guardian_email' && sudahLogin)) return null
+    const medan = (MEDAN_PENDUA[langkah] ?? []).filter((kunci) => form[kunci].trim())
+    if (!medan.length || (langkah === 3 && sudahLogin)) return null
 
     try {
-        const { data } = await window.axios.post('/daftar/semak', { [medan]: form[medan] })
-        return data[medan] ? medan : null
+        const { data } = await window.axios.post('/daftar/semak', Object.fromEntries(medan.map((kunci) => [kunci, form[kunci]])))
+        return medan.find((kunci) => data[kunci]) ?? null
     } catch {
         return null // talian putus: server semak semula semasa borang dihantar
     }

@@ -1,5 +1,5 @@
 <script setup>
-// Alert: No. MyKid atau email sudah didaftarkan. Buka: ref.buka('mykid', '150102101234')
+// Alert: No. MyKid, IC penjaga atau email sudah didaftarkan. Buka: ref.buka('mykid', '150102101234')
 import { computed, ref } from 'vue'
 
 const props = defineProps({ sudahLogin: { type: Boolean, default: false } })
@@ -11,6 +11,12 @@ const MESEJ = {
         teks: 'Pelajar ini sudah ada dalam sistem. Semak nombor jika tersalah taip, atau log masuk untuk lihat rekodnya.',
         betulkan: 'Semak nombor',
         ralat: 'No. MyKid ini sudah didaftarkan.',
+    },
+    guardian_ic: {
+        tajuk: 'No. IC ini sudah ada akaun',
+        teks: 'Log masuk dahulu, kemudian tekan "Daftar anak lain" supaya semua anak berada dalam satu akaun.',
+        betulkan: 'Semak nombor',
+        ralat: 'No. IC ini sudah ada akaun.',
     },
     guardian_email: {
         tajuk: 'Email ini sudah ada akaun',

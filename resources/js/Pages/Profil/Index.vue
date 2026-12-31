@@ -1,6 +1,6 @@
 <script setup>
 // Profil semua role: nama, emel, password, mod gelap, anak (ibu bapa) dan log keluar.
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import AppLayout from '../../Layouts/AppLayout.vue'
 import Helaian from '../../Components/Helaian.vue'
@@ -32,8 +32,13 @@ const helaianAkaun = ref(null)
 const helaianPassword = ref(null)
 const disimpan = ref('')
 
-const maklumat = useForm({ name: user.value.name, email: user.value.email })
+const maklumat = useForm({ name: user.value.name, ic: user.value.ic ?? '', email: user.value.email })
 const kataLaluan = useForm({ current_password: '', password: '', password_confirmation: '' })
+
+// Dari kad "Isi No. IC anda" di Home
+onMounted(() => {
+    if (new URLSearchParams(window.location.search).get('isi') === 'ic') helaianAkaun.value.buka()
+})
 
 const simpanMaklumat = () => maklumat.patch('/profile', {
     preserveScroll: true,
@@ -54,7 +59,8 @@ const simpanPassword = () => kataLaluan.put('/password', {
 
 const MEDAN_AKAUN = [
     { kunci: 'name', label: 'Nama', jenis: 'text', auto: 'name' },
-    { kunci: 'email', label: 'Emel', jenis: 'email', auto: 'email' },
+    { kunci: 'ic', label: 'No. IC (untuk log masuk)', jenis: 'text', papan: 'numeric', had: 14, pilihan: true },
+    { kunci: 'email', label: 'Emel (untuk resit dan peringatan)', jenis: 'email', auto: 'email' },
 ]
 const MEDAN_PASSWORD = [
     { kunci: 'current_password', label: 'Password sekarang', jenis: 'password', auto: 'current-password' },
@@ -82,7 +88,7 @@ const WARNA_ANAK = ['bg-[#FFD02E] text-[#3A2600]', 'bg-[#5AB2FF] text-[#06294A]'
                 <p v-if="disimpan" role="status" class="flex items-center gap-2 rounded-3xl bg-[#DDF6E8] px-5 py-3.5 font-medium text-[#14633A] md:col-span-2"><Ikon :ikon="ikonTanda" :tebal="2.5" class="text-xl" />{{ disimpan }}</p>
 
                 <section class="kad-kilat overflow-hidden py-2" :class="!anak.length && 'md:col-span-2'" aria-label="Akaun">
-                    <BarisProfil label="Nama dan emel" :ikon="ikonProfil" @tekan="helaianAkaun.buka()" />
+                    <BarisProfil label="Nama, No. IC dan emel" :ikon="ikonProfil" @tekan="helaianAkaun.buka()" />
                     <BarisProfil label="Tukar password" @tekan="helaianPassword.buka()" />
                     <BarisProfil label="Mod gelap" :ikon="ikonBulan" :suis="gelap" @tekan="tukar" />
                     <BarisProfil v-if="['mati', 'hidup'].includes(notifikasi)" label="Notification" :ikon="ikonLoceng" :suis="notifikasi === 'hidup'" @tekan="notifikasi === 'hidup' ? matikan() : hidupkan()" />
@@ -108,7 +114,7 @@ const WARNA_ANAK = ['bg-[#FFD02E] text-[#3A2600]', 'bg-[#5AB2FF] text-[#06294A]'
         </div>
 
         <CaraPasangIphone ref="caraIphone" />
-        <Helaian ref="helaianAkaun" tajuk="Nama dan emel" sub="Resit dan peringatan dihantar ke emel ini">
+        <Helaian ref="helaianAkaun" tajuk="Nama, No. IC dan emel">
             <BorangProfil :form="maklumat" :medan="MEDAN_AKAUN" butang="Simpan" @hantar="simpanMaklumat" />
         </Helaian>
         <Helaian ref="helaianPassword" tajuk="Tukar password">

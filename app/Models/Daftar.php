@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -14,7 +13,7 @@ class Daftar extends Model
         // 2.0 Student Details
         'student_name', 'mykid', 'gender' ,'kelas','jumlah','harga_kelas','alamat','umur',
         // 3.0 Guardian Info
-        'guardian_first_name', 'guardian_email',  'guardian_mobile',
+        'guardian_first_name', 'guardian_ic', 'guardian_email',  'guardian_mobile',
         // 4.0 Spouse Info
         'password',
         'status',
@@ -30,14 +29,18 @@ class Daftar extends Model
     /** Pendaftaran yang sudah selesai. Yang belum dibayar tidak dikira supaya ibu bapa boleh cuba semula. */
     public static function mykidSudahDaftar(string $mykid): bool
     {
-        return self::selesaiIkutMykid($mykid)->exists();
+        return self::whereRaw("REPLACE(REPLACE(mykid, '-', ''), ' ', '') = ?", [preg_replace('/\D/', '', $mykid)])
+            ->where(fn ($q) => $q->where('status', 'paid')->orWhereHas('pelajar'))
+            ->exists();
     }
 
-    /** Pendaftaran selesai bagi MyKid ini, ditaip dengan atau tanpa sengkang. */
-    public static function selesaiIkutMykid(string $mykid): Builder
+    /** Akaun ibu bapa bagi pendaftaran ini. Ikut transaksi dahulu: email akaun mungkin sudah ditukar. */
+    public function akaunIbuBapa(): ?User
     {
-        return self::whereRaw("REPLACE(REPLACE(mykid, '-', ''), ' ', '') = ?", [preg_replace('/\D/', '', $mykid)])
-            ->where(fn ($q) => $q->where('status', 'paid')->orWhereHas('pelajar'));
+        $ibuBapa = fn () => User::where('role', User::ROLE_USER);
+
+        return $ibuBapa()->whereHas('transactions', fn ($q) => $q->where('daftar_id', $this->id))->first()
+            ?? $ibuBapa()->where('email', $this->guardian_email)->first();
     }
 
     public function pelajar(): HasOne

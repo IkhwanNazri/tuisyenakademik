@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,6 +33,7 @@ class PendaftaranController extends Controller
                 $q->where('student_name', 'like', "%{$cari}%")
                     ->orWhere('guardian_first_name', 'like', "%{$cari}%")
                     ->orWhere('guardian_email', 'like', "%{$cari}%")
+                    ->orWhere('guardian_ic', 'like', "%{$cari}%")
                     ->orWhere('mykid', 'like', "%{$cari}%");
             }))
             ->when($status === 'paid', fn ($q) => $q->where('status', 'paid'))
@@ -44,6 +46,8 @@ class PendaftaranController extends Controller
                     'id', 'student_name', 'mykid', 'gender', 'kelas', 'harga_kelas', 'alamat',
                     'guardian_first_name', 'guardian_email', 'guardian_mobile', 'status',
                 ]),
+                // IC akaun ialah yang dipakai untuk login. Ibu bapa mungkin mengisinya sendiri di Profil
+                'guardian_ic' => ($akaun = $d->akaunIbuBapa()) ? $akaun->ic : $d->guardian_ic,
                 'adaAkaun' => Transaction::where('daftar_id', $d->id)
                     ->where('type', 'registration')
                     ->where('status', 'success')
@@ -84,7 +88,12 @@ class PendaftaranController extends Controller
 
     public function update(Request $request, Daftar $daftar): RedirectResponse
     {
-        $daftar->update($this->sahkan($request));
+        $data = $this->sahkan($request, $akaun = $daftar->akaunIbuBapa());
+
+        DB::transaction(function () use ($daftar, $data, $akaun) {
+            $daftar->update($data);
+            $akaun?->update(['ic' => $data['guardian_ic'] ?? null]);
+        });
 
         return back()->with('success', 'Pendaftaran dikemas kini.');
     }
@@ -112,6 +121,7 @@ class PendaftaranController extends Controller
             $user ??= User::create([
                 'name' => $daftar->guardian_first_name,
                 'email' => $daftar->guardian_email,
+                'ic' => User::icBebas($daftar->guardian_ic),
                 'password' => Str::random(32),
                 'role' => User::ROLE_USER,
             ]);
@@ -160,19 +170,25 @@ class PendaftaranController extends Controller
         ]);
     }
 
-    private function sahkan(Request $request): array
+    private function sahkan(Request $request, ?User $akaun = null): array
     {
+        $request->merge(['guardian_ic' => User::bersihIc($request->guardian_ic)]);
+
         return $request->validate([
             'student_name' => ['required', 'string', 'max:255'],
-            'mykid' => ['required', 'string', 'max:20'],
+            'mykid' => ['nullable', 'string', 'max:20'],
             'gender' => ['required', 'string', 'max:20'],
             'kelas' => ['required', 'string', 'max:100'],
             'harga_kelas' => ['required', 'numeric', 'min:0'],
             'alamat' => ['required', 'string', 'max:500'],
             'guardian_first_name' => ['required', 'string', 'max:255'],
+            'guardian_ic' => ['bail', 'nullable', 'string', 'digits:12', $akaun ? Rule::unique(User::class, 'ic')->ignore($akaun->id) : 'string'],
             'guardian_email' => ['required', 'email', 'max:255'],
             'guardian_mobile' => ['required', 'string', 'max:20'],
             'status' => ['required', 'string', 'max:20'],
+        ], [
+            'guardian_ic.digits' => 'No. IC mestilah 12 digit nombor.',
+            'guardian_ic.unique' => 'No. IC ini sudah dipakai akaun lain.',
         ]);
     }
 }

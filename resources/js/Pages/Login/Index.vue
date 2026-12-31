@@ -1,7 +1,7 @@
 <script setup>
 /**
  * Login semua role. Data: AuthController@showLogin
- * Ibu bapa guna No. IC anak (papan nombor). Guru dan admin tukar ke email; pilihan itu diingat pada peranti.
+ * Guna No. IC sendiri (papan nombor). Akaun yang belum ada IC tukar ke email; pilihan itu diingat pada peranti.
  * Telefon: gambar di atas, borang melekat di bawah supaya medan dan butang dalam jangkauan ibu jari.
  * Desktop: panel ungu di kiri, borang di kanan.
  *
@@ -36,12 +36,12 @@ const siapKenal = () => {
 
 const form = useForm({ ic: '', email: '', password: '', remember: false })
 
-// ---------- Cara login: 'ic' (ibu bapa) atau 'email' (guru, admin) ----------
+// ---------- Cara login: 'ic' atau 'email' (belum isi IC, guru, admin) ----------
 const CARA = 'cara-login'
 const cara = ref(localStorage.getItem(CARA) === 'email' ? 'email' : 'ic')
 const MEDAN_CARA = {
-    ic: { label: 'No. IC anak', tukar: 'Guru atau admin? Guna email', atribut: { type: 'text', inputmode: 'numeric', maxlength: 14 } },
-    email: { label: 'Email', tukar: 'Ibu bapa? Guna No. IC anak', atribut: { type: 'email', inputmode: 'email' } },
+    ic: { label: 'No. IC', tukar: 'Log masuk guna email', atribut: { type: 'text', inputmode: 'numeric', maxlength: 14 } },
+    email: { label: 'Email', tukar: 'Log masuk guna No. IC', atribut: { type: 'email', inputmode: 'email' } },
 }
 const medanCara = computed(() => MEDAN_CARA[cara.value])
 const inputCara = ref(null)

@@ -41,7 +41,11 @@ const atribut = computed(() => ({
             <option v-for="p in pilihan" :key="p.nilai" :value="p.nilai">{{ p.label }}</option>
         </select>
         <textarea v-else-if="komponen === 'textarea'" v-model="nilai" rows="3" v-bind="{ ...$attrs, ...atribut }"></textarea>
-        <input v-else v-model="nilai" :type="jenis" v-bind="{ ...$attrs, ...atribut }" />
+        <div v-else class="relative">
+            <input v-model="nilai" :type="jenis" v-bind="{ ...$attrs, ...atribut }" :class="$slots.butang && 'pr-28'" />
+            <!-- Butang kecil dalam medan, contoh: "Tiada" -->
+            <div v-if="$slots.butang" class="absolute inset-y-1.5 right-1.5 flex"><slot name="butang" /></div>
+        </div>
 
         <p v-if="ralat" :id="`${id}-ralat`" class="mt-1.5 text-sm text-[#B3243F]">{{ ralat }}</p>
     </div>

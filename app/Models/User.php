@@ -3,7 +3,6 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -30,6 +29,7 @@ class User extends Authenticatable implements FilamentUser
     protected $fillable = [
         'name',
         'email',
+        'ic',
         'password',
         'role',
     ];
@@ -106,20 +106,16 @@ class User extends Authenticatable implements FilamentUser
         };
     }
 
-    /**
-     * Akaun ibu bapa bagi No. IC anak, untuk login. Biasanya satu sahaja.
-     * Ikut transaksi dahulu: pautan itu kekal walaupun ibu bapa menukar email akaun.
-     */
-    public static function ikutIcAnak(string $ic): Collection
+    /** 800101-10-1234 -> 800101101234. Kosong = null. */
+    public static function bersihIc(mixed $ic): mixed
     {
-        $daftar = Daftar::selesaiIkutMykid($ic)->get(['id', 'guardian_email']);
-        $ibuBapa = fn () => self::where('role', self::ROLE_USER);
+        return is_string($ic) ? (preg_replace('/[\s-]/', '', $ic) ?: null) : $ic;
+    }
 
-        $akaun = $ibuBapa()->whereHas('transactions', fn ($q) => $q->whereIn('daftar_id', $daftar->pluck('id')))->get();
-
-        return $akaun->isNotEmpty()
-            ? $akaun
-            : $ibuBapa()->whereIn('email', $daftar->pluck('guardian_email')->filter())->get();
+    /** IC untuk akaun baru. Null jika sudah dipakai akaun lain, supaya akaun tetap dapat dibuka selepas bayaran. */
+    public static function icBebas(?string $ic): ?string
+    {
+        return $ic && self::where('ic', $ic)->doesntExist() ? $ic : null;
     }
 
     public function guru(): HasOne

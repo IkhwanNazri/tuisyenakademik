@@ -21,9 +21,8 @@ defineProps({
             Anak ini akan masuk ke akaun <strong class="break-words font-semibold">{{ akaun.email }}</strong>.
         </p>
         <template v-else>
-            <div class="sm:col-span-2">
-                <MedanInput v-model="form.guardian_email" label="Email" jenis="email" autocomplete="email" placeholder="Contoh: ali@gmail.com" :ralat="ralat.guardian_email" />
-            </div>
+            <MedanInput v-model="form.guardian_ic" label="No. IC Penjaga (untuk log masuk)" inputmode="numeric" maxlength="14" autocomplete="username" placeholder="Contoh: 850102101234" :ralat="ralat.guardian_ic" />
+            <MedanInput v-model="form.guardian_email" label="Email (untuk resit)" jenis="email" autocomplete="email" placeholder="Contoh: ali@gmail.com" :ralat="ralat.guardian_email" />
             <MedanInput v-model="form.password" label="Password" jenis="password" autocomplete="new-password" :placeholder="`Minimum ${passwordMinimum} aksara`" :ralat="ralat.password" />
             <MedanInput v-model="form.password_confirmation" label="Pengesahan Password" jenis="password" autocomplete="new-password" placeholder="Taip semula password" :ralat="ralat.password_confirmation" />
         </template>

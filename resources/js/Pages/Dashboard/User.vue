@@ -8,6 +8,7 @@ import { Head } from '@inertiajs/vue3'
 import AppLayout from '../../Layouts/AppLayout.vue'
 import PopupYuran from '../../Components/PopupYuran.vue'
 import KadApp from './IbuBapa/KadApp.vue'
+import KadIc from './IbuBapa/KadIc.vue'
 import HeroTelefon from './IbuBapa/HeroTelefon.vue'
 import PaparTelefon from './IbuBapa/PaparTelefon.vue'
 import PaparDesktop from './IbuBapa/PaparDesktop.vue'
@@ -45,6 +46,7 @@ const yuranAnak = computed(() => yuranBelum.value.filter((y) => y.daftar_id === 
                 Tiada rekod pelajar lagi. Rekod akan muncul selepas pembayaran pendaftaran berjaya.
             </p>
 
+            <KadIc />
             <KadApp />
             <PaparTelefon v-if="telefon" :anak="anak" :semasa="semasa" :tahun="tahun" :banner="banner" />
             <PaparDesktop v-else v-model="dipilih" :anak="anak" :semasa="semasa" :jumlah-bayaran="jumlahBayaran" :tahun="tahun" :transaksi="transaksi" :kalendar="kalendar" />

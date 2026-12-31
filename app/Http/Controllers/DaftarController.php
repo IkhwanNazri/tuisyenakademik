@@ -52,16 +52,19 @@ class DaftarController extends Controller
         ];
     }
 
-    /** Semakan awal borang: MyKid atau email yang sudah didaftarkan. register() semak semula. */
+    /** Semakan awal borang: MyKid, IC penjaga atau email yang sudah didaftarkan. register() semak semula. */
     public function semak(Request $request): JsonResponse
     {
         $data = $request->validate([
             'mykid' => ['nullable', 'string', 'max:20'],
+            'guardian_ic' => ['nullable', 'string', 'max:20'],
             'guardian_email' => ['nullable', 'string', 'max:255'],
         ]);
+        $ic = User::bersihIc($data['guardian_ic'] ?? null);
 
         return response()->json([
             'mykid' => filled($data['mykid'] ?? null) && Daftar::mykidSudahDaftar($data['mykid']),
+            'guardian_ic' => $ic && ! $this->akaunSediaAda($request) && User::where('ic', $ic)->exists(),
             'guardian_email' => filled($data['guardian_email'] ?? null)
                 && ! $this->akaunSediaAda($request)
                 && User::where('email', $data['guardian_email'])->exists(),
@@ -76,10 +79,13 @@ class DaftarController extends Controller
                 $passwordRawak = Str::random(32); // tidak digunakan, kerana akaun sudah ada
                 $request->merge([
                     'guardian_email' => $request->user()->email,
+                    'guardian_ic' => $request->user()->ic,
                     'password' => $passwordRawak,
                     'password_confirmation' => $passwordRawak,
                 ]);
             }
+
+            $request->merge(['guardian_ic' => User::bersihIc($request->guardian_ic)]);
 
             // Harga diambil dari config/pakej.php, bukan dari browser, supaya tidak boleh diubah
             $pakej = collect(config('pakej.kelas'))->firstWhere('nama', $request->kelas);
@@ -93,7 +99,7 @@ class DaftarController extends Controller
                 
                 // 2.0 Student Details
                 'student_name' => 'required|string|min:2',
-                'mykid' => 'required|string',
+                'mykid' => 'nullable|string|max:20', // anak belum ada IC
                 'umur' => 'required|string',
                 'gender' => 'required|string',
                 'alamat' => 'required|string',
@@ -104,6 +110,7 @@ class DaftarController extends Controller
                 'guardian_first_name' => 'required|string|min:2',
              
              
+                'guardian_ic' => ['bail', $this->akaunSediaAda($request) ? 'nullable' : 'required', 'string', 'digits:12'],
                 'guardian_email' => 'required|email',
                 'guardian_mobile' => 'required|string|min:9',
                 'password' => 'required|string|min:'.config('pusat.password_minimum'),
@@ -121,8 +128,6 @@ class DaftarController extends Controller
                 
                 'student_name.required' => 'Nama pelajar diperlukan.',
                 'student_name.min' => 'Nama pelajar terlalu pendek.',
-                'mykid.required' => 'Nombor MyKid diperlukan.',
-                'mykid.min' => 'Nombor MyKid mestilah sekurang-kurangnya 12 digit.',
                 
            
                 'gender.required' => 'Jantina diperlukan.',
@@ -132,8 +137,8 @@ class DaftarController extends Controller
                 'guardian_first_name.required' => 'Nama pertama penjaga diperlukan.',
                 'guardian_first_name.min' => 'Nama pertama penjaga terlalu pendek.',
                 
-                // 'guardian_ic.required' => 'Nombor IC penjaga diperlukan.',
-                // 'guardian_ic.min' => 'Nombor IC penjaga mestilah sekurang-kurangnya 3 digit.',
+                'guardian_ic.required' => 'No. IC penjaga diperlukan.',
+                'guardian_ic.digits' => 'No. IC penjaga mestilah 12 digit nombor.',
                 'guardian_email.required' => 'Alamat email diperlukan.',
                 'guardian_email.email' => 'Format alamat email tidak sah.',
                 'password.required' => 'Kata laluan diperlukan.',
@@ -150,8 +155,14 @@ class DaftarController extends Controller
                 // 'how_know.required' => 'Sila pilih bagaimana anda tahu tentang kami.',
             ]);
 
-            if (Daftar::mykidSudahDaftar($request->mykid)) {
+            if (filled($request->mykid) && Daftar::mykidSudahDaftar($request->mykid)) {
                 throw ValidationException::withMessages(['mykid' => 'No. MyKid ini sudah didaftarkan.']);
+            }
+
+            if (! $this->akaunSediaAda($request) && User::where('ic', $request->guardian_ic)->exists()) {
+                throw ValidationException::withMessages([
+                    'guardian_ic' => 'No. IC ini sudah ada akaun. Log masuk dahulu, kemudian tekan "Daftar anak lain".',
+                ]);
             }
 
             // Email sudah ada akaun: jangan buat akaun kedua, minta login dahulu
@@ -183,7 +194,7 @@ class DaftarController extends Controller
                 // 3.0 Guardian Info
                 'guardian_first_name' => $request->guardian_first_name,
                 
-                // 'guardian_ic' => $request->guardian_ic,
+                'guardian_ic' => $request->guardian_ic,
                 'guardian_email' => $request->guardian_email,
                 'password' => $request->password,
                 // 'guardian_relation' => $request->guardian_relation,
@@ -227,14 +238,6 @@ class DaftarController extends Controller
                 $validationErrors[] = 'Nama pelajar tidak boleh kosong.';
             }
             
-            if (empty(trim($request->mykid))) {
-                $validationErrors[] = 'Nombor MyKid tidak boleh kosong.';
-            }
-            
-            // if (empty(trim($request->guardian_ic))) {
-            //     $validationErrors[] = 'Nombor IC penjaga tidak boleh kosong.';
-            // }
-            
             // if (empty(trim($request->guardian_address))) {
             //     $validationErrors[] = 'Alamat tidak boleh kosong.';
             // }
@@ -252,13 +255,8 @@ class DaftarController extends Controller
                 $validationErrors[] = 'Kata laluan dan pengesahan kata laluan tidak sepadan.';
             }
             
-            // Periksa format nombor IC (3 digit)
-            // if (!preg_match('/^\d{5}$/', preg_replace('/[^0-9]/', '', $request->guardian_ic))) {
-            //     $validationErrors[] = 'Nombor IC penjaga mestilah 3 digit nombor.';
-            // }
-            
-            // Periksa format MyKid (3 digit)
-            if (!preg_match('/^\d{12}$/', preg_replace('/[^0-9]/', '', $request->mykid))) {
+            // MyKid anak tidak wajib, tetapi jika diisi mesti 12 digit
+            if (filled($request->mykid) && !preg_match('/^\d{12}$/', preg_replace('/[^0-9]/', '', $request->mykid))) {
                 $validationErrors[] = 'Nombor MyKid mestilah 12 digit nombor.';
             }
             
@@ -467,6 +465,7 @@ class DaftarController extends Controller
                         $user = User::create([
                             'name' => $daftar->guardian_first_name . ' ' . ($daftar->guardian_last_name ?? ''),
                             'email' => $daftar->guardian_email,
+                            'ic' => User::icBebas($daftar->guardian_ic),
                             // Sudah di-hash semasa mendaftar
                             'password' => $daftar->password ?: Str::random(32),
                             'role' => 'user',

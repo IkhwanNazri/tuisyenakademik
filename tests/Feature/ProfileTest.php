@@ -43,6 +43,20 @@ class ProfileTest extends TestCase
         $this->assertNull($user->email_verified_at);
     }
 
+    public function test_ic_boleh_diisi_di_profil_dan_tidak_boleh_sama_dengan_akaun_lain(): void
+    {
+        $user = User::factory()->create();
+        User::factory()->create(['ic' => '900102101234']);
+        $isi = fn ($ic) => $this->actingAs($user)->patch('/profile', ['name' => 'Ibu', 'email' => $user->email, 'ic' => $ic]);
+
+        $isi('850102-10-1234')->assertSessionHasNoErrors();
+        $this->assertSame('850102101234', $user->refresh()->ic);
+
+        $isi('900102101234')->assertSessionHasErrors('ic');
+        $isi('123')->assertSessionHasErrors('ic');
+        $this->assertSame('850102101234', $user->refresh()->ic);
+    }
+
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
     {
         $user = User::factory()->create();

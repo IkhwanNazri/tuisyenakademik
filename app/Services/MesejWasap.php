@@ -27,7 +27,7 @@ class MesejWasap
         return $this->pautan($daftar->guardian_mobile, [
             "Salam {$user->name}. Akaun ".self::NAMA_PUSAT." untuk {$daftar->student_name} sudah sedia.",
             "Tetapkan password di sini (sah 7 hari):\n{$pautan}",
-            "Log masuk guna No. IC {$daftar->student_name} dan password itu.\nResit dan peringatan dihantar ke {$user->email}.",
+            $user->ic ? 'Log masuk guna No. IC anda dan password itu.' : "Log masuk guna email {$user->email} dan password itu.",
         ]);
     }
 

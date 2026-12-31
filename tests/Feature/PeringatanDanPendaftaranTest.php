@@ -12,6 +12,7 @@ use App\Services\MesejWasap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tarsoft\Toyyibpay\ToyyibpayFacade;
 use Tests\TestCase;
 
 class PeringatanDanPendaftaranTest extends TestCase
@@ -47,7 +48,7 @@ class PeringatanDanPendaftaranTest extends TestCase
     {
         return [
             'kelas' => 'Tahun 5 & 6', 'student_name' => 'Abu', 'mykid' => '150102101234', 'umur' => '11 Tahun', 'gender' => 'Male', 'alamat' => 'Jalan 1',
-            'guardian_first_name' => 'Ibu Abu', 'guardian_email' => 'baru@example.test', 'guardian_mobile' => '0123456789',
+            'guardian_first_name' => 'Ibu Abu', 'guardian_ic' => '850102-10-1234', 'guardian_email' => 'baru@example.test', 'guardian_mobile' => '0123456789',
             'password' => 'rahsia-123', 'password_confirmation' => 'rahsia-123', ...$ubah,
         ];
     }
@@ -60,14 +61,53 @@ class PeringatanDanPendaftaranTest extends TestCase
     public function test_mykid_dan_email_yang_sudah_didaftarkan_dikesan(): void
     {
         $this->daftar();
-        User::factory()->create(['email' => 'lama@example.test']);
+        User::factory()->create(['email' => 'lama@example.test', 'ic' => '800102101234']);
 
-        $this->postJson('/daftar/semak', ['mykid' => '150102101234'])->assertExactJson(['mykid' => true, 'guardian_email' => false]);
-        $this->postJson('/daftar/semak', ['guardian_email' => 'lama@example.test'])->assertExactJson(['mykid' => false, 'guardian_email' => true]);
+        $this->postJson('/daftar/semak', ['mykid' => '150102101234'])->assertExactJson(['mykid' => true, 'guardian_ic' => false, 'guardian_email' => false]);
+        $this->postJson('/daftar/semak', ['guardian_email' => 'lama@example.test'])->assertExactJson(['mykid' => false, 'guardian_ic' => false, 'guardian_email' => true]);
+        $this->postJson('/daftar/semak', ['guardian_ic' => '800102-10-1234'])->assertExactJson(['mykid' => false, 'guardian_ic' => true, 'guardian_email' => false]);
 
         $this->post('/daftar', $this->borang())->assertSessionHasErrors('mykid');
         $this->post('/daftar', $this->borang(['mykid' => '150102109999', 'guardian_email' => 'lama@example.test']))->assertSessionHasErrors('guardian_email');
+        $this->post('/daftar', $this->borang(['mykid' => '', 'guardian_ic' => '800102101234']))->assertSessionHasErrors('guardian_ic');
+        $this->post('/daftar', $this->borang(['mykid' => '', 'guardian_ic' => '']))->assertSessionHasErrors('guardian_ic');
         $this->assertSame(1, Daftar::count());
+    }
+
+    public function test_anak_tanpa_mykid_boleh_didaftarkan(): void
+    {
+        ToyyibpayFacade::shouldReceive('createBill')->times(3)->andReturn([(object) ['BillCode' => 'BIL1']]);
+        ToyyibpayFacade::shouldReceive('billPaymentLink')->andReturn('https://bayar.test/BIL1');
+
+        $this->post('/daftar', $this->borang(['mykid' => '']))->assertRedirect('https://bayar.test/BIL1');
+        $this->assertNull(Daftar::first()->mykid);
+        $this->assertSame('850102101234', Daftar::first()->guardian_ic);
+
+        // MyKid diisi tetapi tidak cukup digit
+        $this->post('/daftar', $this->borang(['mykid' => '123']))->assertSessionHas('error');
+        $this->assertSame(1, Daftar::count());
+
+        // Dua anak tanpa MyKid tidak dianggap pendua
+        Daftar::first()->update(['status' => 'paid']);
+        $this->post('/daftar', $this->borang(['mykid' => '', 'student_name' => 'Adik']))->assertRedirect('https://bayar.test/BIL1');
+
+        // Sudah login: akaun lama tanpa IC tetap boleh mendaftar anak lain
+        $this->actingAs($this->pengguna('user'))->post('/daftar', $this->borang(['mykid' => '', 'guardian_ic' => '']))->assertRedirect('https://bayar.test/BIL1');
+    }
+
+    public function test_admin_mengisi_ic_penjaga_untuk_akaun_lama(): void
+    {
+        $ibu = $this->pengguna('user');
+        $daftar = $this->daftar(['guardian_email' => $ibu->email, 'mykid' => null]);
+        User::factory()->create(['ic' => '900102101234']);
+        $isi = fn ($ic) => $this->actingAs($this->admin())->put("/panel/pendaftaran/{$daftar->id}", [
+            ...$daftar->only(['student_name', 'kelas', 'guardian_email', 'status']), 'gender' => 'Lelaki', 'harga_kelas' => 80, 'alamat' => 'Jalan 1',
+            'guardian_first_name' => 'Ibu', 'guardian_mobile' => '0123456789', 'mykid' => '', 'guardian_ic' => $ic,
+        ]);
+
+        $isi('900102101234')->assertSessionHasErrors('guardian_ic');
+        $isi('850102-10-1234')->assertSessionHasNoErrors();
+        $this->assertSame('850102101234', $ibu->fresh()->ic);
     }
 
     public function test_pendaftaran_yang_belum_dibayar_boleh_dicuba_semula(): void
