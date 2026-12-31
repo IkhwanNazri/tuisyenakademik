@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -103,6 +104,22 @@ class User extends Authenticatable implements FilamentUser
             $this->isGuru() => '/guru',
             default => '/dashboard',
         };
+    }
+
+    /**
+     * Akaun ibu bapa bagi No. IC anak, untuk login. Biasanya satu sahaja.
+     * Ikut transaksi dahulu: pautan itu kekal walaupun ibu bapa menukar email akaun.
+     */
+    public static function ikutIcAnak(string $ic): Collection
+    {
+        $daftar = Daftar::selesaiIkutMykid($ic)->get(['id', 'guardian_email']);
+        $ibuBapa = fn () => self::where('role', self::ROLE_USER);
+
+        $akaun = $ibuBapa()->whereHas('transactions', fn ($q) => $q->whereIn('daftar_id', $daftar->pluck('id')))->get();
+
+        return $akaun->isNotEmpty()
+            ? $akaun
+            : $ibuBapa()->whereIn('email', $daftar->pluck('guardian_email')->filter())->get();
     }
 
     public function guru(): HasOne

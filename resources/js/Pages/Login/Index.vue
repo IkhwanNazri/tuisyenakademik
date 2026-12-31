@@ -1,13 +1,14 @@
 <script setup>
 /**
  * Login semua role. Data: AuthController@showLogin
+ * Ibu bapa guna No. IC anak (papan nombor). Guru dan admin tukar ke email; pilihan itu diingat pada peranti.
  * Telefon: gambar di atas, borang melekat di bawah supaya medan dan butang dalam jangkauan ibu jari.
  * Desktop: panel ungu di kiri, borang di kanan.
  *
  * Gerakan: pelajar tunduk bila password ditaip dan muncul semula selepas itu;
  * di desktop gambar ikut tetikus; borang bergegar bila password salah.
  */
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { Head, useForm, usePage } from '@inertiajs/vue3'
 import Ikon from '../../Components/Ikon.vue'
 import Onboarding from './Onboarding.vue'
@@ -33,7 +34,25 @@ const siapKenal = () => {
     kenal.value = false
 }
 
-const form = useForm({ email: '', password: '', remember: false })
+const form = useForm({ ic: '', email: '', password: '', remember: false })
+
+// ---------- Cara login: 'ic' (ibu bapa) atau 'email' (guru, admin) ----------
+const CARA = 'cara-login'
+const cara = ref(localStorage.getItem(CARA) === 'email' ? 'email' : 'ic')
+const MEDAN_CARA = {
+    ic: { label: 'No. IC anak', tukar: 'Guru atau admin? Guna email', atribut: { type: 'text', inputmode: 'numeric', maxlength: 14 } },
+    email: { label: 'Email', tukar: 'Ibu bapa? Guna No. IC anak', atribut: { type: 'email', inputmode: 'email' } },
+}
+const medanCara = computed(() => MEDAN_CARA[cara.value])
+const inputCara = ref(null)
+const tukarCara = async () => {
+    cara.value = cara.value === 'ic' ? 'email' : 'ic'
+    localStorage.setItem(CARA, cara.value)
+    form.clearErrors()
+    await nextTick()
+    inputCara.value?.focus()
+}
+
 const nampak = ref(false)
 const flash = computed(() => usePage().props.flash ?? {})
 
@@ -57,15 +76,17 @@ let pemasa
 const gagal = () => {
     peringkat.value = 'sedia'
     gegar.value = true
+    if (form.errors[cara.value]) return inputCara.value?.focus() // password tidak salah: jangan buang
     form.reset('password')
     inputPassword.value?.focus()
 }
 
-const hantar = () => form.post('/login', {
+// Hantar satu sahaja: ic atau email
+const hantar = () => form.transform(({ ic, email, ...lain }) => ({ ...lain, ...(cara.value === 'ic' ? { ic } : { email }) })).post('/login', {
     preserveScroll: true,
     onStart: () => { peringkat.value = 'semak' },
     onError: gagal,
-    onSuccess: gagal, // kembali ke halaman ini = email atau password salah
+    onSuccess: gagal, // kembali ke halaman ini = IC, email atau password salah
     onFinish: () => {
         // Login berjaya membuka halaman lain terus, tanpa onSuccess
         if (peringkat.value !== 'semak') return
@@ -115,10 +136,10 @@ const sempadan = (ralat) => (ralat ? 'border-[#C4183C]' : 'border-transparent')
                 <form class="mt-5" @submit.prevent="hantar">
                     <div class="masuk" style="--i: 3">
                         <div class="relative">
-                            <input id="email" v-model="form.email" type="email" name="email" required autocomplete="username" inputmode="email" placeholder="Email" :class="[MEDAN, sempadan(form.errors.email)]">
-                            <label for="email" :class="LABEL">Email</label>
+                            <input :id="cara" :key="cara" ref="inputCara" v-model="form[cara]" v-bind="medanCara.atribut" :name="cara" required autocomplete="username" :placeholder="medanCara.label" :class="[MEDAN, sempadan(form.errors[cara])]">
+                            <label :for="cara" :class="LABEL">{{ medanCara.label }}</label>
                         </div>
-                        <p v-if="form.errors.email" role="alert" class="mt-1.5 text-sm text-[#B3243F] dark:text-rose-300">{{ form.errors.email }}</p>
+                        <p v-if="form.errors[cara]" role="alert" class="mt-1.5 text-sm text-[#B3243F] dark:text-rose-300">{{ form.errors[cara] }}</p>
                     </div>
 
                     <div class="masuk mt-3" style="--i: 4">
@@ -152,6 +173,7 @@ const sempadan = (ralat) => (ralat ? 'border-[#C4183C]' : 'border-transparent')
                 </form>
 
                 <a href="/daftar" class="masuk kedua mt-3 flex h-[52px] w-full items-center justify-center rounded-full font-semibold text-[#5B21B6] ring-1 ring-inset ring-[#CDBEF0] hover:bg-[#F5F1FD] dark:text-violet-300 dark:ring-white/20 dark:hover:bg-white/5" style="--i: 7">Daftar pelajar baru</a>
+                <button type="button" class="masuk mx-auto mt-1 flex min-h-12 items-center px-4 text-sm font-medium text-[#625A7D] hover:underline dark:text-[#B9B4CF]" style="--i: 8" @click="tukarCara">{{ medanCara.tukar }}</button>
             </div>
         </main>
     </div>

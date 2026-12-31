@@ -21,31 +21,46 @@ class AuthController extends Controller
         return Inertia::render('Login/Index', ['mesejStatus' => session('status')]);
     }
 
+    /** Ibu bapa: No. IC anak. Guru dan admin (tiada IC dalam sistem): email. */
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required'],
+        $gunaIc = $request->has('ic');
+
+        if ($gunaIc && is_string($request->ic)) {
+            $request->merge(['ic' => preg_replace('/[\s-]/', '', $request->ic)]);
+        }
+
+        $data = $request->validate([
+            ...($gunaIc ? ['ic' => ['bail', 'required', 'string', 'digits:12']] : ['email' => ['bail', 'required', 'string', 'email']]),
+            'password' => ['required', 'string'],
+        ], [
+            'ic.required' => 'Sila isi No. IC anak.',
+            'ic.digits' => 'No. IC mestilah 12 digit nombor.',
         ]);
 
-        // Had cubaan: 5 kali seminit bagi setiap email + alamat IP
-        $kunci = Str::lower($credentials['email']).'|'.$request->ip();
+        // Had cubaan: 5 kali seminit bagi setiap IC atau email + alamat IP
+        $kunci = Str::lower($data['ic'] ?? $data['email']).'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($kunci, 5)) {
             return back()->with('error', 'Terlalu banyak cubaan. Cuba lagi dalam '.RateLimiter::availableIn($kunci).' saat.');
         }
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
-            RateLimiter::clear($kunci);
-            $request->session()->regenerate();
+        // IC tidak dijumpai tetap dicuba (email kosong) supaya masa jawapan tidak membocorkan IC mana yang wujud
+        $senaraiEmail = $gunaIc ? (User::ikutIcAnak($data['ic'])->pluck('email')->all() ?: ['']) : [$data['email']];
 
-            // Buka penuh: halaman yang diminta mungkin bukan halaman Vue. Ikut role.
-            return Inertia::location(redirect()->intended(Auth::user()->homeUrl()));
+        foreach ($senaraiEmail as $email) {
+            if (Auth::attempt(['email' => $email, 'password' => $data['password']], $request->boolean('remember'))) {
+                RateLimiter::clear($kunci);
+                $request->session()->regenerate();
+
+                // Buka penuh: halaman yang diminta mungkin bukan halaman Vue. Ikut role.
+                return Inertia::location(redirect()->intended(Auth::user()->homeUrl()));
+            }
         }
 
         RateLimiter::hit($kunci);
 
-        return back()->with('error', 'Email atau password salah.');
+        return back()->with('error', $gunaIc ? 'No. IC atau password salah.' : 'Email atau password salah.');
     }
 
     public function showRegister()

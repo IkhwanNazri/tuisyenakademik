@@ -108,7 +108,7 @@ const WARNA_ANAK = ['bg-[#FFD02E] text-[#3A2600]', 'bg-[#5AB2FF] text-[#06294A]'
         </div>
 
         <CaraPasangIphone ref="caraIphone" />
-        <Helaian ref="helaianAkaun" tajuk="Nama dan emel" sub="Emel ini diguna untuk login">
+        <Helaian ref="helaianAkaun" tajuk="Nama dan emel" sub="Resit dan peringatan dihantar ke emel ini">
             <BorangProfil :form="maklumat" :medan="MEDAN_AKAUN" butang="Simpan" @hantar="simpanMaklumat" />
         </Helaian>
         <Helaian ref="helaianPassword" tajuk="Tukar password">

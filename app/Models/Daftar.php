@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -29,9 +30,14 @@ class Daftar extends Model
     /** Pendaftaran yang sudah selesai. Yang belum dibayar tidak dikira supaya ibu bapa boleh cuba semula. */
     public static function mykidSudahDaftar(string $mykid): bool
     {
+        return self::selesaiIkutMykid($mykid)->exists();
+    }
+
+    /** Pendaftaran selesai bagi MyKid ini, ditaip dengan atau tanpa sengkang. */
+    public static function selesaiIkutMykid(string $mykid): Builder
+    {
         return self::whereRaw("REPLACE(REPLACE(mykid, '-', ''), ' ', '') = ?", [preg_replace('/\D/', '', $mykid)])
-            ->where(fn ($q) => $q->where('status', 'paid')->orWhereHas('pelajar'))
-            ->exists();
+            ->where(fn ($q) => $q->where('status', 'paid')->orWhereHas('pelajar'));
     }
 
     public function pelajar(): HasOne
