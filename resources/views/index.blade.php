@@ -1,1009 +1,380 @@
+@php
+    // Kelas, jadual dan yuran datang dari config/pakej.php (sama dengan borang /daftar dan bot).
+    $sesi = config('pakej.sesi');
+    $wasap = 'https://wa.me/'.config('pusat.telefon_admin').'?text=Infotuisyen';
+    $peta = 'https://www.google.com/maps/search/?api=1&query=Pusat+Tuisyen+Akademik+Terbilang+Tanjong+Karang';
+    $minggu = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+    $kelas = collect(config('pakej.kelas'))->values()->map(fn ($k) => [
+        ...$k,
+        'hariTeks' => implode(' & ', $k['hari']),
+        'waktu' => str_replace(' - ', ' – ', $k['masa']),
+        'jam' => count($k['hari']) * 2, // setiap kelas 2 jam
+        'pautan' => route('daftar', ['kelas' => $k['nama']]),
+    ]);
+    $awal = $kelas->first();
+    // Kelas pagi dahulu, kemudian malam
+    $ikutHari = fn ($h) => $kelas->filter(fn ($k) => in_array($h, $k['hari']))
+        ->sortBy(fn ($k) => strtotime(str_replace('.', ':', explode(' - ', $k['masa'])[0])));
+@endphp
 <!DOCTYPE html>
 <html lang="ms">
-
 <head>
+    <meta charset="UTF-8">
+    <script>try{if(localStorage.getItem('tema')==='gelap')document.documentElement.classList.add('dark')}catch(e){}</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{{ config('app.name', 'Pusat Tuisyen Akademik Terbilang') }}</title>
+    <meta name="description" content="Kelas, jadual dan yuran {{ $sesi }} di Pusat Tuisyen Akademik Terbilang, Tanjong Karang.">
+    <meta name="google-site-verification" content="91QjRmcCyKwsj1Vywvpa1Tzf5xbytaH2WVSJHnoewSo" />
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-01.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo-01.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preconnect" href="https://unpkg.com" crossorigin>
-    <link rel="icon" type="image/png" href="{{ asset('images/logo-01.png') }}">
-    <meta name="google-site-verification" content="91QjRmcCyKwsj1Vywvpa1Tzf5xbytaH2WVSJHnoewSo" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/luminous-lightbox/2.3.2/luminous-basic.min.css" media="print" onload="this.media='all'">
-
-<link rel="apple-touch-icon" href="{{ asset('images/logo-01.png') }}">
-<link rel="shortcut icon" href="{{ asset('images/logo-01.png') }}">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-   
-    <title>{{ config('app.name', 'Pusat Tuisyen Akademik Terbilang') }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" media="print" onload="this.media='all'">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap"
-        rel="stylesheet">
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" media="print" onload="this.media='all'">
-    <style>
-        /* Modern font display swap for all fonts */
-        @font-face { font-family: 'Plus Jakarta Sans'; font-display: swap; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    </style>
-  
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        indigoCustom: '#4f46e5',
-                    }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap">
 
     <style>
-     html, body {
-        max-width: 100%;
-        overflow-x: clip;
-        /*position: relative;*/
-        -webkit-text-size-adjust: 100%;
-        margin: 0;
-        padding: 0;
-        /* Buat Safari lebih responsif pada touch */
-       -webkit-overflow-scrolling: touch;
-        scroll-behavior: auto !important; /* Biar JS yang handle smooth scroll */
-    }
-
-/* Tambah ini supaya bila skrol, tajuk tak sorok bawah navbar atas */
-section {
-        overflow: hidden; 
-        width: 100%;
-        position: relative;
-    }
-        body {
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        background-color: #f8fafc;
-        transition: background-color 0.5s ease;
-    }
-
-        .bg-grid {
-            background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
-            background-size: 30px 30px;
+        /* Satu warna sahaja (nila logo), untuk tindakan dan pilihan. Selebihnya neutral. */
+        :root {
+            --latar: #fff; --lapis: #F5F5F7; --pilih: #fff; --teks: #1D1D1F; --malap: #66666B; --garis: #D9D9DE;
+            --tint: #36389A; --tint-teks: #36389A; --kaca: rgba(255, 255, 255, .78);
+            /* spring tanpa lantunan */
+            --spring: linear(0, .046 4%, .154 9%, .39 18%, .594 27%, .745 36%, .846 45%, .911 54%, .966 67%, .991 82%, 1);
+            color-scheme: light;
+        }
+        .dark {
+            --latar: #000; --lapis: #1C1C1E; --pilih: #3A3A3D; --teks: #F5F5F7; --malap: #A1A1A8; --garis: #38383B;
+            --tint: #5557CF; --tint-teks: #A9AAFF; --kaca: rgba(0, 0, 0, .72);
+            color-scheme: dark;
         }
 
-        .dark .bg-grid {
-            background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: 56px; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+        body { margin: 0; background: var(--latar); color: var(--teks); font: 400 1.0625rem/1.47 -apple-system, 'SF Pro Text', 'Inter', system-ui, sans-serif; letter-spacing: -.012em; font-optical-sizing: auto; }
+        h1, h2, h3, p, dl, dd, ol, ul, fieldset { margin: 0; padding: 0; border: 0; }
+        ol, ul { list-style: none; }
+        h1, h2, h3, th, b { font-weight: 600; }
+        h2 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08; letter-spacing: -.028em; }
+        p { text-wrap: pretty; }
+        a { color: inherit; text-decoration: none; }
+        button { font: inherit; letter-spacing: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+        a, button, label { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+        :focus-visible { outline: 3px solid var(--tint-teks); outline-offset: 3px; border-radius: 8px; }
+        .lebar { width: min(1120px, 100% - 48px); margin-inline: auto; }
+        .malap { color: var(--malap); }
+        .langkau { position: fixed; z-index: 100; top: 8px; left: 8px; padding: 12px 20px; border-radius: 12px; background: var(--tint); color: #fff; }
+        .langkau:not(:focus) { transform: translateY(-200%); }
+
+        .butang { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; background: var(--tint); color: #fff; font-weight: 500; white-space: nowrap; transition: transform .1s ease-out; }
+        .butang:focus-visible { border-radius: 999px; }
+        .butang.lembut { background: var(--lapis); color: var(--tint-teks); }
+        .butang:active { transform: scale(.96); }
+        .taut { display: inline-flex; align-items: center; min-height: 44px; color: var(--tint-teks); }
+        @media (hover: hover) { .taut:hover, .kepala a:not(.butang):hover { text-decoration: underline; text-underline-offset: 4px; } }
+
+        /* ---------- Kepala ---------- */
+        .kepala { position: sticky; top: 0; z-index: 50; background: var(--kaca); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+        .kepala > div { display: flex; align-items: center; gap: 28px; min-height: 56px; font-size: .9375rem; }
+        .jenama { display: flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 600; }
+        .jenama img { width: 34px; height: 34px; object-fit: contain; }
+        .dark .jenama img { filter: brightness(0) invert(1); }
+        .kepala .pautan { display: inline-flex; align-items: center; min-height: 44px; }
+        .kepala .butang { min-height: 36px; padding: 0 16px; position: relative; }
+        .kepala .butang::after { content: ''; position: absolute; inset: -4px 0; }
+        .ikon-butang { display: grid; place-items: center; width: 44px; height: 44px; margin-inline: -12px; }
+        .ikon-butang svg { grid-area: 1 / 1; width: 20px; height: 20px; transition: opacity .3s, scale .3s, filter .3s; transition-timing-function: cubic-bezier(.2, 0, 0, 1); }
+        html:not(.dark) .matahari, .dark .bulan { opacity: 0; scale: .25; filter: blur(4px); }
+
+        /* ---------- Pembuka ---------- */
+        .pembuka { display: grid; grid-template-columns: minmax(0, 1fr) 460px; align-items: center; gap: 72px; padding-block: 64px 112px; }
+        h1 { font-size: clamp(2.625rem, 5.6vw, 4.5rem); line-height: 1.03; letter-spacing: -.04em; text-wrap: balance; }
+        .pembuka .kata > p:first-of-type { max-width: 30em; margin-top: 24px; font-size: 1.25rem; line-height: 1.45; color: var(--malap); }
+        .barisan { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+        .fakta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; margin-top: 28px; }
+
+        /* Pilih kelas: jadual dan bayaran terus nampak */
+        .pilih { padding: 28px; border-radius: 28px; background: var(--lapis); }
+        .pilih legend { padding: 0; font-size: 1.375rem; font-weight: 600; letter-spacing: -.022em; }
+        .pilihan { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; }
+        .pilihan label { position: relative; display: flex; align-items: center; min-height: 46px; padding: 0 14px; border-radius: 12px; cursor: pointer; }
+        .pilihan input { position: absolute; opacity: 0; pointer-events: none; }
+        .pilihan label:has(:checked) { font-weight: 600; }
+        .pilihan label:has(:focus-visible) { outline: 3px solid var(--tint-teks); outline-offset: -3px; }
+        .penanda { position: absolute; top: 0; left: 0; width: 50%; height: 46px; border-radius: 12px; background: var(--pilih); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); transition: transform .4s var(--spring); }
+        .butiran { margin-top: 16px; }
+        .butiran > div { display: flex; justify-content: space-between; gap: 24px; padding: 9px 0; border-top: 1px solid var(--garis); }
+        .butiran dt { flex: none; color: var(--malap); }
+        .butiran dd { text-align: right; font-variant-numeric: tabular-nums; }
+        .butiran .dua { min-height: 68px; }
+        .butiran .jumlah { align-items: baseline; padding-top: 14px; }
+        .butiran .jumlah dt { color: var(--teks); font-weight: 600; }
+        .butiran .jumlah dd { font-size: 2rem; font-weight: 600; line-height: 1.1; letter-spacing: -.03em; }
+        .pilih .butang { width: 100%; margin-top: 16px; }
+
+        /* ---------- Senarai kelas ---------- */
+        .kelas { padding-bottom: 112px; }
+        .kelas h2 + p { margin-top: 8px; font-size: 1.25rem; }
+        table { width: 100%; margin-top: 40px; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+        th, td { padding: 20px 24px 20px 0; vertical-align: top; border-bottom: 1px solid var(--garis); }
+        thead th { padding-block: 0 12px; font-size: .9375rem; font-weight: 400; color: var(--malap); }
+        tbody th { width: 34%; font-size: 1.25rem; letter-spacing: -.02em; }
+        tbody th span, td span { display: block; font-size: .9375rem; font-weight: 400; letter-spacing: -.005em; color: var(--malap); }
+        td { padding-top: 22px; white-space: nowrap; }
+        td:last-child, th:last-child { padding-right: 0; text-align: right; }
+        td .butang { min-height: 40px; margin-top: -4px; padding: 0 18px; font-size: .9375rem; }
+
+        /* ---------- Jadual minggu ---------- */
+        .jadual { padding-block: 96px; background: var(--lapis); }
+        .jadual-atas { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 24px; }
+        .minggu { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; margin-top: 40px; }
+        .minggu h3 { padding-bottom: 12px; font-size: 1.0625rem; }
+        .minggu .kini h3 { color: var(--tint-teks); }
+        .minggu .kini h3::after { content: ', hari ini'; font-weight: 400; }
+        .minggu ul li { padding: 12px 0 16px; border-top: 1px solid var(--garis); font-size: .9375rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+        .minggu b { display: block; font-size: 1.0625rem; }
+        .minggu span { white-space: nowrap; color: var(--malap); }
+
+        footer { padding-block: 32px 120px; font-size: .875rem; color: var(--malap); }
+
+        /* ---------- Poster ---------- */
+        .poster { width: min(600px, 100% - 32px); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; border-radius: 24px; background: #fff; color: #1D1D1F; opacity: 0; transform: scale(.96); transition: opacity .25s ease-out, transform .35s var(--spring), overlay .25s allow-discrete, display .25s allow-discrete; }
+        .poster[open] { opacity: 1; transform: none; }
+        .poster::backdrop { background: rgba(0, 0, 0, .45); }
+        @starting-style { .poster[open] { opacity: 0; transform: scale(.96); } }
+        .poster > div { display: flex; align-items: center; justify-content: space-between; padding: 8px 20px 0 24px; }
+        .poster h2 { font-size: 1.25rem; letter-spacing: -.02em; }
+        .poster img { display: block; width: 100%; height: auto; }
+
+        /* ---------- Bantuan ---------- */
+        .wasap { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #1A8F4C; color: #fff; transition: transform .1s ease-out; }
+        .wasap:focus-visible { border-radius: 50%; }
+        .wasap:active { transform: scale(.96); }
+        .wasap svg { width: 28px; height: 28px; }
+        body #bot-kelas { --utama: #36389A; --warna: #36389A; --lembut: #F5F5F7; --teks: #1D1D1F; --malap: #66666B; }
+        body #bot-kelas .bot-buka { right: 88px; bottom: 24px; width: auto; height: 52px; padding: 0 20px; background: var(--kaca); color: var(--tint-teks); font-size: 1rem; font-weight: 500; box-shadow: 0 0 0 1px var(--garis); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+        body #bot-kelas .bot-buka svg { display: none; }
+        body #bot-kelas .bot-buka span { display: inline; }
+        body #bot-kelas h2 { letter-spacing: -.02em; line-height: 1.2; }
+        body #bot-kelas .bot-logo { display: none; }
+        body #bot-kelas .bot-pilihan { border-color: var(--garis); }
+        body #bot-kelas .bot-pilihan > * { background: var(--lapis); color: var(--tint-teks); font-weight: 500; }
+        .dark body #bot-kelas .bot-panel { --lembut: #2C2C2E; --teks: #F5F5F7; --malap: #A1A1A8; background: #1C1C1E; }
+        .dark body #bot-kelas .bot-pilihan > * { background: #2C2C2E; }
+        .bar { display: none; }
+
+        @media (max-width: 1000px) {
+            .pembuka { grid-template-columns: 1fr; gap: 48px; padding-block: 48px 80px; }
+            .pilih { max-width: 560px; }
+            .minggu { grid-template-columns: 1fr; gap: 0; margin-top: 24px; }
+            .minggu > li { display: grid; grid-template-columns: 7rem 1fr; border-top: 1px solid var(--garis); }
+            .minggu h3 { padding: 14px 0; }
+            .minggu .kini h3::after { content: 'Hari ini'; display: block; font-size: .875rem; }
+            .minggu ul li { padding-block: 14px; }
+            .minggu ul li:first-child { border-top: 0; }
         }
+        @media (max-width: 767px) {
+            .lebar { width: calc(100% - 40px); }
+            .kepala > div { gap: 20px; }
+            .kepala .pautan, .wasap { display: none; }
+            .pembuka { gap: 40px; padding-block: 32px 72px; }
+            .pembuka .kata > p:first-of-type { margin-top: 16px; font-size: 1.125rem; }
+            .barisan { margin-top: 24px; }
+            .barisan .butang { flex: 1; }
+            .fakta { margin-top: 16px; }
+            .pilih { margin-inline: -8px; padding: 24px 20px 20px; border-radius: 24px; }
 
-        /* Smooth Floating Animation */
-        .float {
-            animation: floating 3s infinite ease-in-out;
+            /* Jadual jadi senarai */
+            .kelas { padding-bottom: 72px; }
+            .kelas h2 + p { font-size: 1.125rem; }
+            table { margin-top: 24px; }
+            table, tbody { display: block; }
+            thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; padding-block: 18px; border-top: 1px solid var(--garis); }
+            tbody th, tbody td { width: auto; padding: 0; border: 0; }
+            tbody th { grid-column: 1; }
+            .k-jadual { grid-area: 2 / 1 / 3 / 3; margin-top: 10px; }
+            .k-bulan { grid-area: 1 / 2; font-size: 1.25rem; font-weight: 600; text-align: right; letter-spacing: -.02em; }
+            .k-kecil { grid-column: 1; font-size: .9375rem; color: var(--malap); }
+            .k-kecil::before { content: attr(data-label) ' '; }
+            .k-daftar { grid-area: 3 / 2 / 5 / 3; align-self: end; }
+            td .butang { min-height: 44px; margin: 0; }
+            .k-jadual { margin-bottom: 10px; }
+
+            .jadual { padding-block: 64px; }
+            footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+            .bar { position: fixed; inset: auto 0 0; z-index: 60; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom); background: var(--kaca); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: 0 -.5px 0 var(--garis); }
+            .bar :is(a, button) { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 58px; font-size: .75rem; font-weight: 500; line-height: 1.2; letter-spacing: 0; color: var(--malap); }
+            .bar svg { width: 24px; height: 24px; }
+            .bar [aria-current] { color: var(--tint-teks); }
+            body #bot-kelas .bot-buka { display: none; } /* dibuka dari menu bawah */
         }
-
-        @keyframes floating {
-            0% {
-                transform: translateY(0px) rotate(2deg);
-            }
-
-            50% {
-                transform: translateY(-15px) rotate(4deg);
-            }
-
-            100% {
-                transform: translateY(0px) rotate(2deg);
-            }
+        @media (max-width: 359px) { .ikon-butang { display: none; } .pilihan label { padding: 0 8px; font-size: .9375rem; white-space: nowrap; } .bar :is(a, button) { font-size: .6875rem; } }
+        @media (prefers-reduced-transparency: reduce) { .kepala, .bar, body #bot-kelas .bot-buka { background: var(--latar); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .penanda, .butang, .wasap, .ikon-butang svg { transition: none; }
+            .poster { transform: none; transition-property: opacity, overlay, display; }
         }
-
-  .glow-blob {
-        position: absolute;
-        width: 500px;
-        height: 500px;
-        filter: blur(80px);
-        z-index: -1;
-        opacity: 0.4;
-        transition: all 1s ease;
-        pointer-events: none; /* Supaya tak boleh di-skrol */
-    }
-    section[id] {
-        scroll-margin-top: 100px;
-    }
-        /* Kad asas */
-        /* Card Setup */
-        /* --- BENTO CARD SECTION (UPDATED) --- */
-        .bento-card {
-            background: white;
-            border-radius: 2rem;
-            padding: 2.5rem;
-            position: relative;
-            overflow: hidden;
-            /* Penting: Supaya info yang slide up tak nampak masa awal */
-            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-            border: 1px solid rgba(0, 0, 0, 0.05);
-            min-height: 350px;
-            /* Pastikan tinggi kad sekata */
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        .dark .bento-card {
-            background: #1e293b;
-            border-color: rgba(255, 255, 255, 0.1);
-        }
-
-        #kelas .bento-card {
-            position: relative;
-            overflow: hidden;
-            background: #1a1b3a;
-            /* Deep Navy/Purple base */
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        /* Efek Glow/Bubble Blur */
-        .bubble {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(50px);
-            z-index: 1;
-            opacity: 0.4;
-        }
-
-        .bubble-1 {
-            width: 150px;
-            height: 150px;
-            background: #6366f1;
-            top: -20px;
-            right: -20px;
-        }
-
-        .bubble-2 {
-            width: 100px;
-            height: 100px;
-            background: #a855f7;
-            bottom: 20%;
-            left: -10%;
-        }
-
-        /* Glassmorphism untuk Jadual & Pricing */
-        .glass-pill {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .white-pill {
-            background: #ffffff;
-            color: #1a1b3a;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
-        }
-
-        .inner-schedule {
-            background: rgba(255, 255, 255, 0.95);
-            color: #1a1b3a;
-        }
-
-        /* Responsive: Untuk Mobile (Touch), bagi dia nampak sikit info tu asal-asal */
-        @media (max-width: 768px) {
-            .bento-card:hover {
-                transform: translateY(-5px);
-            }
-
-            .info-detail {
-                max-height: 200px;
-                opacity: 1;
-            }
-            body {
-        padding-bottom: 100px; /* Beri ruang supaya content tak kena tutup dengan navbar */
-    }
-        }
-
-
-
-        /* Custom Scrollbar */
-       /* Custom Scrollbar untuk Desktop */
-  ::-webkit-scrollbar {
-        width: 0px;
-        background: transparent;
-    }
-
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #4f46e5;
-            border-radius: 10px;
-        }
-        [data-aos] {
-    pointer-events: none;
-}
-.aos-animate {
-    pointer-events: auto;
-}
-
-@keyframes pulse-whatsapp {
-        0% { transform: scale(1); shadow: 0 0 0 0 rgba(37, 211, 102, 0.7); }
-        70% { transform: scale(1.05); shadow: 0 0 0 15px rgba(37, 211, 102, 0); }
-        100% { transform: scale(1); shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
-    }
-    .whatsapp-btn {
-        animation: pulse-whatsapp 2s infinite;
-    }
     </style>
 </head>
+<body>
+    <a href="#kelas" class="langkau">Terus ke senarai kelas</a>
 
-<body class="bg-grid">
-
-    {{-- Dipotong di sini supaya hiasan tidak melebarkan skrin telefon --}}
-    <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div class="glow-blob bg-indigo-400 top-[-100px] left-[-100px] animate-pulse"></div>
-        <div class="glow-blob bg-pink-400 bottom-[-100px] right-[-100px] opacity-20"></div>
-    </div>
-
-    <header class="fixed top-0 w-full z-50 px-4 py-4 md:px-6 md:py-6">
-        <nav
-            class="max-w-7xl mx-auto bg-white/40 backdrop-blur-2xl border border-white/40 shadow-lg rounded-3xl md:rounded-[2.5rem] px-4 md:px-8 py-3 md:py-4 flex justify-between items-center">
-            <div class="flex items-center gap-3">
-                <!-- <div
-                    class="bg-indigo-600 w-8 h-8 md:w-10 md:h-10 rounded-xl flex items-center justify-center rotate-3 shadow-lg shadow-indigo-500/50">
-                    <i class="fas fa-graduation-cap text-white text-sm md:text-lg"></i>
-                </div> -->
-
-                <span><img src="{{ asset('images/logo-01.png') }}" alt="Logo"
-                        class="w-10 h-10" width="40" height="40"></span>
-                <span
-                    class="font-extrabold text-sm md:text-xl tracking-tighter text-purple-900 uppercase ">Pusat
-                    Tuisyen Akademik Terbilang<span class="text-indigo-600">.</span></span>
-            </div>
-
-            <div class="flex items-center gap-2 md:gap-6">
-                <button onclick="toggleTheme()"
-                    class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 hover:rotate-12 transition-all">
-                    <i class="fas fa-moon"></i>
-                    <i class="fas fa-sun hidden"></i>
-                </button>
-                <a href="{{ route('login') }}"
-                    class="hidden sm:block text-xs font-bold text-gray-600 hover:text-indigo-600 transition">Log
-                    In</a>
-                <a href="{{ route('login') }}"
-                    class="bg-indigo-600 text-white px-5 md:px-8 py-2 md:py-3 rounded-xl text-[10px] md:text-sm font-extrabold hover:bg-indigo-700 shadow-lg shadow-indigo-500/30 transition-all active:scale-95">Daftar</a>
-            </div>
-        </nav>
+    <header class="kepala">
+        <div class="lebar">
+            <a href="/" class="jenama"><img src="{{ asset('images/logo-pwa.webp') }}" alt="Pusat Tuisyen" width="34" height="34">Akademik Terbilang</a>
+            <a href="#kelas" class="pautan">Kelas</a>
+            <a href="#jadual" class="pautan">Jadual</a>
+            <a href="{{ route('login') }}" class="pautan">Log masuk</a>
+            <button type="button" class="ikon-butang" data-tema aria-label="Mod gelap" aria-pressed="false">
+                <svg class="bulan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"/></svg>
+                <svg class="matahari" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg>
+            </button>
+            <a href="{{ route('daftar') }}" class="butang">Daftar</a>
+        </div>
     </header>
 
-    <section class="relative pt-32 md:pt-44 pb-20 px-6">
-        <div class="max-w-7xl mx-auto grid lg:grid-cols-2 gap-10 md:gap-16 items-center">
-            <div>
-                <div
-                    class="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-100 px-4 py-2 rounded-full mb-8">
-                    <span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>
-                    <a href="https://www.google.com/maps/search/?api=1&query=Pusat+Tuisyen+Akademik+Terbilang+Tanjong+Karang" 
-   target="_blank" 
-   class="inline-flex items-center gap-2 px-6 py-2 bg-white border border-indigo-100 rounded-full shadow-sm hover:shadow-md hover:scale-105 transition-all cursor-pointer">
-    
-    <span class="w-2 h-2 bg-indigo-600 rounded-full"></span>
-    
-    <span class="text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em]">
-        Kami Disini !
-    </span>
-
-    <i class="fas fa-location-dot text-indigo-600 text-xs ml-2"></i>
-</a>
+    <main>
+        <section class="lebar pembuka">
+            <div class="kata">
+                <h1>Belajar lebih pintar, bukan lebih keras.</h1>
+                <p>Sertai komuniti pelajar cemerlang kami. Dapatkan bimbingan eksklusif dengan teknik pembelajaran abad ke-21.</p>
+                <div class="barisan">
+                    <a href="#kelas" class="butang lembut">Lihat kelas</a>
+                    <a href="{{ route('login') }}" class="butang lembut">Log masuk</a>
                 </div>
-                <h1
-                    class="text-4xl md:text-7xl font-extrabold text-gray-900 leading-[1.1] mb-8 tracking-tighter">
-                    Belajar Lebih <span
-                        class="bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-fuchsia-500">Pintar</span>,
-                    Bukan Lebih Keras.
-                </h1>
-                <p
-                    class="text-gray-500 text-base md:text-lg mb-10 max-w-lg leading-relaxed font-medium">
-                    Sertai komuniti pelajar cemerlang kami. Dapatkan bimbingan eksklusif dengan teknik pembelajaran abad
-                    ke-21.
-                </p>
-                <div class="flex flex-wrap gap-4">
-                  
-                  
-                    <a href="{{ route('login') }}" 
-       class="bg-amber-400 text-gray-900 px-8 py-4 rounded-2xl font-bold hover:shadow-2xl transition-all hover:-translate-y-1">
-       Log In
-    </a>
-                    <a href="#kelas" 
-       class="bg-white border border-gray-200 px-8 py-4 rounded-2xl font-bold hover:bg-gray-50 transition-all flex items-center gap-2">
-       <i class="fa-solid fa-graduation-cap"></i> Lihat Kelas
-    </a>
-                </div>
+                <p class="fakta"><span>200+ pelajar berjaya 2025</span><a href="{{ $peta }}" target="_blank" rel="noopener" class="taut">Kami di sini, Tanjong Karang</a></p>
             </div>
 
-            <div class="relative">
-                <div class="relative rounded-[2.5rem] md:rounded-[4rem] overflow-hidden shadow-2xl float">
-                    <img src="{{ asset('images/hero-optimized.webp') }}" class="w-full h-[350px] md:h-[500px] object-cover" alt="Student" fetchpriority="high" style="content-visibility: auto;" width="800" height="500">
-                </div>
-                <div
-                    class="absolute -bottom-5 md:-bottom-10 -left-5 md:-left-10 bg-white p-4 md:p-6 rounded-[1.5rem] md:rounded-[2rem] shadow-2xl border border-gray-50 flex items-center gap-3 md:gap-5 -rotate-3 hover:rotate-0 transition-transform cursor-default">
-                    <div class="flex -space-x-3">
-                        <img loading="lazy" src="https://i.pravatar.cc/100?u=1"
-                            class="w-8 h-8 md:w-12 md:h-12 rounded-full border-4 border-white">
-                        <img loading="lazy" src="https://i.pravatar.cc/100?u=2"
-                            class="w-8 h-8 md:w-12 md:h-12 rounded-full border-4 border-white">
-                        <img loading="lazy" src="https://i.pravatar.cc/100?u=3"
-                            class="w-8 h-8 md:w-12 md:h-12 rounded-full border-4 border-white">
+            <div class="pilih" data-pilih>
+                <fieldset>
+                    <legend>Anak masuk kelas mana?</legend>
+                    <div class="pilihan">
+                        <span class="penanda" aria-hidden="true"></span>
+                        @foreach ($kelas as $k)
+                            <label><input type="radio" name="kelas" value="{{ $loop->index }}" autocomplete="off" @checked($loop->first)>{{ $k['nama'] }}</label>
+                        @endforeach
                     </div>
-                    <div>
-                        <p class="text-[10px] md:text-sm font-black text-gray-900">200+ Pelajar</p>
-                        <p
-                            class="text-[8px] md:text-[10px] text-gray-400 font-bold uppercase tracking-widest leading-none">
-                            Berjaya 2025</p>
-                    </div>
-                </div>
+                </fieldset>
+                <dl class="butiran" aria-live="polite">
+                    <div class="dua"><dt>Subjek</dt><dd data-isi="subjek">{{ $awal['subjek'] }}</dd></div>
+                    <div class="dua"><dt>Jadual</dt><dd><span data-isi="hariTeks">{{ $awal['hariTeks'] }}</span><br><span data-isi="waktu">{{ $awal['waktu'] }}</span></dd></div>
+                    <div><dt>Bulanan</dt><dd>RM<span data-isi="yuran">{{ $awal['yuran'] }}</span></dd></div>
+                    <div><dt>Buku &amp; modul</dt><dd>RM<span data-isi="modul">{{ $awal['modul'] }}</span></dd></div>
+                    <div><dt>Daftar</dt><dd>RM<span data-isi="pendaftaran">{{ $awal['pendaftaran'] }}</span></dd></div>
+                    <div class="jumlah"><dt>Bayaran pertama</dt><dd>RM<span data-isi="jumlah">{{ $awal['jumlah'] }}</span></dd></div>
+                </dl>
+                <a href="{{ $awal['pautan'] }}" class="butang" data-daftar>Daftar&nbsp;<span data-isi="nama">{{ $awal['nama'] }}</span></a>
             </div>
+        </section>
+
+        <section id="kelas" class="kelas" data-bahagian>
+            <div class="lebar">
+                <h2>Kelas &amp; yuran</h2>
+                <p class="malap">Pengambilan sesi Mac {{ $sesi }}. Tempat terhad.</p>
+                <table role="table">
+                    <thead role="rowgroup"><tr role="row"><th role="columnheader">Kelas</th><th role="columnheader">Jadual</th><th role="columnheader">Bulanan</th><th role="columnheader">Buku &amp; modul</th><th role="columnheader">Daftar</th><th role="columnheader" aria-label="Tindakan"></th></tr></thead>
+                    <tbody role="rowgroup">
+                        @foreach ($kelas as $k)
+                            <tr role="row">
+                                <th scope="row" role="rowheader">{{ $k['nama'] }}<span>{{ $k['subjek'] }}</span></th>
+                                <td role="cell" class="k-jadual">{{ $k['hariTeks'] }}<span>{{ $k['waktu'] }}, {{ $k['jam'] }} jam seminggu</span></td>
+                                <td role="cell" class="k-bulan">RM{{ $k['yuran'] }}</td>
+                                <td role="cell" class="k-kecil" data-label="Buku &amp; modul">RM{{ $k['modul'] }}</td>
+                                <td role="cell" class="k-kecil" data-label="Daftar">RM{{ $k['pendaftaran'] }}</td>
+                                <td role="cell" class="k-daftar"><a href="{{ $k['pautan'] }}" class="butang lembut" aria-label="Daftar {{ $k['nama'] }}">Daftar</a></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="jadual" class="jadual" data-bahagian>
+            <div class="lebar">
+                <div class="jadual-atas">
+                    <h2>Jadual tuisyen {{ $sesi }}</h2>
+                    <button type="button" class="taut" data-poster aria-haspopup="dialog">Lihat poster yuran</button>
+                </div>
+                <ol class="minggu">
+                    @foreach ($minggu as $i => $h)
+                        <li data-hari="{{ $i + 1 }}">
+                            <h3>{{ $h }}</h3>
+                            <ul>
+                                @foreach ($ikutHari($h) as $k)
+                                    <li><b>{{ $k['nama'] }}</b><span>{{ $k['waktu'] }}</span></li>
+                                @endforeach
+                            </ul>
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
+        </section>
+    </main>
+
+    <footer class="lebar">© {{ $sesi }} Pusat Tuisyen Terbilang. Built for Excellence &amp; Digital Native.</footer>
+
+    @php($ikonWasap = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M3 21l1.400-4.700A9 9 0 1 1 7.900 19.700L3 21Z"/><path fill="currentColor" d="M9.200 7.300c-.2-.5-.4-.5-.7-.5-.6 0-1.500.6-1.500 2 0 2.900 3.900 7.100 7.200 7.100 1.500 0 2.400-.9 2.400-2 0-.3-.1-.4-.3-.5l-1.900-.9c-.3-.1-.5-.1-.7.2l-.6.8c-.2.2-.4.2-.6.1-1.300-.6-2.500-1.600-3.100-2.900-.1-.2 0-.4.1-.5l.5-.6c.2-.2.2-.4.1-.6l-.9-1.700Z"/></svg>')
+    <a href="{{ $wasap }}" target="_blank" rel="noopener" class="wasap" aria-label="Tanya kami di WhatsApp">{!! $ikonWasap !!}</a>
+
+    <nav class="bar" aria-label="Menu bawah">
+        <a href="#kelas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2ZM12 6v14"/></svg>Kelas</a>
+        <a href="#jadual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2.500v4M16 2.500v4"/></svg>Jadual</a>
+        <button type="button" data-bot aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg>Tanya Ai</button>
+        <a href="{{ $wasap }}" target="_blank" rel="noopener">{!! $ikonWasap !!}WhatsApp</a>
+        <a href="{{ route('login') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/></svg>Log masuk</a>
+    </nav>
+
+    <dialog class="poster" aria-labelledby="poster-tajuk">
+        <div>
+            <h2 id="poster-tajuk">Yuran tuisyen {{ $sesi }}</h2>
+            <button type="button" class="ikon-butang" style="display:grid" data-tutup aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
-    </section>
+        <img src="{{ asset('images/jadual') }}" alt="Poster yuran sekolah rendah dan menengah. Butiran yang sama ada di senarai kelas." width="852" height="854" loading="lazy">
+    </dialog>
 
-    <!-- <section class="py-24 px-6 overflow-hidden">
-        <div class="max-w-7xl mx-auto">
-            <h2 class="text-3xl md:text-4xl font-black text-gray-900 mb-16 text-center italic"
-                data-aos="fade-up">Program <span class="text-indigo-600">Terbaik</span></h2>
+    @include('components.bot-kelas')
 
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
-                <div class="md:col-span-8 bento-card md:bg-blue-600 border-2 border-blue-600 rounded-[2.5rem] md:rounded-[3rem] overflow-hidden group min-h-[350px] flex flex-col md:flex-row items-center"
-                    data-aos="fade-right">
-                    <div class="p-8 md:p-12 md:w-1/2">
-                        <span class="text-[10px] font-bold text-indigo-600 uppercase tracking-widest mb-4 block">Pakej
-                            Popular</span>
-                        <h3 class="text-2xl md:text-4xl font-black text-gray-900 mb-4 leading-tight">SPM
-                            Mega Booster</h3>
-                        <p class="text-gray-500 mb-6 font-medium text-sm md:text-base">Teknik
-                            menjawab soalan ramalan dengan bimbingan pemeriksa kertas SPM.</p>
-                        <button
-                            class="bg-indigo-600 text-white px-6 md:px-8 py-3 rounded-xl font-bold text-xs md:text-sm hover:scale-105 transition-all">Lihat
-                            Detail</button>
-                    </div>
-                    <div class="md:w-1/2 h-64 md:h-full w-full overflow-hidden">
-                        <img loading="lazy" src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&q=80&w=800"
-                            class="w-full h-full object-cover img-zoom">
-                    </div>
-                </div>
-
-                <div class="md:col-span-4 bento-card border-2 border-blue-600 rounded-[2.5rem] md:rounded-[3rem] overflow-hidden group"
-                    data-aos="fade-left">
-                    <div class="h-48 md:h-56 overflow-hidden">
-                        <img loading="lazy" src="https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&q=80&w=600"
-                            class="w-full h-full object-cover img-zoom">
-                    </div>
-                    <div class="p-8">
-                        <h3 class="text-xl md:text-2xl font-black text-gray-900 mb-2">Primary School
-                        </h3>
-                        <p class="text-gray-500 text-xs md:text-sm font-medium">Asas Kukuh & Seronok
-                            untuk Tahun 1-6.</p>
-                    </div>
-                </div>
-
-                <div class="md:col-span-4 bento-card border-2 border-blue-600 rounded-[2.5rem] md:rounded-[3rem] overflow-hidden group"
-                    data-aos="fade-up" data-aos-delay="100">
-                    <div class="h-48 md:h-56 overflow-hidden">
-                        <img loading="lazy" src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&q=80&w=600"
-                            class="w-full h-full object-cover img-zoom">
-                    </div>
-                    <div class="p-8">
-                        <h3 class="text-xl md:text-2xl font-black text-gray-900 mb-2">Secondary Low</h3>
-                        <p class="text-gray-500 text-xs md:text-sm font-medium">UASA & PT3 Mastery
-                            bimbingan pakar.</p>
-                    </div>
-                </div>
-
-                <div class="md:col-span-8 bento-card rounded-[2.5rem] md:rounded-[3rem] p-8 md:p-12 flex items-center justify-between bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white relative overflow-hidden"
-                    data-aos="fade-up" data-aos-delay="200">
-                    <div class="max-w-md relative z-10">
-                        <h3 class="text-2xl md:text-4xl font-black mb-4 italic">Tiada Lagi Masalah Matematik!</h3>
-                        <p class="text-indigo-100 opacity-90 text-sm md:text-base">Modul visualisasi 3D kami membantu
-                            pelajar faham konsep dalam masa 30 minit.</p>
-                    </div>
-                    <i
-                        class="fas fa-shapes text-8xl md:text-[10rem] absolute right-[-10px] bottom-[-20px] opacity-20 hidden md:block rotate-12"></i>
-                </div>
-            </div>
-        </div>
-    </section> -->
-
-    <section class="py-20 px-4 md:px-10 bg-[#f8fafc]" id="kelas">
-        <div class="max-w-7xl mx-auto">
-
-            <div class="mb-16">
-                <h1
-                    class="text-5xl md:text-7xl font-black text-slate-900 tracking-tighter leading-tight uppercase">
-                    <span class="text-red-600">[</span>
-                    Kelas & Yuran<span class="text-red-600">]</span>
-                </h1>
-                <p class="text-slate-500 font-bold mt-4 flex items-center gap-3">
-                    <span class="w-8 h-1 bg-red-600"></span> Pengambilan Sesi Mac 2026
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-
-                <div
-                    class="group relative w-full min-h-[450px] duration-500 overflow-hidden rounded-[2.5rem] bg-neutral-900 text-neutral-50 p-8 md:p-10 flex flex-col justify-between shadow-2xl">
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-72 h-72 rounded-full group-hover:translate-x-12 group-hover:translate-y-12 bg-sky-900/50 right-1 -bottom-24">
-                    </div>
-                    <div
-                        class="absolute blur-[40px] duration-500 group-hover:blur-none w-12 h-12 rounded-full group-hover:translate-x-12 group-hover:translate-y-2 bg-indigo-700 right-12 bottom-12">
-                    </div>
-                    <div
-                        class="absolute blur-[60px] duration-500 group-hover:blur-none w-36 h-36 rounded-full group-hover:translate-x-12 group-hover:-translate-y-12 bg-indigo-800 right-1 -top-12">
-                    </div>
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-24 h-24 bg-sky-700/50 rounded-full group-hover:-translate-x-12 top-10 left-10">
-                    </div>
-
-                    <div class="z-10 flex flex-col justify-between h-full">
-                        <div>
-                            <span
-                                class="bg-red-600 text-white text-[10px] font-black px-4 py-2 rounded-full uppercase tracking-widest">Terhad</span>
-                            <h2 class="text-4xl md:text-5xl font-black text-white mt-6 tracking-tight">Kelas Membaca
-                            </h2>
-                            <p class="text-neutral-300 text-sm mt-4 max-w-sm">Bahasa Melayu
-                            </p>
-                        </div>
-
-                        <div class="mt-8 flex flex-col gap-6">
-                            <div class="flex flex-wrap gap-3">
-                                <div class="bg-white px-4 py-4 rounded-2xl text-neutral-900 flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Bulanan</span>
-                                    <span class="text-2xl font-bold">RM80</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Daftar</span>
-                                    <span class="text-2xl font-bold">RM30</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Buku & Modul</span>
-                                    <span class="text-2xl font-bold">RM70</span>
-                                </div>
-                            </div>
-
-                            <div class="bg-white/90 backdrop-blur-lg rounded-3xl p-6 text-neutral-900 border-l-8 border-amber-400">
-                                <div class="flex justify-between items-start">
-                                <p class="text-[10px] font-black uppercase text-neutral-400 mb-2">Jadual Kelas</p>
-                                <span
-                                    class="bg-amber-400 text-neutral-900 text-[10px] font-black px-4 py-2 rounded-full uppercase">2 Jam Seminggu</span>
-                            </div>
-                                
-                                
-                                <div class="flex justify-between items-end">
-                                    <div>
-                                        <p class="text-lg font-black uppercase leading-none">Sabtu</p>
-                                        <p class="text-sm font-bold text-indigo-600">8.30 AM - 10.30 AM</p>
-                                    </div>
-                                    <a href="{{ route('login') }}"
-                                            class="bg-neutral-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-indigo-600 transition-colors">Daftar</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div
-                    class="group relative w-full min-h-[450px] duration-500 overflow-hidden rounded-[2.5rem] bg-neutral-900 text-neutral-50 p-8 md:p-10 flex flex-col justify-between shadow-2xl">
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-72 h-72 rounded-full group-hover:translate-x-12 group-hover:translate-y-12 bg-emerald-900/50 right-1 -bottom-24">
-                    </div>
-                    <div
-                        class="absolute blur-[40px] duration-500 group-hover:blur-none w-12 h-12 rounded-full group-hover:translate-x-12 group-hover:translate-y-2 bg-teal-700 right-12 bottom-12">
-                    </div>
-                    <div
-                        class="absolute blur-[60px] duration-500 group-hover:blur-none w-36 h-36 rounded-full group-hover:translate-x-12 group-hover:-translate-y-12 bg-emerald-800 right-1 -top-12">
-                    </div>
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-24 h-24 bg-teal-700/50 rounded-full group-hover:-translate-x-12 top-10 left-10">
-                    </div>
-
-                    <div class="z-10 flex flex-col justify-between h-full">
-                        <div>
-                            <div class="flex justify-between items-start">
-                                <span
-                                    class="bg-red-600 text-white text-[10px] font-black px-4 py-2 rounded-full uppercase tracking-widest">Terhad</span>
-                                
-                            </div>
-                            <h2 class="text-4xl md:text-5xl font-black text-white mt-6 tracking-tight">Tahun 3 & 4</h2>
-                            <p class="text-neutral-300 text-sm mt-4 max-w-sm">Bahasa Melayu, Bahasa Inggeris, Matematik & Sains 
-                               </p>
-                        </div>
-
-                        <div class="mt-8 flex flex-col gap-6">
-                            <div class="flex flex-wrap gap-3">
-                                <div class="bg-white px-4 py-4 rounded-2xl text-neutral-900 flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Bulanan</span>
-                                    <span class="text-2xl font-bold">RM100</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Daftar</span>
-                                    <span class="text-2xl font-bold">RM30</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Buku & Modul</span>
-                                    <span class="text-2xl font-bold">RM100</span>
-                                </div>
-                            </div>
-
-                            <div class="bg-white/90 backdrop-blur-lg rounded-3xl p-6 text-neutral-900 border-l-8 border-amber-400">
-                                <div class="flex justify-between items-start">
-                                <p class="text-[10px] font-black uppercase text-neutral-400 mb-2">Jadual Kelas</p>
-                                <span
-                                    class="bg-amber-400 text-neutral-900 text-[10px] font-black px-2 py-2 rounded-full uppercase">4 Jam Seminggu</span>
-                            </div>
-                                
-                                
-                                <div class="flex justify-between items-end">
-                                    <div>
-                                        <p class="text-lg font-black uppercase leading-none">Isnin & Selasa</p>
-                                        <p class="text-sm font-bold text-indigo-600">8.00 PM - 10.00 PM</p>
-                                    </div>
-                                   <a href="{{ route('login') }}"
-                                            class="bg-neutral-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-indigo-600 transition-colors">Daftar</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                  <div
-                    class="group relative w-full min-h-[450px] duration-500 overflow-hidden rounded-[2.5rem] bg-neutral-900 text-neutral-50 p-8 md:p-10 flex flex-col justify-between shadow-2xl">
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-72 h-72 rounded-full group-hover:translate-x-12 group-hover:translate-y-12 bg-sky-900/50 right-1 -bottom-24">
-                    </div>
-                    <div
-                        class="absolute blur-[40px] duration-500 group-hover:blur-none w-12 h-12 rounded-full group-hover:translate-x-12 group-hover:translate-y-2 bg-indigo-700 right-12 bottom-12">
-                    </div>
-                    <div
-                        class="absolute blur-[60px] duration-500 group-hover:blur-none w-36 h-36 rounded-full group-hover:translate-x-12 group-hover:-translate-y-12 bg-indigo-800 right-1 -top-12">
-                    </div>
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-24 h-24 bg-sky-700/50 rounded-full group-hover:-translate-x-12 top-10 left-10">
-                    </div>
-
-                    <div class="z-10 flex flex-col justify-between h-full">
-                        <div>
-                            <span
-                                class="bg-red-600 text-white text-[10px] font-black px-4 py-2 rounded-full uppercase tracking-widest">Terhad</span>
-                            <h2 class="text-4xl md:text-5xl font-black text-white mt-6 tracking-tight">Tahun 5 & 6
-                            </h2>
-                            <p class="text-neutral-300 text-sm mt-4 max-w-sm">Bahasa Melayu, Bahasa Inggeris, Matematik & Sains 
-                            </p>
-                        </div>
-
-                        <div class="mt-8 flex flex-col gap-6">
-                            <div class="flex flex-wrap gap-3">
-                                <div class="bg-white px-4 py-4 rounded-2xl text-neutral-900 flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Bulanan</span>
-                                    <span class="text-2xl font-bold">RM120</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Daftar</span>
-                                    <span class="text-2xl font-bold">RM30</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Buku & Modul</span>
-                                    <span class="text-2xl font-bold">RM100</span>
-                                </div>
-                            </div>
-
-                            <div class="bg-white/90 backdrop-blur-lg rounded-3xl p-6 text-neutral-900 border-l-8 border-amber-400">
-                                <div class="flex justify-between items-start">
-                                <p class="text-[10px] font-black uppercase text-neutral-400 mb-2">Jadual Kelas</p>
-                                <span
-                                    class="bg-amber-400 text-neutral-900 text-[10px] font-black px-4 py-2 mb-4 rounded-full uppercase">4 Jam Seminggu</span>
-                            </div>
-                                
-                                
-                                <div class="flex justify-between items-end">
-                                    <div>
-                                        <p class="text-lg font-black uppercase leading-none">Khamis & Jumaat</p>
-                                        <p class="text-sm font-bold text-indigo-600">8.00 PM - 10.00 PM</p>
-                                    </div>
-                                    <a href="{{ route('login') }}"
-                                            class="bg-neutral-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-indigo-600 transition-colors">Daftar</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                
-                <div
-                    class="group relative w-full min-h-[450px] duration-500 overflow-hidden rounded-[2.5rem] bg-neutral-900 text-neutral-50 p-8 md:p-10 flex flex-col justify-between shadow-2xl">
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-72 h-72 rounded-full group-hover:translate-x-12 group-hover:translate-y-12 bg-emerald-900/50 right-1 -bottom-24">
-                    </div>
-                    <div
-                        class="absolute blur-[40px] duration-500 group-hover:blur-none w-12 h-12 rounded-full group-hover:translate-x-12 group-hover:translate-y-2 bg-teal-700 right-12 bottom-12">
-                    </div>
-                    <div
-                        class="absolute blur-[60px] duration-500 group-hover:blur-none w-36 h-36 rounded-full group-hover:translate-x-12 group-hover:-translate-y-12 bg-emerald-800 right-1 -top-12">
-                    </div>
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-24 h-24 bg-teal-700/50 rounded-full group-hover:-translate-x-12 top-10 left-10">
-                    </div>
-
-                    <div class="z-10 flex flex-col justify-between h-full">
-                        <div>
-                            <div class="flex justify-between items-start">
-                                <span
-                                    class="bg-red-600 text-white text-[10px] font-black px-4 py-2 rounded-full uppercase tracking-widest">Terhad</span>
-                                
-                            </div>
-                            <h2 class="text-4xl md:text-5xl font-black text-white mt-6 tracking-tight">Tingkatan 1 </h2>
-                            <p class="text-neutral-300 text-sm mt-4 max-w-sm">Bahasa Inggeris, Matematik </p>
-                        </div>
-
-                        <div class="mt-8 flex flex-col gap-6">
-                            <div class="flex flex-wrap gap-3">
-                                <div class="bg-white px-4 py-4 rounded-2xl text-neutral-900 flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Bulanan</span>
-                                    <span class="text-2xl font-bold">RM80</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Daftar</span>
-                                    <span class="text-2xl font-bold">RM30</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Buku & Modul</span>
-                                    <span class="text-2xl font-bold">RM80</span>
-                                </div>
-                            </div>
-
-                            <div class="bg-white/90 backdrop-blur-lg rounded-3xl p-6 text-neutral-900 border-l-8 border-amber-400">
-                                <div class="flex justify-between items-start">
-                                <p class="text-[10px] font-black uppercase text-neutral-400 mb-2">Jadual Kelas</p>
-                                <span
-                                    class="bg-amber-400 text-neutral-900 text-[10px] font-black px-2 py-2 rounded-full uppercase">2 Jam Seminggu</span>
-                            </div>
-                                
-                                
-                                <div class="flex justify-between items-end">
-                                    <div>
-                                        <p class="text-lg font-black uppercase leading-none">Sabtu</p>
-                                        <p class="text-sm font-bold text-indigo-600">8.30 AM - 10.30 AM</p>
-                                    </div>
-                                   <a href="{{ route('login') }}"
-                                            class="bg-neutral-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-indigo-600 transition-colors">Daftar</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                
-                <div
-                    class="group relative w-full min-h-[450px] duration-500 overflow-hidden rounded-[2.5rem] bg-neutral-900 text-neutral-50 p-8 md:p-10 flex flex-col justify-between shadow-2xl">
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-72 h-72 rounded-full group-hover:translate-x-12 group-hover:translate-y-12 bg-emerald-900/50 right-1 -bottom-24">
-                    </div>
-                    <div
-                        class="absolute blur-[40px] duration-500 group-hover:blur-none w-12 h-12 rounded-full group-hover:translate-x-12 group-hover:translate-y-2 bg-teal-700 right-12 bottom-12">
-                    </div>
-                    <div
-                        class="absolute blur-[60px] duration-500 group-hover:blur-none w-36 h-36 rounded-full group-hover:translate-x-12 group-hover:-translate-y-12 bg-emerald-800 right-1 -top-12">
-                    </div>
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-24 h-24 bg-teal-700/50 rounded-full group-hover:-translate-x-12 top-10 left-10">
-                    </div>
-
-                    <div class="z-10 flex flex-col justify-between h-full">
-                        <div>
-                            <div class="flex justify-between items-start">
-                                <span
-                                    class="bg-red-600 text-white text-[10px] font-black px-4 py-2 rounded-full uppercase tracking-widest">Terhad</span>
-                                
-                            </div>
-                            <h2 class="text-4xl md:text-5xl font-black text-white mt-6 tracking-tight">Tingkatan 2 & 3 </h2>
-                            <p class="text-neutral-300 text-sm mt-4 max-w-sm">Bahasa Inggeris, Matematik</p>
-                        </div>
-
-                        <div class="mt-8 flex flex-col gap-6">
-                            <div class="flex flex-wrap gap-3">
-                                <div class="bg-white px-4 py-4 rounded-2xl text-neutral-900 flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Bulanan</span>
-                                    <span class="text-2xl font-bold">RM80</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Daftar</span>
-                                    <span class="text-2xl font-bold">RM30</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Buku & Modul</span>
-                                    <span class="text-2xl font-bold">RM80</span>
-                                </div>
-                            </div>
-
-                            <div class="bg-white/90 backdrop-blur-lg rounded-3xl p-6 text-neutral-900 border-l-8 border-amber-400">
-                                <div class="flex justify-between items-start">
-                                <p class="text-[10px] font-black uppercase text-neutral-400 mb-2">Jadual Kelas</p>
-                                <span
-                                    class="bg-amber-400 text-neutral-900 text-[10px] font-black px-2 py-2 rounded-full uppercase">4 Jam Seminggu</span>
-                            </div>
-                                
-                                
-                                <div class="flex justify-between items-end">
-                                    <div>
-                                        <p class="text-lg font-black uppercase leading-none">Sabtu</p>
-                                        <p class="text-sm font-bold text-indigo-600">10.0 AM - 12.30 PM</p>
-                                    </div>
-                                    <a href="{{ route('login') }}"
-                                            class="bg-neutral-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-indigo-600 transition-colors">Daftar</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <div
-                    class="group relative w-full min-h-[450px] duration-500 overflow-hidden rounded-[2.5rem] bg-neutral-900 text-neutral-50 p-8 md:p-10 flex flex-col justify-between shadow-2xl">
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-72 h-72 rounded-full group-hover:translate-x-12 group-hover:translate-y-12 bg-emerald-900/50 right-1 -bottom-24">
-                    </div>
-                    <div
-                        class="absolute blur-[40px] duration-500 group-hover:blur-none w-12 h-12 rounded-full group-hover:translate-x-12 group-hover:translate-y-2 bg-teal-700 right-12 bottom-12">
-                    </div>
-                    <div
-                        class="absolute blur-[60px] duration-500 group-hover:blur-none w-36 h-36 rounded-full group-hover:translate-x-12 group-hover:-translate-y-12 bg-emerald-800 right-1 -top-12">
-                    </div>
-                    <div
-                        class="absolute blur-[50px] duration-500 group-hover:blur-none w-24 h-24 bg-teal-700/50 rounded-full group-hover:-translate-x-12 top-10 left-10">
-                    </div>
-
-                    <div class="z-10 flex flex-col justify-between h-full">
-                        <div>
-                            <div class="flex justify-between items-start">
-                                <span
-                                    class="bg-red-600 text-white text-[10px] font-black px-4 py-2 rounded-full uppercase tracking-widest">Terhad</span>
-                                
-                            </div>
-                            <h2 class="text-4xl md:text-5xl font-black text-white mt-6 tracking-tight">Tingkatan 4 & 5 </h2>
-                            <p class="text-neutral-300 text-sm mt-4 max-w-sm">Bahasa Inggeris, Matematik</p>
-                        </div>
-
-                        <div class="mt-8 flex flex-col gap-6">
-                            <div class="flex flex-wrap gap-3">
-                                <div class="bg-white px-4 py-4 rounded-2xl text-neutral-900 flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Bulanan</span>
-                                    <span class="text-2xl font-bold">RM100</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Daftar</span>
-                                    <span class="text-2xl font-bold">RM30</span>
-                                </div>
-                                <div
-                                    class="bg-white/10 backdrop-blur-md border border-white/20 px-6 py-4 rounded-2xl text-white flex-1 min-w-[120px]">
-                                    <span
-                                        class="block text-[9px] font-black uppercase opacity-60 leading-none mb-1">Buku & Modul</span>
-                                    <span class="text-2xl font-bold">RM100</span>
-                                </div>
-                            </div>
-
-                            <div class="bg-white/90 backdrop-blur-lg rounded-3xl p-6 text-neutral-900 border-l-8 border-amber-400">
-                                <div class="flex justify-between items-start">
-                                <p class="text-[10px] font-black uppercase text-neutral-400 mb-2">Jadual Kelas</p>
-                                <span
-                                    class="bg-amber-400 text-neutral-900 text-[10px] font-black px-2 py-2 rounded-full uppercase">4 Jam Seminggu</span>
-                            </div>
-                                
-                                
-                                <div class="flex justify-between items-end">
-                                    <div>
-                                        <p class="text-lg font-black uppercase leading-none">Rabu & Sabtu</p>
-                                        <p class="text-sm font-bold text-indigo-600">8.00 PM - 10.00 PM</p>
-                                    </div>
-                                    
-                                         <a href="{{ route('login') }}"
-                                            class="bg-neutral-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-indigo-600 transition-colors">Daftar</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-               
-
-            </div>
-        </div>
-    </section>
-
-    <footer class="py-20 text-center text-gray-400 font-bold text-[10px] md:text-xs uppercase tracking-[0.3em] px-6">
-        © 2026 Pusat Tuisyen Terbilang. <br class="md:hidden"> Built for Excellence & Digital Native.
-    </footer>
-    
-    
-    <a href="https://wa.me/{{ config('pusat.telefon_admin') }}?text=Infotuisyen" target="_blank" 
-   class="whatsapp-btn fixed bottom-28 md:bottom-10 right-6 z-[9999] bg-[#25D366] text-white w-14 h-14 md:w-16 md:h-16 rounded-full flex items-center justify-center shadow-2xl transition-all active:scale-90">
-    <i class="fab fa-whatsapp text-3xl md:text-4xl"></i>
-    <span class="pointer-events-none absolute right-full mr-3 bg-white text-slate-900 px-3 py-1 rounded-lg text-xs font-bold shadow-sm whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity hidden md:block">
-        Tanya Kami!
-    </span>
-</a>
-    
-    <!--bottom nav-->
-    <div class="fixed bottom-8 left-1/2 -translate-x-1/2 w-auto z-[9999] md:hidden ">
-    <div class="bg-[#212020] rounded-[45px] border border-white/5 py-3 px-8 flex justify-center items-center gap-8 relative overflow-hidden">
-        
-        <a href="#kelas" onclick="setActive(this)" class="nav-item flex flex-col items-center gap-1.5 group relative z-10 transition-all active:scale-90">
-            <div class="icon-box w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 bg-[#EBFF54]">
-                <i class="fas fa-graduation-cap text-xl text-[#212020]"></i>
-            </div>
-            <span class="text-[9px] font-black text-white uppercase tracking-widest">Kelas</span>
-        </a>
-
-  <a href="javascript:void(0)" onclick="toggleJadualModal()" class="nav-item flex flex-col items-center gap-1.5 group relative z-10 transition-all active:scale-90">
-    <div class="icon-box w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300">
-        <i class="fas fa-calendar-alt text-xl text-white"></i>
-    </div>
-    <span class="text-[9px] font-black text-white uppercase tracking-widest">Jadual</span>
-</a>
-
-        <a href="{{ route('login') }}" onclick="setActive(this)" class="nav-item flex flex-col items-center gap-1.5 group relative z-10 transition-all active:scale-90">
-            <div class="icon-box w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300">
-                <i class="fas fa-user text-xl text-white"></i>
-            </div>
-            <span class="text-[9px] font-black text-white uppercase tracking-widest">Log In</span>
-        </a>
-
-    </div>
-</div>
-</div>
-
-@include('components.bot-kelas')
-
-<div id="modalJadual" class="fixed inset-0 z-[9999] hidden flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-    <div class="relative bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl transition-all transform scale-95" id="modalContent">
-        
-        <div class="flex justify-between items-center p-4 border-b">
-            <h3 class="text-xs font-black uppercase tracking-widest text-indigo-600">Jadual Tuisyen 2026</h3>
-            <button onclick="toggleJadualModal()" class="text-slate-400 hover:text-red-500 transition-colors">
-                <i class="fas fa-times-circle text-xl"></i>
-            </button>
-        </div>
-
-        <div class="p-2 bg-slate-100">
-            <img loading="lazy" src="{{ asset('images/jadual') }}" alt="Jadual" class="w-full h-auto rounded-lg shadow-sm">
-        </div>
-    </div>
-</div>
-
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            AOS.init({
-                duration: 1000,
-                once: true,
-                easing: 'ease-out-cubic'
-            });
+    (() => {
+        // Pilih kelas: penanda bergerak, butiran bertukar
+        const KELAS = @json($kelas);
+        const pilih = document.querySelector('[data-pilih]');
+        const penanda = pilih.querySelector('.penanda');
+        pilih.addEventListener('change', (e) => {
+            const i = Number(e.target.value);
+            penanda.style.transform = `translate(${(i % 2) * 100}%, ${Math.floor(i / 2) * 100}%)`;
+            pilih.querySelectorAll('[data-isi]').forEach((el) => { el.textContent = KELAS[i][el.dataset.isi]; });
+            pilih.querySelector('[data-daftar]').href = KELAS[i].pautan;
         });
 
-        // Toggle Theme Function
-        function toggleTheme() {
-            document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-        }
+        // Tema: kunci yang sama dengan dashboard
+        const akar = document.documentElement;
+        const tema = document.querySelector('[data-tema]');
+        const tanda = () => tema.setAttribute('aria-pressed', akar.classList.contains('dark'));
+        tanda();
+        tema.onclick = () => {
+            const gelap = akar.classList.toggle('dark');
+            try { localStorage.setItem('tema', gelap ? 'gelap' : 'cerah'); } catch { /* storan ditutup */ }
+            tanda();
+        };
 
-        // Check stored theme
-        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-        function setActive(element) {
-    // Logic tukar warna icon (Sama macam sebelum ini)
-    const items = document.querySelectorAll('.nav-item');
-    items.forEach(item => {
-        const iconBox = item.querySelector('.icon-box');
-        const icon = item.querySelector('i');
-        if (iconBox && icon) {
-            iconBox.classList.remove('bg-[#EBFF54]');
-            icon.classList.remove('text-[#212020]');
-            icon.classList.add('text-white');
-        }
-    });
+        // Tanda hari ini pada jadual (Ahad tiada kelas)
+        document.querySelector(`[data-hari="${new Date().getDay()}"]`)?.classList.add('kini');
 
-    const activeIconBox = element.querySelector('.icon-box');
-    const activeIcon = element.querySelector('i');
-    if (activeIconBox && activeIcon) {
-        activeIconBox.classList.add('bg-[#EBFF54]');
-        activeIcon.classList.add('text-[#212020]');
-        activeIcon.classList.remove('text-white');
-    }
+        // Poster
+        const poster = document.querySelector('.poster');
+        document.querySelector('[data-poster]').onclick = () => poster.showModal();
+        poster.querySelector('[data-tutup]').onclick = () => poster.close();
+        poster.onclick = (e) => { if (e.target === poster) poster.close(); };
 
-    // FIX SAFARI: Smooth Scroll Manually
-    const targetId = element.getAttribute('href');
-    if (targetId && targetId.startsWith('#')) {
-        event.preventDefault(); // Sangat penting untuk Safari
-        const targetElement = document.querySelector(targetId);
-        if (targetElement) {
-            const offset = 120; // Ruang untuk navbar
-            const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset - offset;
-            
-            window.scrollTo({
-                top: targetPosition,
-                behavior: 'smooth'
-            });
-        }
-    }
-}
+        document.querySelector('[data-bot]').onclick = () => document.querySelector('.bot-buka').click();
 
-function openJadual() {
-    Swal.fire({
-        title: 'JADUAL TUISYEN 2026',
-        imageUrl: 'images/jadual.png',
-        imageAlt: 'Jadual',
-        showCloseButton: true,
-        showConfirmButton: false,
-        background: '#fff',
-        customClass: {
-            popup: 'rounded-3xl'
-        }
-    });
-}
+        // Menu bawah ikut bahagian yang sedang dilihat
+        const pemerhati = new IntersectionObserver((senarai) => senarai.forEach(({ target, isIntersecting }) => {
+            document.querySelector(`.bar a[href="#${target.id}"]`).toggleAttribute('aria-current', isIntersecting);
+        }), { rootMargin: '-50% 0px -50% 0px' });
+        document.querySelectorAll('[data-bahagian]').forEach((el) => pemerhati.observe(el));
+    })();
     </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/luminous-lightbox/2.3.2/Luminous.min.js"></script>
-<script>
-    new Luminous(document.querySelector('.popup-jadual'));
-</script>
-<script>
-function toggleJadualModal() {
-    const modal = document.getElementById('modalJadual');
-    const content = document.getElementById('modalContent');
-
-    if (modal.classList.contains('hidden')) {
-        // Buka Modal
-        modal.classList.remove('hidden');
-        setTimeout(() => {
-            content.classList.remove('scale-95');
-            content.classList.add('scale-100');
-        }, 10);
-    } else {
-        // Tutup Modal
-        content.classList.remove('scale-100');
-        content.classList.add('scale-95');
-        setTimeout(() => {
-            modal.classList.add('hidden');
-        }, 200);
-    }
-}
-
-// Tutup kalau klik luar kotak putih
-document.getElementById('modalJadual').addEventListener('click', function(e) {
-    if (e.target === this) toggleJadualModal();
-});
-</script>
-    
 </body>
-
 </html>
