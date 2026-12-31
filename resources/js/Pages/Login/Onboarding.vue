@@ -14,7 +14,7 @@ const emit = defineEmits(['siap'])
 
 const pelajar = '/images/pelajar-hero.webp'
 const SLAID = [
-    { tajuk: 'Semua tentang kelas anak', isi: 'Jadual, kehadiran dan markah ada dalam satu app.' },
+    { tajuk: 'Semua tentang masa depan anak', isi: 'Jadual, kehadiran dan markah ada dalam satu app.' },
     { tajuk: 'Bayar yuran dari telefon', isi: 'Pilih bulan, bayar guna FPX atau QR, dan simpan resitnya.' },
     { tajuk: 'Jangan terlepas kelas', isi: 'Terima peringatan kelas dan yuran terus di telefon ini.' },
 ]
