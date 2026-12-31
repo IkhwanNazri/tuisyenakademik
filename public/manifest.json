@@ -1,35 +1,21 @@
 {
+    "id": "/dashboard",
     "name": "Akademik Terbilang",
     "short_name": "Terbilang",
+    "description": "Jadual, yuran, kehadiran dan markah anak di Pusat Tuisyen Akademik Terbilang",
+    "lang": "ms",
     "start_url": "/dashboard",
+    "scope": "/",
     "display": "standalone",
-    "background_color": "#ffffff",
-    "theme_color": "#4f46e5",
-    "description": "Portal Akademik & Pembayaran Yuran Tuisyen Akademik Terbilang",
+    "background_color": "#4A1A96",
+    "theme_color": "#4A1A96",
     "icons": [
-        {
-            "src": "/images/logo-pwa.png?v=2.0",
-            "sizes": "192x192",
-            "type": "image/png",
-            "purpose": "any"
-        },
-        {
-            "src": "/images/logo-pwa.png?v=2.0",
-            "sizes": "192x192",
-            "type": "image/png",
-            "purpose": "maskable"
-        },
-        {
-            "src": "/images/logo-pwa.png?v=2.0",
-            "sizes": "512x512",
-            "type": "image/png",
-            "purpose": "any"
-        },
-        {
-            "src": "/images/logo-pwa.png?v=2.0",
-            "sizes": "512x512",
-            "type": "image/png",
-            "purpose": "maskable"
-        }
+        { "src": "/ikon-app/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/ikon-app/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/ikon-app/penuh-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        { "name": "Jadual", "url": "/user/jadual" },
+        { "name": "Bayar yuran", "url": "/user/bayaran" }
     ]
 }

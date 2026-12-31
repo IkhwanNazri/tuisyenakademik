@@ -1,18 +1,18 @@
 <script setup>
 // Lima transaksi terkini dengan resit, batal dan sambung bayar
 import { router } from '@inertiajs/vue3'
-import { faBookOpen, faCalendarCheck, faUserPlus, faWallet } from '@fortawesome/free-solid-svg-icons'
+import { ikonBukuBuka, ikonHadir, ikonTambahOrang, ikonDompet } from '../../../ikon/biskit.js'
 import IkonHias from '../../../Components/IkonHias.vue'
 import { rm } from '../../../composables/format.js'
 
 defineProps({ transaksi: { type: Array, required: true } })
 
 const IKON = {
-    monthly: { ikon: faCalendarCheck, tema: 'ungu' },
-    registration: { ikon: faUserPlus, tema: 'biru' },
-    module: { ikon: faBookOpen, tema: 'kuning' },
+    monthly: { ikon: ikonHadir, tema: 'ungu' },
+    registration: { ikon: ikonTambahOrang, tema: 'biru' },
+    module: { ikon: ikonBukuBuka, tema: 'kuning' },
 }
-const ikon = (jenis) => IKON[jenis] ?? { ikon: faWallet, tema: 'jambu' }
+const ikon = (jenis) => IKON[jenis] ?? { ikon: ikonDompet, tema: 'jambu' }
 const tarikh = (nilai) => new Date(nilai).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' })
 
 const batal = (t) => {

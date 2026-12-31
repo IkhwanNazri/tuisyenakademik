@@ -39,12 +39,20 @@ class HandleInertiaRequests extends Middleware
                     ->map(fn (array $a) => ['daftar_id' => $a['daftar_id'], 'pelajar_id' => $a['pelajar_id'], 'nama' => $a['nama'], 'kelas' => $a['kelas']])
                     ->values()
                 : null,
-            // Alert kelas untuk ibu bapa (loceng dan alert di semua halaman)
-            'alertKelas' => fn () => $user?->role === \App\Models\User::ROLE_USER
-                ? app(\App\Services\KelasAkanDatang::class)->peringatan(
+            // Peringatan kelas: ibu bapa ikut kelas anak, guru ikut kelas yang diajar
+            'alertKelas' => fn () => match ($user?->role) {
+                \App\Models\User::ROLE_USER => app(\App\Services\KelasAkanDatang::class)->peringatan(
                     app(\App\Services\YuranBulanan::class)->senaraiAnak($user)->pluck('kelas')->unique()->all()
-                )
+                ),
+                \App\Models\User::ROLE_GURU => app(\App\Services\KelasAkanDatang::class)->peringatan($user->kelasDiajar()),
+                default => [],
+            },
+            // Yuran bulan ini yang belum habis dibayar, semua anak. Notis kekal walau anak mana pun dipilih
+            'yuranBelum' => fn () => $user?->role === \App\Models\User::ROLE_USER
+                ? app(\App\Services\YuranBulanan::class)->tertunggakBulanIni($user)
                 : [],
+            // Kunci awam notification app (ibu bapa, dan onboarding sebelum login). Null = tidak dipakai
+            'kunciPush' => fn () => ! $user || $user->role === \App\Models\User::ROLE_USER ? (config('push.awam') ?: null) : null,
             // Mesej sekali papar (selepas redirect)
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

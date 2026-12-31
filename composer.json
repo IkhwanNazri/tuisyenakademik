@@ -12,6 +12,7 @@
         "inertiajs/inertia-laravel": "^3.8",
         "laravel/framework": "^11.0",
         "laravel/tinker": "^2.9",
+        "minishlink/web-push": "^10.0",
         "tarsoft/toyyibpay": "^0.3.0"
     },
     "require-dev": {

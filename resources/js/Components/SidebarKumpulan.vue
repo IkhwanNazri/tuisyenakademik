@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 import SidebarLink from './SidebarLink.vue'
 import IkonMenu from './IkonMenu.vue'
+import Ikon from './Ikon.vue'
+import { ikonTurun } from '../ikon/biskit.js'
 
 // Kumpulan menu boleh lipat, contoh: "Pelajar" > Pendaftaran, Senarai Pelajar, Senarai Kelas.
 // Bila sidebar dikecilkan, tajuk kumpulan disembunyikan dan anak menu sentiasa nampak.
@@ -26,16 +28,14 @@ const terbuka = ref(true)
             class="flex w-full items-center justify-between px-2 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[.08em] text-[#A6A1BA] dark:text-[#8F8AA8]"
         >
             {{ kumpulan.kumpulan }}
-            <svg viewBox="0 0 24 24" fill="currentColor" class="size-4 transition-transform" :class="terbuka && 'rotate-180'">
-                <path d="m7 10 5 5 5-5H7Z" />
-            </svg>
+            <Ikon :ikon="ikonTurun" :tebal="2" class="text-base transition-transform" :class="terbuka && 'rotate-180'" />
         </button>
 
         <template v-if="terbuka || !open">
             <SidebarLink
                 v-for="item in kumpulan.anak" :key="item.href"
                 :href="item.href" :label="item.label" :inertia="item.inertia"
-                :active="aktif(item.href)" :open="open"
+                :active="aktif(item)" :open="open"
                 :bil="item.bil ? Number(bilMenu[item.bil] ?? 0) : 0"
             >
                 <IkonMenu :nama="item.ikon" hias :saiz="open ? 30 : 34" />

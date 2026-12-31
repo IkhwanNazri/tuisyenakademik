@@ -1,5 +1,5 @@
 // Pemalar & fungsi bantu papan pemuka (gaya sama dengan sistem laporan pegawai bertugas).
-import { faCalendarCheck, faHourglassHalf, faWallet, faMoneyBillTrendUp, faUserGraduate } from '@fortawesome/free-solid-svg-icons'
+import { ikonHadir, ikonTunggu, ikonDompet, ikonDuitMasuk, ikonPelajar } from '../../../ikon/biskit.js'
 
 export const nombor = (n) => new Intl.NumberFormat('ms-MY').format(n ?? 0)
 
@@ -31,11 +31,11 @@ export const temaAvatar = (i) => TEMA_AVATAR[i % TEMA_AVATAR.length]
 
 // Ikon kad statistik ikut `kunci`
 export const IKON_KAD = {
-    pelajar: { ikon: faUserGraduate, tema: 'kuning' }, // kad ungu penuh: ikon kuning supaya jelas
-    daftar: { ikon: faHourglassHalf, tema: 'merah' },
-    kutipan: { ikon: faMoneyBillTrendUp, tema: 'hijau' },
-    baki: { ikon: faWallet, tema: 'kuning' },
-    hadir: { ikon: faCalendarCheck, tema: 'biru' },
+    pelajar: { ikon: ikonPelajar, tema: 'kuning' }, // kad ungu penuh: ikon kuning supaya jelas
+    daftar: { ikon: ikonTunggu, tema: 'merah' },
+    kutipan: { ikon: ikonDuitMasuk, tema: 'hijau' },
+    baki: { ikon: ikonDompet, tema: 'kuning' },
+    hadir: { ikon: ikonHadir, tema: 'biru' },
 }
 
 // Warna lencana status

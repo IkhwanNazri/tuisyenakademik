@@ -16,11 +16,11 @@ const lajur = [
     { kunci: 'susunan', label: 'Susunan' },
 ]
 const medan = [
-    { kunci: 'tajuk', label: 'Tajuk', wajib: true },
+    { kunci: 'gambar', label: 'Gambar (saiz terbaik 1200 x 600)', jenis: 'gambar' },
+    { kunci: 'tajuk', label: 'Tajuk (kosongkan jika tulisan ada dalam gambar)' },
     { kunci: 'label', label: 'Label kecil (contoh: Pendaftaran dibuka)' },
-    { kunci: 'teks', label: 'Teks' },
+    { kunci: 'teks', label: 'Teks (dipapar jika label kecil kosong)' },
     { kunci: 'pautan', label: 'Pautan (contoh: /user/bayaran)' },
-    { kunci: 'gambar', label: 'Gambar (kosong = lukisan buku)', jenis: 'gambar' },
     { kunci: 'aktif', label: 'Papar', wajib: true, separuh: true, asal: '1', pilihan: [{ nilai: '1', label: 'Ya' }, { nilai: '0', label: 'Tidak' }] },
     { kunci: 'susunan', label: 'Susunan', jenis: 'number', wajib: true, separuh: true, asal: 1 },
 ]

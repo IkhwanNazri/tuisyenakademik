@@ -4,6 +4,7 @@ import { usePage } from '@inertiajs/vue3'
 import Sidebar from '../Components/Sidebar.vue'
 import Header from '../Components/Header.vue'
 import MobileBottomNav from '../Components/MobileBottomNav.vue'
+import NavGuru from '../Components/NavGuru.vue'
 import NavIbuBapa from '../Components/NavIbuBapa.vue'
 import AlertKelas from '../Components/AlertKelas.vue'
 import HiasanBawah from '../Components/HiasanBawah.vue'
@@ -13,13 +14,17 @@ import HiasanBawah from '../Components/HiasanBawah.vue'
 defineProps({
     title: { type: String, default: '' },
     fokus: { type: Boolean, default: false },
+    tanpaAlert: { type: Boolean, default: false }, // halaman papar peringatan kelas sendiri
     penuh: { type: Boolean, default: false }, // halaman lukis kepala sendiri, tepi ke tepi
 })
 
 const flash = computed(() => usePage().props.flash ?? {})
 
-// Nav bawah telefon berbeza: staf (MobileBottomNav), ibu bapa (NavIbuBapa)
-const staf = computed(() => usePage().props.auth.user.role !== 'user')
+// Nav bawah telefon ikut role: staf = admin dan superadmin (MobileBottomNav), guru (NavGuru), ibu bapa (NavIbuBapa)
+const role = computed(() => usePage().props.auth.user.role)
+const ibuBapa = computed(() => role.value === 'user')
+const guru = computed(() => role.value === 'guru')
+const staf = computed(() => !ibuBapa.value && !guru.value)
 </script>
 
 <template>
@@ -54,7 +59,8 @@ const staf = computed(() => usePage().props.auth.user.role !== 'user')
 
         <HiasanBawah v-if="staf && !fokus" class="md:hidden" />
         <MobileBottomNav v-if="staf && !fokus" class="md:hidden" />
-        <NavIbuBapa v-if="!staf" :papar="!fokus" />
-        <AlertKelas v-if="!staf" />
+        <NavGuru v-if="guru && !fokus" />
+        <NavIbuBapa v-if="ibuBapa" :papar="!fokus" />
+        <AlertKelas v-if="ibuBapa" :timbul="!tanpaAlert" />
     </div>
 </template>

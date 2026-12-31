@@ -1,7 +1,7 @@
 <script setup>
 // Jadual transaksi terkini
 import { Link } from '@inertiajs/vue3'
-import { faReceipt } from '@fortawesome/free-solid-svg-icons'
+import { ikonResit } from '../../../ikon/biskit.js'
 import IkonHias from '../../../Components/IkonHias.vue'
 import { rm } from '../../../composables/format.js'
 import { KAD_PUTIH, NADA, temaAvatar } from './utiliti'
@@ -15,7 +15,7 @@ defineProps({
     <section :class="[KAD_PUTIH, 'min-w-0']">
         <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <IkonHias :ikon="faReceipt" tema="biru" :saiz="38" />
+                <IkonHias :ikon="ikonResit" tema="biru" :saiz="38" />
                 <h2 class="text-[16px] font-semibold">Transaksi terkini</h2>
             </div>
             <Link href="/panel/transaksi"

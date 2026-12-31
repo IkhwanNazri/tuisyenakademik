@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Guru;
 use App\Models\Kelas;
+use App\Models\Pelajar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,9 +18,10 @@ class KelasController extends Controller
     {
         $cari = trim((string) $request->query('cari', ''));
 
+        $semuaGuru = Guru::orderBy('nama')->get(['nama', 'kelas']);
+
         $senarai = Kelas::query()
-            ->with('guru:id,nama')
-            ->withCount('pelajars')
+            ->with(['pelajars' => fn ($q) => $q->with('daftar:id,guardian_first_name,guardian_mobile')->orderBy('nama')])
             ->when($cari !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('nama', 'like', "%{$cari}%")
                 ->orWhere('tingkatan', 'like', "%{$cari}%")))
@@ -27,9 +29,14 @@ class KelasController extends Controller
             ->paginate(10)
             ->withQueryString()
             ->through(fn (Kelas $k) => [
-                ...$k->only(['id', 'nama', 'tingkatan', 'harga_pendaftaran', 'yuran_bulanan', 'guru_id']),
-                'guru' => $k->guru?->nama,
-                'bil_pelajar' => $k->pelajars_count,
+                ...$k->only(['id', 'nama', 'tingkatan', 'harga_pendaftaran', 'yuran_bulanan']),
+                'guru' => $semuaGuru->filter(fn (Guru $g) => in_array($k->nama, $g->kelas ?? [], true))->pluck('nama')->implode(', ') ?: null,
+                'pelajar' => $k->pelajars->map(fn (Pelajar $p) => [
+                    'id' => $p->id,
+                    'nama' => $p->nama,
+                    'penjaga' => $p->daftar?->guardian_first_name,
+                    'telefon' => $p->daftar?->guardian_mobile,
+                ]),
             ]);
 
         return Inertia::render('Kelas/Index', [
@@ -37,25 +44,31 @@ class KelasController extends Controller
             'tapis' => ['cari' => $cari],
             'jumlah' => [
                 'semua' => Kelas::count(),
-                'tiadaGuru' => Kelas::whereNull('guru_id')->count(),
+                'pelajar' => Pelajar::whereNotNull('kelas_id')->count(),
+                'tiadaKelas' => Pelajar::whereNull('kelas_id')->count(),
+                'tiadaGuru' => Kelas::whereNotIn('nama', $semuaGuru->pluck('kelas')->flatten()->filter()->all())->count(),
             ],
-            'senaraiGuru' => Guru::orderBy('nama')->get(['id', 'nama']),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        Kelas::create($this->sahkan($request));
+        $kelas = Kelas::create($this->sahkan($request));
+
+        // Pelajar yang sudah didaftarkan dengan nama kelas ini
+        Pelajar::where('kelas', $kelas->nama)->whereNull('kelas_id')->update(['kelas_id' => $kelas->id]);
 
         return back()->with('success', 'Kelas ditambah.');
     }
 
     public function update(Request $request, Kelas $kelas): RedirectResponse
     {
+        $namaLama = $kelas->nama;
         $kelas->update($this->sahkan($request));
 
-        // Nama kelas juga disimpan pada pelajar, jadi mesti ikut berubah
+        // Nama kelas juga disimpan pada pelajar dan guru, jadi mesti ikut berubah
         $kelas->pelajars()->update(['kelas' => $kelas->nama]);
+        $this->tukarNamaPadaGuru($namaLama, $kelas->nama);
 
         return back()->with('success', 'Kelas dikemas kini.');
     }
@@ -71,6 +84,15 @@ class KelasController extends Controller
         return back()->with('success', 'Kelas dipadam.');
     }
 
+    private function tukarNamaPadaGuru(string $lama, string $baru): void
+    {
+        Guru::all()
+            ->filter(fn (Guru $g) => in_array($lama, $g->kelas ?? [], true))
+            ->each(fn (Guru $g) => $g->update([
+                'kelas' => array_map(fn (string $nama) => $nama === $lama ? $baru : $nama, $g->kelas),
+            ]));
+    }
+
     private function sahkan(Request $request): array
     {
         return $request->validate([
@@ -78,7 +100,6 @@ class KelasController extends Controller
             'tingkatan' => ['nullable', 'string', 'max:255'],
             'harga_pendaftaran' => ['required', 'numeric', 'min:0'],
             'yuran_bulanan' => ['required', 'numeric', 'min:0'],
-            'guru_id' => ['nullable', 'exists:gurus,id'],
         ]);
     }
 }

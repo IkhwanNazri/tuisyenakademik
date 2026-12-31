@@ -74,16 +74,21 @@ class KehadiranController extends Controller
     /** Halaman kamera untuk imbas QR. */
     public function imbas(): Response
     {
-        return Inertia::render('Kehadiran/Imbas');
+        return Inertia::render('Kehadiran/Imbas', ['guru' => auth()->user()->isGuru()]);
     }
 
-    /** Terima ID pelajar daripada QR. Sekali sehari sahaja bagi setiap pelajar. */
+    /** Terima ID pelajar daripada QR. Sekali sehari sahaja bagi setiap pelajar. Guru: kelas sendiri sahaja. */
     public function rekodImbasan(Request $request): JsonResponse
     {
         $pelajar = Pelajar::find($request->input('id'));
 
         if (! $pelajar) {
             return response()->json(['error' => 'Pelajar tidak dijumpai.'], 404);
+        }
+
+        $guru = $request->user();
+        if ($guru->isGuru() && ! in_array($pelajar->kelas, $guru->kelasDiajar(), true)) {
+            return response()->json(['error' => 'Pelajar ini bukan dalam kelas anda.'], 403);
         }
 
         $kehadiran = Kehadiran::firstOrCreate(

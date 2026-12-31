@@ -3,7 +3,7 @@
  * Halaman CRUD kongsi: ringkasan, borang tambah/edit, carian, tab, jadual, pagination.
  * Setiap halaman hanya beri `medan` (borang) dan `lajur` (jadual).
  *
- * Ubah rupa satu sel jadual dengan slot: <template #sel-status="{ baris }">...</template>
+ * Slot `atas` = kandungan di atas borang. Ubah rupa satu sel jadual dengan slot: <template #sel-status="{ baris }">...</template>
  */
 import { computed, ref, watch } from 'vue'
 import { Head, router, useForm } from '@inertiajs/vue3'
@@ -19,7 +19,8 @@ const props = defineProps({
     ringkasan: { type: Array, default: () => [] }, // [{ label, nilai }]
     tab: { type: Array, default: () => [] },       // [{ kunci, label, bil }]
     lajur: { type: Array, required: true },        // [{ kunci, label }]
-    // [{ kunci, label, jenis, pilihan: [{ nilai, label }], wajib, separuh, asal }]
+    // jenis 'banyak' = beberapa kotak semak, nilai ialah senarai
+    // [{ kunci, label, jenis, pilihan: [{ nilai, label }], wajib, separuh, asal, bantuan }]
     medan: { type: Array, required: true },
     petunjukCari: { type: String, default: 'Cari...' },
 })
@@ -124,6 +125,8 @@ const teksButang = computed(() => {
                 </div>
             </dl>
 
+            <slot name="atas" />
+
             <div class="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]">
                 <!-- BORANG TAMBAH / EDIT -->
                 <section ref="borang" :class="kadClass" class="h-fit p-6">
@@ -131,9 +134,16 @@ const teksButang = computed(() => {
 
                     <form class="grid grid-cols-2 gap-4" @submit.prevent="simpan">
                         <div v-for="m in medan" :key="m.kunci" :class="m.separuh ? 'col-span-1' : 'col-span-2'">
-                            <label :for="m.kunci" class="mb-1.5 block text-sm font-semibold">{{ m.label }}</label>
+                            <label :for="m.jenis === 'banyak' ? undefined : m.kunci" class="mb-1.5 block text-sm font-semibold">{{ m.label }}</label>
 
-                            <select v-if="m.pilihan" :id="m.kunci" v-model="form[m.kunci]" :required="m.wajib" :class="inputClass">
+                            <div v-if="m.jenis === 'banyak'" role="group" :aria-label="m.label" class="space-y-1">
+                                <label v-for="p in m.pilihan" :key="p.nilai" class="flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-2 text-sm hover:bg-[#F3EFFA] dark:hover:bg-white/5">
+                                    <input v-model="form[m.kunci]" type="checkbox" :value="p.nilai" class="size-5 rounded-md border-[#CFC4F2] text-purple-800 focus:ring-purple-300 dark:border-white/20 dark:bg-[#232033]">
+                                    {{ p.label }}
+                                </label>
+                            </div>
+
+                            <select v-else-if="m.pilihan" :id="m.kunci" v-model="form[m.kunci]" :required="m.wajib" :class="inputClass">
                                 <option value="">Pilih</option>
                                 <option v-for="p in m.pilihan" :key="p.nilai" :value="p.nilai">{{ p.label }}</option>
                             </select>
@@ -145,10 +155,11 @@ const teksButang = computed(() => {
                             <input
                                 v-else
                                 :id="m.kunci" v-model="form[m.kunci]"
-                                :type="m.jenis ?? 'text'" :step="m.jenis === 'number' ? '0.01' : undefined"
+                                :type="m.jenis ?? 'text'" :autocomplete="m.jenis === 'password' ? 'new-password' : undefined" :step="m.jenis === 'number' ? '0.01' : undefined"
                                 :required="m.wajib" :class="inputClass"
                             />
 
+                            <p v-if="m.bantuan" class="mt-1 text-xs text-[#6B6680] dark:text-[#A9A4C0]">{{ m.bantuan }}</p>
                             <p v-if="form.errors[m.kunci]" class="mt-1 text-xs text-red-600">{{ form.errors[m.kunci] }}</p>
                         </div>
 

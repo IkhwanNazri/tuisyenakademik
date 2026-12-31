@@ -4,7 +4,8 @@
  * Semua kad mengikut anak yang dipilih, kecuali jumlah dibayar dan aktiviti.
  */
 import { computed } from 'vue'
-import { faCalendarDays, faCreditCard, faUserPlus } from '@fortawesome/free-solid-svg-icons'
+import { Link } from '@inertiajs/vue3'
+import { ikonKalendar, ikonKadBank, ikonTambahOrang } from '../../../ikon/biskit.js'
 import KodQr from '../../../Components/KodQr.vue'
 import PilihAnak from '../../../Components/PilihAnak.vue'
 import KepalaPapan from '../Papan/KepalaPapan.vue'
@@ -29,9 +30,9 @@ const props = defineProps({
 const dipilih = defineModel({ type: Number })
 
 const TINDAKAN = [
-    { label: 'Bayar yuran', href: '/user/bayaran', ikon: faCreditCard, gaya: 'butang-ungu' },
-    { label: 'Jadual', href: '/user/jadual', ikon: faCalendarDays, gaya: 'butang-kaca' },
-    { label: 'Daftar anak lain', href: '/daftar', ikon: faUserPlus, gaya: 'butang-kaca' },
+    { label: 'Bayar yuran', href: '/user/bayaran', ikon: ikonKadBank, gaya: 'butang-ungu' },
+    { label: 'Jadual', href: '/user/jadual', ikon: ikonKalendar, gaya: 'butang-kaca' },
+    { label: 'Daftar anak lain', href: '/daftar', ikon: ikonTambahOrang, gaya: 'butang-kaca' },
 ]
 
 // Jadual kelas anak ini + acara pusat
@@ -74,7 +75,7 @@ const statistik = computed(() => {
                     <section data-kad :class="KAD_PUTIH" class="kad-masuk col-span-12" style="--k: 6">
                         <div class="flex items-center justify-between">
                             <h2 class="text-[16px] font-semibold">Aktiviti terkini</h2>
-                            <a href="/user/sejarah" class="text-[13px] font-medium text-[#4B2E91] hover:underline dark:text-[#C4B5FD]">Lihat semua</a>
+                            <Link href="/user/sejarah" class="text-[13px] font-medium text-[#4B2E91] hover:underline dark:text-[#C4B5FD]">Lihat semua</Link>
                         </div>
                         <SenaraiAktiviti :transaksi="transaksi" />
                     </section>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Models\Pelajar;
 use App\Models\Daftar;
@@ -49,6 +50,22 @@ class DaftarController extends Controller
             'telefon' => $daftarLama?->guardian_mobile ?? '',
             'alamat' => $daftarLama?->alamat ?? '',
         ];
+    }
+
+    /** Semakan awal borang: MyKid atau email yang sudah didaftarkan. register() semak semula. */
+    public function semak(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'mykid' => ['nullable', 'string', 'max:20'],
+            'guardian_email' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        return response()->json([
+            'mykid' => filled($data['mykid'] ?? null) && Daftar::mykidSudahDaftar($data['mykid']),
+            'guardian_email' => filled($data['guardian_email'] ?? null)
+                && ! $this->akaunSediaAda($request)
+                && User::where('email', $data['guardian_email'])->exists(),
+        ]);
     }
 
     public function register(Request $request)
@@ -132,6 +149,10 @@ class DaftarController extends Controller
                 
                 // 'how_know.required' => 'Sila pilih bagaimana anda tahu tentang kami.',
             ]);
+
+            if (Daftar::mykidSudahDaftar($request->mykid)) {
+                throw ValidationException::withMessages(['mykid' => 'No. MyKid ini sudah didaftarkan.']);
+            }
 
             // Email sudah ada akaun: jangan buat akaun kedua, minta login dahulu
             if (! $this->akaunSediaAda($request) && User::where('email', $request->guardian_email)->exists()) {

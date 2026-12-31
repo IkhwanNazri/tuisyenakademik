@@ -1,10 +1,10 @@
 <script setup>
 /**
  * Ikon berkilat gaya 3D: jubin bergradien + sorotan cahaya + bayang berwarna.
- * ikon: objek ikon FontAwesome (cth. faUsers), atau teks pendek (inisial).
+ * ikon: ikon Biskit (cth. ikonLoceng), atau teks pendek (inisial).
  */
 import { computed } from 'vue'
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+import Ikon from './Ikon.vue'
 
 const props = defineProps({
     ikon: { type: [Object, String], required: true },
@@ -37,8 +37,8 @@ const gaya = computed(() => {
 <template>
     <span class="ikon-hias relative inline-grid place-items-center shrink-0 overflow-hidden" :style="gaya" aria-hidden="true">
         <span class="absolute left-[16%] right-[16%] top-[7%] h-[36%] rounded-full bg-gradient-to-b from-white/70 to-white/0"></span>
-        <FontAwesomeIcon v-if="typeof ikon === 'object'" :icon="ikon" class="relative text-white drop-shadow-[0_2px_2px_rgba(0,0,0,.25)]"
-            :style="{ fontSize: `${saiz * 0.42}px` }" />
+        <Ikon v-if="typeof ikon === 'object'" :ikon="ikon" :tebal="2" class="relative text-white drop-shadow-[0_2px_2px_rgba(0,0,0,.25)]"
+            :style="{ fontSize: `${saiz * 0.58}px` }" />
         <span v-else class="relative font-semibold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,.3)]" :style="{ fontSize: `${saiz * 0.32}px` }">{{ ikon }}</span>
     </span>
 </template>

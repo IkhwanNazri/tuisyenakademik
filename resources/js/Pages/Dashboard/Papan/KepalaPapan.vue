@@ -2,7 +2,7 @@
 // Salam, jam dan butang tindakan pantas
 import { computed } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+import Ikon from '../../../Components/Ikon.vue'
 import { useJamPapan } from './useJamPapan'
 
 defineProps({
@@ -26,7 +26,7 @@ const { salam, jam, ampm, jamIso, tarikhHariIni } = useJamPapan()
         </div>
         <div class="flex items-center gap-2.5">
             <Link v-for="t in tindakan" :key="t.href" :href="t.href" :aria-label="t.label" class="butang-ikon" :class="t.gaya">
-                <FontAwesomeIcon :icon="t.ikon" class="text-[17px]" />
+                <Ikon :ikon="t.ikon" class="text-[17px]" />
                 <span class="tip" role="tooltip">{{ t.label }}</span>
             </Link>
         </div>

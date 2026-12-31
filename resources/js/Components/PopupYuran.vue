@@ -11,6 +11,7 @@ import { rm } from '../composables/format.js'
 
 const props = defineProps({
     senarai: { type: Array, required: true }, // [{ daftar_id, nama, kelas, bulan, tahun, dibayar, baki }]
+    tanpaBanner: { type: Boolean, default: false }, // telefon: baki sudah ada dalam jalur peringatan
     kunci: { type: String, required: true },  // bertukar setiap kali login
 })
 
@@ -54,13 +55,13 @@ onMounted(() => {
 
 <template>
     <!-- BANNER -->
-    <section class="flex flex-wrap items-center gap-3 rounded-2xl bg-amber-100 p-4 text-amber-950">
+    <section v-if="!tanpaBanner" class="flex items-center gap-3 rounded-2xl bg-amber-100 py-2.5 pl-4 pr-2.5 text-amber-950 md:p-4">
         <p class="min-w-0 flex-1 text-sm">
-            <span class="font-semibold">Yuran {{ tempoh }} belum selesai.</span>
+            <span class="block font-semibold md:inline">Yuran {{ tempoh }}<span class="hidden md:inline"> belum selesai.</span></span>
             Baki {{ rm(jumlahBaki) }}
         </p>
-        <button type="button" class="h-11 rounded-full bg-amber-950 px-5 text-sm font-medium text-white active:scale-[.97]" @click="buka">
-            Lihat dan bayar
+        <button type="button" class="h-11 shrink-0 rounded-full bg-amber-950 px-5 text-sm font-medium text-white active:scale-[.97]" @click="buka">
+            <span class="md:hidden">Bayar</span><span class="hidden md:inline">Lihat dan bayar</span>
         </button>
     </section>
 

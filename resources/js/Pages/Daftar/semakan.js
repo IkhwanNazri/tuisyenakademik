@@ -55,3 +55,19 @@ export const langkahBagiRalat = (ralat) => {
     if (['student_name', 'mykid', 'umur', 'gender'].some((kunci) => ralat[kunci])) return 2
     return 3
 }
+
+// Medan yang mungkin sudah didaftarkan, ikut langkah
+const MEDAN_PENDUA = { 2: 'mykid', 3: 'guardian_email' }
+
+/** Tanya server. Pulangkan nama medan yang sudah didaftarkan, atau null. */
+export const semakSudahDaftar = async (langkah, form, sudahLogin) => {
+    const medan = MEDAN_PENDUA[langkah]
+    if (!medan || (medan === 'guardian_email' && sudahLogin)) return null
+
+    try {
+        const { data } = await window.axios.post('/daftar/semak', { [medan]: form[medan] })
+        return data[medan] ? medan : null
+    } catch {
+        return null // talian putus: server semak semula semasa borang dihantar
+    }
+}

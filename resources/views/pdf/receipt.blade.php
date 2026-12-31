@@ -1,14 +1,23 @@
-{{-- Resit A5. Dompdf tidak menyokong flex, grid atau gradient, jadi susun atur guna table. --}}
+{{--
+    Resit PDF. Hiasan (reben, buku, pingat) ada dalam resources/images/resit/latar.jpg.
+    Dompdf tidak menyokong flex atau grid, jadi susun atur guna table dan kedudukan mutlak.
+--}}
 @php
-    $berjaya = $transaction->status === 'success';
-    $status = match ($transaction->status) { 'success' => 'DIBAYAR', 'failed' => 'GAGAL', default => 'BELUM BAYAR' };
-    $tarikh = ($transaction->tarikh ?? $transaction->created_at)->locale('ms');
+    [$status, $warna, $tanda] = match ($transaction->status) {
+        'success' => ['Dibayar', '#5B21B6', 'M7 12.5l3.4 3.4L17.200 9'],
+        'failed' => ['Gagal', '#B3243F', 'M8.500 8.500l7 7M15.500 8.500l-7 7'],
+        default => ['Belum bayar', '#8A5A00', 'M12 7v6.500M12 16.800v.2'],
+    };
+    $svg = fn (string $isi) => 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">'.$isi.'</svg>');
+    $ikon = fn (string $laluan) => $svg('<path fill="#4C1597" d="'.$laluan.'"/>');
+
+    $masa = ($transaction->tarikh ?? $transaction->created_at)->locale('ms');
     $baris = [
-        'Pelajar' => $transaction->daftar?->student_name ?? '-',
-        'Kelas' => $transaction->kelas,
-        'Dibayar oleh' => $transaction->user?->name ?? $transaction->daftar?->guardian_first_name ?? '-',
-        'Tarikh' => $tarikh->translatedFormat('j F Y, g:i a'),
-        'Rujukan bayaran' => $transaction->bill_code,
+        ['Pelajar', $transaction->daftar?->pelajar?->nama ?? $transaction->daftar?->student_name ?? '-', $ikon('M12 3L0.500 9L12 15L21 10.300V17H23V9L12 3ZM5 13.200V17.200L12 21L19 17.200V13.200L12 17L5 13.200Z')],
+        ['Kelas', $transaction->kelas, $ikon('M11.200 5.500C8.800 3.900 5.500 3.500 2 4V19C5.500 18.500 8.800 18.900 11.200 20.500ZM12.800 5.500C15.200 3.900 18.500 3.500 22 4V19C18.500 18.500 15.200 18.900 12.800 20.500Z')],
+        ['Dibayar oleh', trim($transaction->user?->name ?? $transaction->daftar?->guardian_first_name ?? '-'), $ikon('M12 12C14.800 12 17 9.800 17 7C17 4.200 14.800 2 12 2C9.200 2 7 4.200 7 7C7 9.800 9.200 12 12 12ZM12 14C7 14 3 16.500 3 20V22H21V20C21 16.500 17 14 12 14Z')],
+        ['Tarikh', $masa->translatedFormat('j F Y').', '.$masa->format('g.i a'), $ikon('M7 2H9V4H15V2H17V4H21V8H3V4H7ZM3 9.500H21V22H3ZM6 12.500V15.500H9V12.500ZM10.500 12.500V15.500H13.500V12.500ZM15 12.500V15.500H18V12.500ZM6 17V20H9V17ZM10.500 17V20H13.500V17Z')],
+        ['Rujukan bayaran', $transaction->bill_code, $ikon('M5 2H14V8H20V22H5ZM15.500 2.500L19.500 6.500H15.500ZM8 11V12.800H17V11ZM8 14.500V16.300H17V14.500ZM8 18V19.800H13V18Z')],
     ];
 @endphp
 <!DOCTYPE html>
@@ -17,61 +26,60 @@
     <meta charset="utf-8">
     <title>Resit {{ $transaction->nomborResit() }}</title>
     <style>
-        @page { size: a5 portrait; margin: 0; }
+        @font-face { font-family: Poppins; font-weight: normal; src: url("{{ resource_path('fonts/Poppins-Regular.ttf') }}") format("truetype"); }
+        @font-face { font-family: Poppins; font-weight: bold; src: url("{{ resource_path('fonts/Poppins-SemiBold.ttf') }}") format("truetype"); }
+        @page { size: 420pt 700pt; margin: 0; }
         * { margin: 0; padding: 0; }
-        body { font-family: Helvetica, sans-serif; color: #241A3D; font-size: 11pt; line-height: 1.4; }
-        table { width: 100%; border-collapse: collapse; }
+        body { font-family: Poppins, Helvetica, sans-serif; color: #241A3D; font-size: 11pt; line-height: 1; }
+        table { border-collapse: collapse; }
         td { vertical-align: middle; }
-        .kepala { background: #4C1597; color: #fff; height: 128pt; }
-        .kepala td { padding: 26pt 30pt 0; vertical-align: top; }
-        .logo { width: 52pt; height: 52pt; background: #fff; border-radius: 14pt; text-align: center; }
-        .logo img { width: 40pt; margin-top: 6pt; }
-        .nama { font-size: 13pt; font-weight: bold; line-height: 1.25; }
-        .kanan { text-align: right; }
-        .kecil { font-size: 9.5pt; }
-        .resit { font-size: 22pt; font-weight: bold; line-height: 1; }
-
-        /* Kad jumlah naik menutup jalur ungu */
-        .kad { margin: -34pt 30pt 0; background: #FFD84D; border-radius: 16pt; }
-        .kad td { padding: 16pt 20pt; }
-        .jumlah { font-size: 32pt; font-weight: bold; line-height: 1.05; }
-        .cop { display: inline-block; padding: 6pt 13pt; border: 2pt solid #0B6B45; border-radius: 8pt; color: #0B6B45; background: #fff; font-size: 12pt; font-weight: bold; }
-        .cop.belum { border-color: #B3243F; color: #B3243F; }
-
-        .butiran { margin: 24pt 30pt 0; width: auto; }
-        .butiran td { padding: 10pt 0; border-bottom: 1pt solid #E6DDF7; }
-        .butiran .label { width: 34%; color: #655A80; }
-        .butiran .nilai { font-weight: bold; text-align: right; }
-        .kaki { position: absolute; bottom: 24pt; left: 30pt; right: 30pt; color: #655A80; font-size: 9pt; }
+        .mutlak { position: absolute; }
+        .latar { top: 0; left: 0; width: 420pt; height: 700pt; }
+        .logo { top: 26pt; left: 26pt; width: 54pt; height: 54pt; border-radius: 14pt; background: #fff; text-align: center; }
+        .logo img { width: 46pt; margin-top: 4pt; }
+        .nama { top: 37pt; left: 90pt; width: 170pt; color: #fff; font-size: 12.5pt; font-weight: bold; }
+        .resit { top: 28pt; right: 26pt; width: 150pt; color: #fff; text-align: right; }
+        .resit b { font-size: 23pt; line-height: 1; }
+        .tengah { left: 0; width: 420pt; text-align: center; }
+        .butiran { top: 280pt; left: 34pt; width: 352pt; }
+        .butiran td { padding: 9pt 0; border-bottom: .75pt solid #E3DAF5; }
+        .butiran .akhir td { border-bottom: 0; }
+        .butiran img { width: 17pt; height: 17pt; margin-top: 4pt; }
+        .label { width: 112pt; color: #584C76; }
+        .nilai { font-weight: bold; text-align: right; }
     </style>
 </head>
 <body>
-    <table class="kepala">
-        <tr>
-            <td style="width: 52pt; padding-right: 0"><div class="logo"><img src="{{ public_path('images/logo-pwa.png') }}" alt=""></div></td>
-            <td style="padding-left: 12pt; padding-top: 34pt"><p class="nama">Pusat Tuisyen<br>Akademik Terbilang</p></td>
-            <td class="kanan" style="padding-top: 34pt"><p class="resit">Resit</p><p class="kecil" style="margin-top: 5pt">{{ $transaction->nomborResit() }}</p></td>
-        </tr>
-    </table>
+    <img class="mutlak latar" src="{{ resource_path('images/resit/latar.jpg') }}" alt="">
 
-    <div class="kad">
-        <table>
+    <div class="mutlak logo"><img src="{{ public_path('images/logo-pwa.png') }}" alt=""></div>
+    <p class="mutlak nama">Pusat Tuisyen<br>Akademik Terbilang</p>
+    <div class="mutlak resit"><b>Resit</b><br><span style="font-size: 10pt">{{ $transaction->nomborResit() }}</span></div>
+
+    <p class="mutlak tengah" style="top: 116pt; font-size: 14pt; font-weight: bold">{{ $transaction->keterangan() }}</p>
+    <p class="mutlak tengah" style="top: 135pt; font-size: 35pt; font-weight: bold; line-height: 1">RM {{ number_format($transaction->jumlah, 2) }}</p>
+
+    <div class="mutlak" style="top: 210pt; left: 130pt; width: 160pt; height: 40pt; border-radius: 20pt; background: #fff"></div>
+    <div class="mutlak" style="top: 213pt; left: 133pt; width: 154pt; height: 34pt; border-radius: 17pt; background: {{ $warna }}">
+        <table style="margin: 5pt auto 0">
             <tr>
-                <td><p>{{ $transaction->keterangan() }}</p><p class="jumlah">RM {{ number_format($transaction->jumlah, 2) }}</p></td>
-                <td class="kanan"><span class="cop {{ $berjaya ? '' : 'belum' }}">{{ $status }}</span></td>
+                <td style="width: 30pt"><img style="width: 23pt; height: 23pt" src="{{ $svg('<circle cx="12" cy="12" r="11" fill="#ffffff"/><path d="'.$tanda.'" fill="none" stroke="'.($transaction->status === 'success' ? '#12924F' : $warna).'" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>') }}" alt=""></td>
+                <td style="color: #fff; font-size: 14pt; font-weight: bold; line-height: 1">{{ $status }}</td>
             </tr>
         </table>
     </div>
 
-    <table class="butiran" style="width: 360pt">
-        @foreach ($baris as $label => $nilai)
-            <tr><td class="label">{{ $label }}</td><td class="nilai">{{ $nilai }}</td></tr>
+    <table class="mutlak butiran">
+        @foreach ($baris as [$label, $nilai, $gambar])
+            <tr class="{{ $loop->last ? 'akhir' : '' }}">
+                <td style="width: 28pt"><img src="{{ $gambar }}" alt=""></td>
+                <td class="label">{{ $label }}</td>
+                <td class="nilai">{{ $nilai }}</td>
+            </tr>
         @endforeach
     </table>
 
-    <div class="kaki">
-        <p>Resit ini dijana oleh sistem, tandatangan tidak diperlukan.</p>
-        <p>Pertanyaan: WhatsApp {{ preg_replace('/^6(\d{3})(\d+)$/', '$1-$2', config('pusat.telefon_admin')) }}</p>
-    </div>
+    <p class="mutlak" style="top: 542pt; left: 60pt; width: 300pt; text-align: center; color: #4C1597; font-size: 10pt; font-weight: bold">Terima kasih kerana memilih<br>Pusat Tuisyen Akademik Terbilang</p>
+    <p class="mutlak" style="top: 656pt; left: 165pt; width: 150pt; text-align: center; color: #fff; font-size: 7.5pt">Dijana oleh sistem. Pertanyaan: WhatsApp {{ preg_replace('/^6(\d{3})(\d+)$/', '$1-$2', config('pusat.telefon_admin')) }}</p>
 </body>
 </html>

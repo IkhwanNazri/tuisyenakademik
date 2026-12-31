@@ -1,6 +1,6 @@
 <script setup>
 // Tolok separuh bulatan untuk kad donut terakhir
-import { faChartPie } from '@fortawesome/free-solid-svg-icons'
+import { ikonPai } from '../../../ikon/biskit.js'
 import IkonHias from '../../../Components/IkonHias.vue'
 import TolokSeparuh from './TolokSeparuh.vue'
 import { KAD_PUTIH } from './utiliti'
@@ -13,7 +13,7 @@ defineProps({
 <template>
     <section :class="KAD_PUTIH">
         <div class="flex items-center gap-3">
-            <IkonHias :ikon="faChartPie" tema="jambu" :saiz="38" />
+            <IkonHias :ikon="ikonPai" tema="jambu" :saiz="38" />
             <h2 class="text-[16px] font-semibold">{{ tolok.tajuk }}</h2>
         </div>
         <div class="mt-6">

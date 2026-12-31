@@ -1,7 +1,7 @@
 <script setup>
 // Kad peringatan ungu gelap dengan corak garisan
 import { Link } from '@inertiajs/vue3'
-import { faBell } from '@fortawesome/free-solid-svg-icons'
+import { ikonLoceng } from '../../../ikon/biskit.js'
 import IkonHias from '../../../Components/IkonHias.vue'
 
 defineProps({
@@ -21,7 +21,7 @@ defineProps({
         </svg>
         <div class="relative">
             <div class="flex items-center gap-3">
-                <IkonHias :ikon="faBell" tema="kuning" :saiz="40" />
+                <IkonHias :ikon="ikonLoceng" tema="kuning" :saiz="40" />
                 <p class="text-[13px] text-white/70">Peringatan</p>
             </div>
             <template v-if="peringatan">

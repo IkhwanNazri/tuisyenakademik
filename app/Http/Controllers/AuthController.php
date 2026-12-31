@@ -12,12 +12,13 @@ use Illuminate\Support\Str;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\Carbon;
+use Inertia\Inertia;
 
 class AuthController extends Controller
 {
     public function showLogin()
     {
-        return view('login');
+        return Inertia::render('Login/Index', ['mesejStatus' => session('status')]);
     }
 
     public function login(Request $request)
@@ -34,10 +35,12 @@ class AuthController extends Controller
             return back()->with('error', 'Terlalu banyak cubaan. Cuba lagi dalam '.RateLimiter::availableIn($kunci).' saat.');
         }
 
-        if (Auth::attempt($credentials)) {
+        if (Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::clear($kunci);
             $request->session()->regenerate();
-            return redirect()->intended(Auth::user()->homeUrl()); // Ikut role
+
+            // Buka penuh: halaman yang diminta mungkin bukan halaman Vue. Ikut role.
+            return Inertia::location(redirect()->intended(Auth::user()->homeUrl()));
         }
 
         RateLimiter::hit($kunci);

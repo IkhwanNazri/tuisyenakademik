@@ -45,7 +45,7 @@ class BannerController extends Controller
 
     public function update(Request $request, Banner $banner): RedirectResponse
     {
-        $data = $this->sahkan($request);
+        $data = $this->sahkan($request, $banner);
 
         if (isset($data['gambar'])) {
             $this->padamGambar($banner);
@@ -64,18 +64,19 @@ class BannerController extends Controller
         return back()->with('success', 'Banner dipadam.');
     }
 
-    private function sahkan(Request $request): array
+    private function sahkan(Request $request, ?Banner $banner = null): array
     {
         $data = $request->validate([
             'label' => ['nullable', 'string', 'max:40'],
-            'tajuk' => ['required', 'string', 'max:80'],
+            // Tajuk boleh kosong jika tulisan sudah ada dalam gambar
+            'tajuk' => [$banner?->gambar ? 'nullable' : 'required_without:gambar', 'nullable', 'string', 'max:80'],
             'teks' => ['nullable', 'string', 'max:120'],
             // Halaman dalam sistem (/user/bayaran) atau laman luar (https://...)
             'pautan' => ['nullable', 'string', 'max:255', 'regex:~^(/(?!/)|https?://)~'],
             'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
             'aktif' => ['required', 'boolean'],
             'susunan' => ['required', 'integer', 'min:1', 'max:999'],
-        ], ['pautan.regex' => 'Pautan mesti bermula dengan / atau https://']);
+        ], ['pautan.regex' => 'Pautan mesti bermula dengan / atau https://', 'tajuk.required_without' => 'Isi tajuk atau pilih gambar.']);
 
         // Tiada gambar baru = kekalkan gambar lama
         unset($data['gambar']);

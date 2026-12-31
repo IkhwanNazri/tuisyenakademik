@@ -40,15 +40,11 @@ class DashboardController extends Controller
             ]),
             'tahun' => $tahun,
             'jumlahBayaran' => (float) Transaction::where('user_id', $user->id)->where('status', 'success')->sum('jumlah'),
-            'yuranTertunggak' => $yuran->tertunggakBulanIni($user),
             // ID session bertukar setiap kali login, jadi popup keluar semula
             'kunciPopup' => sha1($request->session()->getId()),
             'kalendar' => $kalendar->acara($anak->pluck('kelas')->unique()->all()),
             'transaksi' => $this->transaksiTerkini($user->id),
-            'banner' => Banner::where('aktif', true)->orderBy('susunan')->latest('id')->get()->map(fn (Banner $b) => [
-                ...$b->only(['id', 'label', 'tajuk', 'teks', 'pautan']),
-                'gambar' => $b->urlGambar(),
-            ]),
+            'banner' => Banner::untukDashboard(),
         ]);
     }
 

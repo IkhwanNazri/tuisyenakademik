@@ -7,6 +7,9 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import AppLayout from '../../Layouts/AppLayout.vue'
 import { rm } from '../../composables/format.js'
+import { useAnakDipilih } from '../../composables/useAnakDipilih.js'
+import Ikon from '../../Components/Ikon.vue'
+import { ikonKiri } from '../../ikon/biskit.js'
 
 const props = defineProps({
     anak: { type: Array, required: true }, // [{ daftar_id, nama, kelas, yuran, status }]
@@ -22,7 +25,7 @@ const JENIS = [
     { nilai: 'other', label: 'Lain-lain' },
 ]
 
-const daftarId = ref(props.anak[0]?.daftar_id)
+const { dipilih: daftarId } = useAnakDipilih(() => props.anak)
 const jenis = ref('monthly')
 const bulan = ref(props.bulanIni)
 const tahun = ref(props.tahunIni)
@@ -127,7 +130,7 @@ const bayar = () => {
         <form v-else class="mx-auto flex min-h-full w-full max-w-5xl flex-col text-[#2A2440] dark:text-[#EEEBFA] lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6" novalidate @submit.prevent="bayar">
             <div class="flex-1 space-y-4 pb-4">
                 <Link href="/dashboard" class="muncul -my-2 inline-flex h-11 items-center gap-2 text-sm font-medium text-purple-800 dark:text-purple-300">
-                    <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+                    <Ikon :ikon="ikonKiri" :tebal="2" class="text-xl" />
                     Home
                 </Link>
 

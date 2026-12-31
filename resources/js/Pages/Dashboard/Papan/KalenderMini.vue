@@ -4,6 +4,8 @@
  * acara: [{ id, tarikh: 'Y-m-d', tajuk, sub, jenis: kelas|acara }]
  */
 import { computed, ref } from 'vue'
+import Ikon from '../../../Components/Ikon.vue'
+import { ikonKanan, ikonKiri } from '../../../ikon/biskit.js'
 
 const props = defineProps({ acara: { type: Array, default: () => [] } })
 
@@ -50,11 +52,11 @@ const labelDipilih = computed(() => {
             <div class="flex items-center gap-1">
                 <button type="button" @click="tukarBulan(-1)" aria-label="Bulan sebelum"
                     class="w-8 h-8 grid place-items-center rounded-lg text-[#1E1B3A] dark:text-[#EEEBFA] hover:bg-[#00ff62] dark:hover:text-black">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" /></svg>
+                    <Ikon :ikon="ikonKiri" :tebal="2" class="text-lg" />
                 </button>
                 <button type="button" @click="tukarBulan(1)" aria-label="Bulan seterusnya"
                     class="w-8 h-8 grid place-items-center rounded-lg text-[#1E1B3A] dark:text-[#EEEBFA] hover:bg-[#00ff62] dark:hover:text-black">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" /></svg>
+                    <Ikon :ikon="ikonKanan" :tebal="2" class="text-lg" />
                 </button>
             </div>
         </div>

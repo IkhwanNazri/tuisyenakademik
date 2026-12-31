@@ -3,20 +3,29 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Hantaran;
 use App\Models\Pelajar;
 use App\Models\PeringatanKelas;
+use App\Services\HantarPeringatan;
+use App\Services\JulatMasa;
 use App\Services\MesejWasap;
+use App\Services\PushAuto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Peringatan kelas. "Hantar" = alert di dashboard ibu bapa + WhatsApp terbuka dengan mesej siap.
+ * Peringatan kelas. "Hantar" = alert di dashboard + email + WhatsApp (jika disambung) kepada semua ibu bapa kelas itu.
  */
 class PeringatanController extends Controller
 {
+    public function __construct(private HantarPeringatan $penghantar) {}
+
     public function index(Request $request, MesejWasap $wasap): Response
     {
         $cari = trim((string) $request->query('cari', ''));
@@ -30,9 +39,12 @@ class PeringatanController extends Controller
             ->withQueryString()
             ->through(fn (PeringatanKelas $p) => [
                 ...$p->only(['id', 'kelas', 'topik', 'masa', 'nota']),
+                ...JulatMasa::medan($p->masa),
                 'tarikh' => $p->tarikh->toDateString(),
+                'gambar' => $p->pautanBanner(),
+                'masaLengkap' => $p->masaLengkap(),
                 'dihantar' => $p->dihantar_pada?->format('d/m/Y H:i'),
-                'wasapGroup' => $wasap->peringatanKelas($p),
+                'wasapGroup' => $p->masaLengkap() ? $wasap->peringatanKelas($p) : null,
                 'penerima' => $this->penerima($p, $wasap),
             ]);
 
@@ -43,6 +55,10 @@ class PeringatanController extends Controller
                 'semua' => PeringatanKelas::count(),
                 'akanDatang' => PeringatanKelas::whereDate('tarikh', '>=', now())->count(),
             ],
+            'belumDihantar' => $this->belumDihantar()->get()->filter->masaLengkap()->map->only(['id', 'kelas', 'topik'])->values(),
+            'saluran' => HantarPeringatan::saluran(),
+            'adaPush' => PushAuto::aktif(),
+            'emelUjian' => HantarPeringatan::emelUjian(),
             'senaraiKelas' => collect(config('pakej.kelas'))->map(fn (array $k) => ['nama' => $k['nama'], 'masa' => $k['masa']]),
         ]);
     }
@@ -56,13 +72,26 @@ class PeringatanController extends Controller
 
     public function update(Request $request, PeringatanKelas $peringatan): RedirectResponse
     {
-        $peringatan->update($this->sahkan($request));
+        $data = $this->sahkan($request);
+
+        if (isset($data['gambar'])) {
+            $this->padamGambar($peringatan);
+        }
+
+        $peringatan->update($data);
+
+        // Isi berubah = ibu bapa boleh dihantar mesej yang baru
+        if ($peringatan->wasChanged()) {
+            Hantaran::untuk('kelas', (string) $peringatan->id)->delete();
+        }
 
         return back()->with('success', 'Peringatan dikemas kini.');
     }
 
     public function destroy(PeringatanKelas $peringatan): RedirectResponse
     {
+        $this->padamGambar($peringatan);
+        Hantaran::untuk('kelas', (string) $peringatan->id)->delete();
         $peringatan->delete();
 
         return back()->with('success', 'Peringatan dipadam.');
@@ -70,24 +99,53 @@ class PeringatanController extends Controller
 
     public function hantar(PeringatanKelas $peringatan): RedirectResponse
     {
-        $peringatan->update(['dihantar_pada' => now()]);
+        if (! $peringatan->masaLengkap()) {
+            return back()->with('error', 'Masa kelas tiada am/pm. Tekan Edit dan isi masa dahulu.');
+        }
 
-        return back()->with('success', "Alert {$peringatan->kelas} sudah keluar di dashboard ibu bapa.");
+        return back()->with('success', $this->ayat($this->lancar($peringatan)));
     }
 
-    /** Ibu bapa dalam kelas ini, setiap seorang ada link WhatsApp sendiri. */
+    /** Semua peringatan akan datang yang belum dihantar, sekali tekan. */
+    public function hantarSemua(): RedirectResponse
+    {
+        $bil = $this->belumDihantar()->get()->filter->masaLengkap()->sum(fn (PeringatanKelas $p) => $this->lancar($p));
+
+        return back()->with('success', $this->ayat($bil));
+    }
+
+    private function lancar(PeringatanKelas $peringatan): int
+    {
+        // Tanpa ubah updated_at, supaya link banner kekal sama
+        PeringatanKelas::withoutTimestamps(fn () => $peringatan->update(['dihantar_pada' => now()]));
+
+        return $this->penghantar->kelas($peringatan);
+    }
+
+    private function ayat(int $bil): string
+    {
+        return $bil > 0
+            ? "Alert sudah keluar di dashboard. {$bil} mesej sedang dihantar."
+            : 'Alert sudah keluar di dashboard. Tiada mesej baru untuk dihantar.';
+    }
+
+    private function belumDihantar(): Builder
+    {
+        return PeringatanKelas::whereDate('tarikh', '>=', now())->whereNull('dihantar_pada');
+    }
+
+    /** Ibu bapa dalam kelas ini, dengan status email/WhatsApp dan link WhatsApp manual. */
     private function penerima(PeringatanKelas $peringatan, MesejWasap $wasap): array
     {
-        return Pelajar::with('daftar')
-            ->where('kelas', $peringatan->kelas)
-            ->orderBy('nama')
-            ->get()
-            ->filter(fn (Pelajar $p) => filled($p->daftar?->guardian_mobile))
+        $status = Hantaran::untuk('kelas', (string) $peringatan->id)->get()->groupBy('daftar_id');
+
+        return $this->penghantar->pelajarKelas($peringatan->kelas)
             ->map(fn (Pelajar $p) => [
                 'id' => $p->id,
                 'pelajar' => $p->nama,
                 'penjaga' => $p->daftar->guardian_first_name,
-                'wasap' => $wasap->peringatanKelas($peringatan, $p),
+                'wasap' => filled($p->daftar->guardian_mobile) ? $wasap->peringatanKelas($peringatan, $p) : null,
+                'hantaran' => ($status[$p->daftar_id] ?? collect())->map->only(['saluran', 'status', 'ralat'])->values(),
             ])
             ->values()
             ->all();
@@ -95,12 +153,31 @@ class PeringatanController extends Controller
 
     private function sahkan(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'kelas' => ['required', Rule::in(array_column(config('pakej.kelas'), 'nama'))],
             'topik' => ['required', 'string', 'max:120'],
             'tarikh' => ['required', 'date'],
-            'masa' => ['required', 'string', 'max:40'],
             'nota' => ['nullable', 'string', 'max:200'],
-        ]);
+            'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            ...JulatMasa::PERATURAN,
+        ], JulatMasa::MESEJ);
+
+        // Masa kosong = ikut jadual biasa kelas itu
+        $masa = JulatMasa::teks($data['mula'] ?? null, $data['tamat'] ?? null)
+            ?? collect(config('pakej.kelas'))->firstWhere('nama', $data['kelas'])['masa'];
+
+        // Tiada gambar baru = kekalkan gambar lama
+        return [
+            ...Arr::except($data, ['mula', 'tamat', 'gambar']),
+            'masa' => $masa,
+            ...($request->hasFile('gambar') ? ['gambar' => $request->file('gambar')->store('peringatan', 'public')] : []),
+        ];
+    }
+
+    private function padamGambar(PeringatanKelas $peringatan): void
+    {
+        if ($peringatan->gambar) {
+            Storage::disk('public')->delete($peringatan->gambar);
+        }
     }
 }

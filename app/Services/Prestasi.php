@@ -32,6 +32,8 @@ class Prestasi
             'tahap' => $purata === null ? null : $this->tahap($purata),
             'kedudukan' => $purata === null ? null : $this->kedudukan($anak),
             'streak' => $streak,
+            'kelasTerkini' => $this->kelasTerkini($anak, $hadir),
+            'jamBulanan' => $this->jamBulanan($anak['kelas'], $hadir),
             'jamBelajar' => round($hadir->count() * $this->jamSatuKelas($anak['kelas']), 1),
             'subjek' => $subjek->map(fn (Markah $m) => $m->only(['subjek', 'markah', 'ujian'])),
             'lencana' => [
@@ -76,6 +78,43 @@ class Prestasi
         }
 
         return $tarikhKelas->takeWhile(fn (string $t) => $hadir->contains($t))->count();
+    }
+
+    /** Tujuh kelas untuk jejak kehadiran: paling banyak lima yang lepas, selebihnya akan datang. */
+    private function kelasTerkini(array $anak, Collection $hadir): Collection
+    {
+        $hariIni = now()->toDateString();
+        $semua = collect($this->kalendar->acara([$anak['kelas']]))
+            ->where('jenis', 'kelas')
+            ->pluck('tarikh')
+            ->filter(fn (string $t) => $t >= $anak['tarikh_daftar']->toDateString());
+
+        $lepas = $semua->filter(fn (string $t) => $t < $hariIni || $hadir->contains($t))->take(-5);
+        $akanDatang = $semua->diff($lepas)->filter(fn (string $t) => $t >= $hariIni)->take(7 - $lepas->count());
+
+        return $lepas->concat($akanDatang)->map(fn (string $t) => [
+            'tarikh' => $t,
+            'status' => match (true) {
+                $hadir->contains($t) => 'hadir',
+                $t >= $hariIni => 'akan',
+                default => 'tidak',
+            },
+        ])->values();
+    }
+
+    /** Jam belajar enam bulan terakhir, dari yang paling lama. */
+    private function jamBulanan(string $kelas, Collection $hadir): Collection
+    {
+        $jam = $this->jamSatuKelas($kelas);
+
+        return collect(range(5, 0))->map(function (int $lepas) use ($hadir, $jam) {
+            $bulan = now()->startOfMonth()->subMonths($lepas)->format('Y-m');
+
+            return [
+                'bulan' => $bulan,
+                'jam' => round($hadir->filter(fn (string $t) => str_starts_with($t, $bulan))->count() * $jam, 1),
+            ];
+        });
     }
 
     private function hadirPenuh(array $anak, Collection $hadir): bool

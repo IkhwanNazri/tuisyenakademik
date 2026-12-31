@@ -8,7 +8,8 @@ import PanelRingkasan from './PanelRingkasan.vue'
 import LangkahKelas from './LangkahKelas.vue'
 import LangkahPelajar from './LangkahPelajar.vue'
 import LangkahPenjaga from './LangkahPenjaga.vue'
-import { semakLangkah, langkahBagiRalat } from './semakan.js'
+import AlertSudahDaftar from './AlertSudahDaftar.vue'
+import { semakLangkah, langkahBagiRalat, semakSudahDaftar } from './semakan.js'
 
 // Borang pendaftaran awam. Data datang dari DaftarController@create (config/pakej.php)
 const props = defineProps({
@@ -51,8 +52,28 @@ const nota = computed(() => [
     'Maklumat perhubungan kecemasan & urusan rasmi',
 ][langkah.value - 1])
 
+// ---------- MyKid / email sudah didaftarkan ----------
+const alert = ref(null)
+const menyemak = ref(false)
+
+/** Pulangkan true jika boleh teruskan. */
+const semakPendua = async () => {
+    menyemak.value = true
+    const medan = await semakSudahDaftar(langkah.value, form, props.akaun !== null)
+    menyemak.value = false
+    if (!medan) return true
+
+    alert.value.buka(medan, form[medan])
+    return false
+}
+const tandaPendua = (medan, mesej) => {
+    ralatSetempat.value = { [medan]: mesej }
+    fokusRalatPertama()
+}
+
 const teksButang = computed(() => {
     if (form.processing) return 'Menghantar...'
+    if (menyemak.value) return 'Menyemak...'
     return langkah.value === JUMLAH_LANGKAH ? 'Hantar' : 'Teruskan'
 })
 
@@ -64,7 +85,9 @@ const fokusRalatPertama = async () => {
 }
 
 // Benarkan ke `sasaran` hanya jika semua langkah sebelumnya lengkap
-const pergi = (sasaran) => {
+const pergi = async (sasaran) => {
+    if (menyemak.value || form.processing) return
+
     for (let n = 1; n < sasaran; n++) {
         const jumpa = semakLangkah(n, form, { sudahLogin: props.akaun !== null, passwordMinimum: props.passwordMinimum })
 
@@ -77,6 +100,7 @@ const pergi = (sasaran) => {
     }
 
     ralatSetempat.value = {}
+    if (sasaran > langkah.value && !(await semakPendua())) return
 
     if (sasaran > JUMLAH_LANGKAH) {
         hantar()
@@ -151,8 +175,8 @@ const hantar = () => {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-5 sm:hidden" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
                     <span class="hidden sm:inline">Kembali</span>
                 </button>
-                <button type="button" class="butang squircle [--jejari:20px] bg-[#373A96] px-5 text-white hover:bg-[#2B2E80] sm:px-8" :disabled="form.processing" @click="pergi(langkah + 1)">
-                    {{ teksButang }}<span v-if="langkah === JUMLAH_LANGKAH && !form.processing" class="hidden sm:inline">&nbsp;pendaftaran</span>
+                <button type="button" class="butang squircle [--jejari:20px] bg-[#373A96] px-5 text-white hover:bg-[#2B2E80] sm:px-8" :disabled="form.processing || menyemak" @click="pergi(langkah + 1)">
+                    {{ teksButang }}<span v-if="langkah === JUMLAH_LANGKAH && !form.processing && !menyemak" class="hidden sm:inline">&nbsp;pendaftaran</span>
                 </button>
             </div>
         </main>
@@ -161,6 +185,8 @@ const hantar = () => {
             class="sticky top-4 hidden h-[calc(100dvh-2rem)] min-h-[760px] lg:flex"
             :kelas="kelas" :nama-pelajar="form.student_name" :bayaran="bayaran" :putaran="(langkah - 1) * 45" :sesi="sesi"
         />
+
+        <AlertSudahDaftar ref="alert" :sudah-login="akaun !== null" @tutup="tandaPendua" />
     </div>
 </template>
 

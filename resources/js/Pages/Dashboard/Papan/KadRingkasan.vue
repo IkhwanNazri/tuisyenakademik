@@ -1,7 +1,7 @@
 <script setup>
 // Yuran bulan ini: tiga baris dengan bar nisbah
 import { computed } from 'vue'
-import { faCircleCheck, faCircleHalfStroke, faClock } from '@fortawesome/free-solid-svg-icons'
+import { ikonLulus, ikonSeparuh, ikonJam } from '../../../ikon/biskit.js'
 import IkonHias from '../../../Components/IkonHias.vue'
 import { KAD_PUTIH, nombor } from './utiliti'
 import { vKira } from './vKira'
@@ -13,9 +13,9 @@ const props = defineProps({
 const jubin = computed(() => {
     const y = props.yuran
     const senarai = [
-        { nilai: y.selesai, label: 'Sudah bayar', ikon: faCircleCheck, tema: 'hijau', bar: 'bg-[linear-gradient(90deg,#6EE7B7,#059669)]' },
-        { nilai: y.separuh, label: 'Bayar separuh', ikon: faCircleHalfStroke, tema: 'kuning', bar: 'bg-[linear-gradient(90deg,#FDE68A,#F59E0B)]' },
-        { nilai: y.belum, label: 'Belum bayar', ikon: faClock, tema: 'merah', bar: 'bg-[linear-gradient(90deg,#FDA4AF,#E11D48)]' },
+        { nilai: y.selesai, label: 'Sudah bayar', ikon: ikonLulus, tema: 'hijau', bar: 'bg-[linear-gradient(90deg,#6EE7B7,#059669)]' },
+        { nilai: y.separuh, label: 'Bayar separuh', ikon: ikonSeparuh, tema: 'kuning', bar: 'bg-[linear-gradient(90deg,#FDE68A,#F59E0B)]' },
+        { nilai: y.belum, label: 'Belum bayar', ikon: ikonJam, tema: 'merah', bar: 'bg-[linear-gradient(90deg,#FDA4AF,#E11D48)]' },
     ]
     // Bar: nisbah kepada semua pelajar
     const maks = Math.max(1, y.jumlah)

@@ -67,6 +67,7 @@ class MesejWasap
 
     /**
      * Peringatan kelas. Tanpa $pelajar = mesej umum untuk group WhatsApp kelas.
+     * Link di dalamnya memberi thumbnail: WhatsApp ambil banner daripada page itu.
      */
     public function peringatanKelas(PeringatanKelas $peringatan, ?Pelajar $pelajar = null): string
     {
@@ -74,9 +75,9 @@ class MesejWasap
 
         return $this->pautan($pelajar?->daftar->guardian_mobile ?? '', array_filter([
             $sapaan,
-            "{$peringatan->kelas}: {$peringatan->topik}\n"
-                .$peringatan->tarikh->locale('ms')->translatedFormat('l, j F Y').", {$peringatan->masa}",
+            "*{$peringatan->kelas}: {$peringatan->topik}*\n{$peringatan->tarikhPenuh()}\n{$peringatan->masa}",
             $peringatan->nota,
+            "Maklumat kelas:\n{$peringatan->pautan()}",
             self::NAMA_PUSAT,
         ]));
     }
@@ -98,15 +99,17 @@ class MesejWasap
 
     private function pautan(string $telefon, array $perenggan): string
     {
+        return 'https://wa.me/'.self::nombor($telefon).'?text='.rawurlencode(implode("\n\n", $perenggan));
+    }
+
+    /** 012-345 6789 -> 60123456789 */
+    public static function nombor(string $telefon): string
+    {
         // Semasa test di laptop, semua mesej pergi ke satu nombor sahaja
         if (app()->isLocal() && config('pusat.wasap_ujian')) {
             $telefon = config('pusat.wasap_ujian');
         }
 
-        // 012-345 6789 -> 60123456789
-        $nombor = preg_replace('/\D/', '', $telefon);
-        $nombor = preg_replace('/^0/', '60', $nombor);
-
-        return "https://wa.me/{$nombor}?text=".rawurlencode(implode("\n\n", $perenggan));
+        return preg_replace('/^0/', '60', preg_replace('/\D/', '', $telefon));
     }
 }

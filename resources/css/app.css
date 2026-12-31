@@ -87,3 +87,23 @@
 .tanpa-skrol::-webkit-scrollbar {
     display: none;
 }
+
+/* Kad dan butang berkilat untuk halaman ibu bapa di telefon */
+.kad-kilat {
+    border-radius: 26px;
+    background: linear-gradient(180deg, #fff 45%, #F6F1FE);
+    box-shadow: inset 0 2px 0 #fff, inset 0 -1px 0 rgba(91, 33, 182, .1), 0 16px 30px -22px rgba(60, 35, 130, .6);
+}
+.dark .kad-kilat {
+    background: linear-gradient(180deg, #2A2640, #1D1A2C);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+.butang-gel {
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #FFE98A, #FFD02E 52%, #FFC107);
+    color: #3A2600;
+    box-shadow: inset 0 2px 1px rgba(255, 255, 255, .85), inset 0 -3px 5px rgba(190, 110, 0, .35), 0 8px 14px -8px rgba(190, 120, 0, .8);
+}
+@supports (corner-shape: squircle) {
+    .kad-kilat { border-radius: 46px; corner-shape: squircle; }
+}

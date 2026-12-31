@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Filament\Models\Contracts\FilamentUser;
@@ -17,6 +18,7 @@ class User extends Authenticatable implements FilamentUser
     // Senarai role dalam sistem
     public const ROLE_SUPERADMIN = 'superadmin';
     public const ROLE_ADMIN = 'admin';
+    public const ROLE_GURU = 'guru';
     public const ROLE_USER = 'user';
 
     /**
@@ -63,8 +65,9 @@ class User extends Authenticatable implements FilamentUser
             return $this->isStaff();
         }
 
+        // Portal guru lama tidak dipakai lagi. Guru guna /guru
         if ($panel->getId() === 'guru') {
-            return $this->role === 'guru';
+            return false;
         }
 
         return true;
@@ -81,10 +84,30 @@ class User extends Authenticatable implements FilamentUser
         return $this->role === self::ROLE_SUPERADMIN;
     }
 
+    public function isGuru(): bool
+    {
+        return $this->role === self::ROLE_GURU;
+    }
+
+    /** Nama kelas yang diajar oleh guru ini. */
+    public function kelasDiajar(): array
+    {
+        return $this->guru?->kelas ?? [];
+    }
+
     /** Halaman utama ikut role selepas login */
     public function homeUrl(): string
     {
-        return $this->isStaff() ? '/panel' : '/dashboard';
+        return match (true) {
+            $this->isStaff() => '/panel',
+            $this->isGuru() => '/guru',
+            default => '/dashboard',
+        };
+    }
+
+    public function guru(): HasOne
+    {
+        return $this->hasOne(Guru::class);
     }
 
     public function transactions(): HasMany

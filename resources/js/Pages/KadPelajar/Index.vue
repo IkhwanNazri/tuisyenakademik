@@ -5,8 +5,8 @@
  */
 import { computed, ref, watch } from 'vue'
 import { Head } from '@inertiajs/vue3'
-import { faPrint } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+import { ikonCetak } from '../../ikon/biskit.js'
+import Ikon from '../../Components/Ikon.vue'
 import AppLayout from '../../Layouts/AppLayout.vue'
 import KadPelajar from './KadPelajar.vue'
 
@@ -83,7 +83,7 @@ const input = 'h-12 w-full rounded-2xl border-0 bg-[#F3EFFA] px-4 text-base focu
                     class="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-purple-900 font-semibold text-white active:scale-[.98] disabled:opacity-50 dark:bg-violet-600"
                     @click="cetak"
                 >
-                    <FontAwesomeIcon :icon="faPrint" aria-hidden="true" />
+                    <Ikon :ikon="ikonCetak" aria-hidden="true" />
                     Cetak {{ helaian.length }} helai A4
                 </button>
                 <p class="text-sm text-[#6B6680] dark:text-[#A9A4C0]">Dalam tetapan pencetak: skala 100% dan hidupkan "Background graphics".</p>

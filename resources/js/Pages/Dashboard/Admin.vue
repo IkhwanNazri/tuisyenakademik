@@ -10,7 +10,7 @@
  */
 import { computed } from 'vue'
 import { Head } from '@inertiajs/vue3'
-import { faMoneyBillWave, faQrcode, faUserPlus } from '@fortawesome/free-solid-svg-icons'
+import { ikonDuit, ikonQr, ikonTambahOrang } from '../../ikon/biskit.js'
 import AppLayout from '../../Layouts/AppLayout.vue'
 import KepalaPapan from './Papan/KepalaPapan.vue'
 import KadStatistik from './Papan/KadStatistik.vue'
@@ -26,9 +26,9 @@ import './Papan/papan-pemuka.css'
 const props = defineProps({ papan: { type: Object, required: true } })
 
 const TINDAKAN = [
-    { label: 'Tambah pendaftaran', href: '/panel/pendaftaran', ikon: faUserPlus, gaya: 'butang-ungu' },
-    { label: 'Imbas QR', href: '/panel/imbas-qr', ikon: faQrcode, gaya: 'butang-kaca' },
-    { label: 'Rekod bayaran', href: '/panel/transaksi', ikon: faMoneyBillWave, gaya: 'butang-kaca' },
+    { label: 'Tambah pendaftaran', href: '/panel/pendaftaran', ikon: ikonTambahOrang, gaya: 'butang-ungu' },
+    { label: 'Imbas QR', href: '/panel/imbas-qr', ikon: ikonQr, gaya: 'butang-kaca' },
+    { label: 'Rekod bayaran', href: '/panel/transaksi', ikon: ikonDuit, gaya: 'butang-kaca' },
 ]
 
 const tolok = computed(() => ({

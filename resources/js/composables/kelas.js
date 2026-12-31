@@ -9,11 +9,17 @@ export const namaPendek = (nama) => {
 }
 
 /** "8.00pm - 10.00pm" -> [20, 0] */
-const mulaPada = (masa) => {
+export const mulaPada = (masa) => {
     const [, jam, minit, apm] = masa.match(/(\d{1,2})[.:](\d{2})\s*([ap]m)/i) ?? []
     if (!jam) return null
     return [(Number(jam) % 12) + (apm.toLowerCase() === 'pm' ? 12 : 0), Number(minit)]
 }
+
+/** Date -> "2026-12-31" (waktu tempatan) */
+export const kunciTarikh = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/** "2026-12-31" -> Date tengah malam waktu tempatan */
+export const dariKunci = (tarikh) => new Date(`${tarikh}T00:00:00`)
 
 const tarikhKelas = (kelas) => new Date(`${kelas.tarikh}T00:00:00`)
 

@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Hantaran;
 use App\Models\Kelas;
 use App\Models\Pelajar;
+use App\Services\HantarPeringatan;
 use App\Services\MesejWasap;
+use App\Services\PushAuto;
 use App\Services\YuranBulanan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +20,7 @@ class PelajarController extends Controller
 {
     public function index(Request $request, YuranBulanan $yuran, MesejWasap $wasap): Response
     {
+        $hariIni = Hantaran::with('daftar:id,student_name')->untuk('yuran', HantarPeringatan::rujukanYuran())->get();
         $cari = trim((string) $request->query('cari', ''));
 
         $senarai = Pelajar::query()
@@ -32,7 +36,7 @@ class PelajarController extends Controller
                 $baki = $status['baki'] ?? null; // null = tiada rekod pendaftaran
 
                 return [
-                    ...$p->only(['id', 'nama', 'kelas', 'kelas_id', 'darjah']),
+                    ...$p->only(['id', 'nama', 'kelas', 'kelas_id', 'darjah', 'daftar_id']),
                     'baki' => $baki,
                     'wasap' => $baki > 0 ? $wasap->peringatan($p->daftar, $status) : null,
                 ];
@@ -46,7 +50,31 @@ class PelajarController extends Controller
                 'tiadaKelas' => Pelajar::whereNull('kelas_id')->count(),
             ],
             'senaraiKelas' => Kelas::orderBy('nama')->get(['id', 'nama']),
+            'yuran' => [
+                'belum' => $yuran->semuaBulanIni()->where('baki', '>', 0)->count(),
+                'saluran' => HantarPeringatan::saluran(),
+                'adaPush' => PushAuto::aktif(),
+                'emelUjian' => HantarPeringatan::emelUjian(),
+                'hariIni' => $hariIni->map(fn (Hantaran $h) => [
+                    ...$h->only(['daftar_id', 'saluran', 'status', 'ralat']),
+                    'nama' => $h->daftar->student_name,
+                ]),
+            ],
         ]);
+    }
+
+    /** Peringatan yuran kepada seorang (daftar_id) atau semua yang belum habis bayar. */
+    public function ingatkan(Request $request, YuranBulanan $yuran, HantarPeringatan $penghantar): RedirectResponse
+    {
+        $data = $request->validate(['daftar_id' => ['nullable', 'integer', 'exists:daftars,id']]);
+
+        $status = isset($data['daftar_id'])
+            ? collect([$yuran->semakBulanIni($data['daftar_id'])])->filter()
+            : $yuran->semuaBulanIni();
+
+        $bil = $penghantar->yuran($status);
+
+        return back()->with('success', $bil > 0 ? "{$bil} peringatan yuran sedang dihantar." : 'Tiada mesej baru. Peringatan hari ini sudah dihantar.');
     }
 
     public function store(Request $request): RedirectResponse

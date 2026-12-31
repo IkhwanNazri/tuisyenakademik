@@ -26,6 +26,14 @@ class Daftar extends Model
     // Password sentiasa di-hash sebelum masuk database
     protected $casts = ['password' => 'hashed'];
 
+    /** Pendaftaran yang sudah selesai. Yang belum dibayar tidak dikira supaya ibu bapa boleh cuba semula. */
+    public static function mykidSudahDaftar(string $mykid): bool
+    {
+        return self::whereRaw("REPLACE(REPLACE(mykid, '-', ''), ' ', '') = ?", [preg_replace('/\D/', '', $mykid)])
+            ->where(fn ($q) => $q->where('status', 'paid')->orWhereHas('pelajar'))
+            ->exists();
+    }
+
     public function pelajar(): HasOne
     {
         return $this->hasOne(Pelajar::class, 'daftar_id');

@@ -1,0 +1,46 @@
+<!-- Latar resit PDF. Dompdf tidak menyokong gradient, jadi fail ini dijadikan latar.jpg:
+     chrome (headless=new) screenshot, window-size 420,700, force-device-scale-factor 3, kemudian simpan sebagai JPEG. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 700" width="420" height="700">
+  <defs>
+    <linearGradient id="ungu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6A2BC9"/><stop offset="1" stop-color="#3F0F8C"/></linearGradient>
+    <linearGradient id="emas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE588"/><stop offset=".55" stop-color="#FFD03A"/><stop offset="1" stop-color="#F7B51C"/></linearGradient>
+    <linearGradient id="ekor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7B928"/><stop offset="1" stop-color="#DE930C"/></linearGradient>
+    <linearGradient id="topi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C45E0"/><stop offset="1" stop-color="#43129A"/></linearGradient>
+    <path id="bintang" d="M0-10 2.9-3.6 9.8-2.9 4.6 1.8 6.1 8.6 0 5.1-6.1 8.6-4.6 1.8-9.8-2.9-2.900-3.600Z" stroke-linejoin="round"/>
+  </defs>
+
+  <rect width="420" height="700" fill="url(#ungu)"/>
+  <circle cx="380" cy="40" r="150" fill="#fff" opacity=".05"/><circle cx="30" cy="200" r="110" fill="#fff" opacity=".04"/>
+
+  <!-- helaian putih, tepi ungu nipis di kiri kanan -->
+  <path d="M10 226Q210 268 410 226V586Q300 604 210 634T10 640Z" fill="#fff"/>
+  <path d="M10 640Q110 664 210 634T410 586" fill="none" stroke="#FFD03A" stroke-width="7"/>
+
+  <!-- reben -->
+  <path d="M6 150 74 138V212L6 226 24 187Z" fill="url(#ekor)"/><path d="M414 150 346 138V212L414 226 396 187Z" fill="url(#ekor)"/>
+  <path d="M46 206 74 212V226Z" fill="#A8660A"/><path d="M374 206 346 212V226Z" fill="#A8660A"/>
+  <path d="M46 122Q210 92 374 122V206Q210 176 46 206Z" transform="translate(0 6)" fill="#2B0768" opacity=".28"/>
+  <path d="M46 122Q210 92 374 122V218Q210 190 46 218Z" fill="url(#emas)"/>
+  <path d="M52 129Q210 100 368 129" fill="none" stroke="#fff" stroke-width="1.600" opacity=".75"/><path d="M52 211Q210 183 368 211" fill="none" stroke="#C98508" stroke-width="1.200" opacity=".6"/>
+
+  <!-- bintang dan percik -->
+  <g fill="#FFD84D"><use href="#bintang" transform="translate(30 122) rotate(-14) scale(.9)"/><use href="#bintang" transform="translate(392 118) rotate(16) scale(1.050)"/><use href="#bintang" transform="translate(366 96) scale(.5)"/><use href="#bintang" transform="translate(56 101) scale(.45)"/></g>
+
+  <!-- buku, topi graduasi dan pensel -->
+  <g transform="translate(16 566)">
+    <ellipse cx="62" cy="113" rx="62" ry="7" fill="#1E0450" opacity=".35"/>
+    <path d="M8 92H108a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H8a10 10 0 0 1 0-20Z" fill="#E5484D"/><path d="M12 96.500H112v11H12a5.500 5.500 0 0 1 0-11Z" fill="#FFF6E3"/><path d="M14 100H110M14 104H110" stroke="#E2D3B4" stroke-width="1"/>
+    <path d="M16 72H104a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H16a10 10 0 0 1 0-20Z" fill="#2F9BF0"/><path d="M20 76.500H108v11H20a5.500 5.500 0 0 1 0-11Z" fill="#FFF6E3"/><path d="M22 80H106M22 84H106" stroke="#E2D3B4" stroke-width="1"/>
+    <path d="M34 44V62Q60 78 86 62V44Z" fill="#35108A"/>
+    <path d="M60 20 112 40 60 61 8 40Z" fill="url(#topi)" stroke="#8F62EA" stroke-width="1.200" stroke-linejoin="round"/>
+    <path d="M60 40 96 47V64" fill="none" stroke="#FFD03A" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/><circle cx="96" cy="65" r="3.600" fill="#FFD03A"/><path d="M92.500 67H99.500L101 80H91Z" fill="#F7B51C"/>
+    <g transform="translate(126 112) rotate(-68)"><rect x="0" y="-5.500" width="50" height="11" fill="#FFC21F"/><rect x="0" y="-1.800" width="50" height="3.600" fill="#FFDE73"/><path d="M50-5.500 65 0 50 5.500Z" fill="#FBE3BE"/><path d="M60-1.850 65 0 60 1.850Z" fill="#241A3D"/><rect x="-5" y="-5.500" width="5" height="11" fill="#C9CEDC"/><rect x="-12" y="-5.500" width="7" height="11" rx="2.500" fill="#FF7E93"/></g>
+  </g>
+
+  <!-- pingat -->
+  <g transform="translate(362 606)">
+    <path d="M-20 18-31 68-15 59-5 73 4 24Z" fill="#7C45E0"/><path d="M20 18 31 68 15 59 5 73-4 24Z" fill="#5B21B6"/>
+    <path d="M0-37 8-30.500 18-32.500 22-23 32-19 31-8.500 37 0 31 8.500 32 19 22 23 18 32.500 8 30.500 0 37-8 30.500-18 32.500-22 23-32 19-31 8.500-37 0-31-8.500-32-19-22-23-18-32.500-8-30.500Z" fill="url(#emas)" stroke="#E19A10" stroke-width="1.500" stroke-linejoin="round"/>
+    <circle r="23" fill="#5B21B6" stroke="#FFF0B8" stroke-width="2.500"/><use href="#bintang" transform="scale(1.450)" fill="#FFD84D"/>
+  </g>
+</svg>

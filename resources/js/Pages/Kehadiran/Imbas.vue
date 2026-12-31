@@ -4,6 +4,10 @@ import { Head, Link } from '@inertiajs/vue3'
 import AppLayout from '../../Layouts/AppLayout.vue'
 
 // Imbas QR pelajar dengan kamera -> rekod kehadiran (Admin\KehadiranController@rekodImbasan)
+const props = defineProps({ guru: { type: Boolean, default: false } })
+
+const urlImbas = props.guru ? '/guru/imbas-qr' : '/panel/imbas-qr'
+const urlSenarai = props.guru ? '/guru/pelajar' : '/panel/kehadiran'
 const kadClass = 'rounded-2xl bg-white ring-1 ring-[#EEEAF6] dark:bg-[#1A1826] dark:ring-white/[.06]'
 
 const kameraHidup = ref(false)
@@ -43,7 +47,7 @@ const bilaJumpa = async (idPelajar) => {
 
     try {
         await berhenti()
-        const { data } = await window.axios.post('/panel/imbas-qr', { id: idPelajar })
+        const { data } = await window.axios.post(urlImbas, { id: idPelajar })
         hasil.value = data
     } catch (e) {
         ralat.value = e.response?.data?.error ?? 'Gagal menghubungi server. Cuba lagi.'
@@ -81,7 +85,7 @@ onBeforeUnmount(berhenti)
                 {{ kameraHidup ? 'Berhenti' : (hasil || ralat ? 'Imbas lagi' : 'Mula imbas') }}
             </button>
 
-            <Link href="/panel/kehadiran" class="mt-3 block text-center text-sm font-semibold text-purple-700 dark:text-purple-300">Lihat senarai kehadiran</Link>
+            <Link :href="urlSenarai" class="mt-3 block text-center text-sm font-semibold text-purple-700 dark:text-purple-300">Lihat senarai kehadiran</Link>
         </section>
     </AppLayout>
 </template>

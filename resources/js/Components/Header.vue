@@ -3,12 +3,20 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
 import ButangLoceng from './ButangLoceng.vue'
 import { useTema } from '../composables/useTema.js'
-import { LABEL_ROLE } from './menu.js'
+import { KAD_SETTING, LABEL_ROLE } from './menu.js'
+import Ikon from './Ikon.vue'
+import { ikonBulan, ikonKiri, ikonMatahari } from '../ikon/biskit.js'
 
 // Bar atas: tajuk halaman, butang tukar tema (cerah/gelap) dan nama pengguna.
 defineProps({ title: { type: String, default: '' } })
 
-const user = computed(() => usePage().props.auth.user)
+const page = usePage()
+const user = computed(() => page.props.auth.user)
+
+// Halaman yang dibuka dari Setting ada butang balik (admin sahaja)
+const dariSetting = computed(() => ['admin', 'superadmin'].includes(user.value.role)
+    && KAD_SETTING.some((k) => k.href === page.url.split('?')[0]))
+
 const { gelap, tukar } = useTema()
 const menu = ref(null)
 
@@ -24,6 +32,7 @@ const inisial = computed(() => user.value.name.trim().charAt(0).toUpperCase())
 
 <template>
     <header class="flex items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <Link v-if="dariSetting" href="/panel/setting" aria-label="Balik ke Setting" class="grid size-11 shrink-0 place-items-center rounded-full bg-white/85 text-xl text-purple-800 active:scale-[.96] dark:bg-[#1A1826] dark:text-purple-300"><Ikon :ikon="ikonKiri" :tebal="2" /></Link>
         <h1 class="text-2xl font-bold text-[#2A2440] dark:text-[#EEEBFA]">{{ title }}</h1>
 
         <div class="ml-auto flex items-center gap-3">
@@ -32,10 +41,7 @@ const inisial = computed(() => user.value.name.trim().charAt(0).toUpperCase())
                 class="togol-kilat relative"
                 :title="gelap ? 'Mod cerah' : 'Mod gelap'"
             >
-                <svg viewBox="0 0 24 24" fill="currentColor" class="relative size-5">
-                    <path v-if="gelap" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm-1-5h2v3h-2V2Zm0 17h2v3h-2v-3ZM2 11h3v2H2v-2Zm17 0h3v2h-3v-2Z" />
-                    <path v-else d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
-                </svg>
+                <Ikon :ikon="gelap ? ikonMatahari : ikonBulan" class="relative text-[21px]" />
             </button>
 
             <ButangLoceng v-if="user.role === 'user'" class="!rounded-full bg-white/85 text-purple-800 dark:bg-[#1A1826] dark:text-purple-300" />

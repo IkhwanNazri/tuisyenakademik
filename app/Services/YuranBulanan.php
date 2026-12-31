@@ -35,6 +35,8 @@ class YuranBulanan
             ->get()
             ->filter(fn (Transaction $pendaftaran) => $pendaftaran->daftar !== null)
             ->unique('daftar_id')
+            // Ikut kedudukan pilihan ibu bapa; belum ditetapkan = ikut siapa daftar dahulu
+            ->sortBy(fn (Transaction $pendaftaran) => $pendaftaran->daftar->susunan ?? PHP_INT_MAX)
             ->map(fn (Transaction $pendaftaran) => $this->maklumatAnak($pendaftaran))
             ->values();
     }

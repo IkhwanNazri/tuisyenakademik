@@ -4,6 +4,8 @@
  * Pakej kelas pada borang pendaftaran awam (/daftar).
  * Ubah harga atau jadual di sini sahaja: paparan dan bil Toyyibpay kedua-duanya baca fail ini.
  *
+ * Yuran bulanan seterusnya ikut Senarai Kelas admin (/panel/kelas). Ubah di sana juga jika yuran berubah.
+ *
  * jumlah = bayaran pertama pelajar baru (pendaftaran + modul + yuran bulan pertama)
  */
 return [

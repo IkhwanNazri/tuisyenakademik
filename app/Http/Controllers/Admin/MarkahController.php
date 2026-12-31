@@ -14,7 +14,7 @@ use Inertia\Response;
 /** CRUD markah ujian. Page Prestasi ibu bapa dikira daripada sini. */
 class MarkahController extends Controller
 {
-    private const SUBJEK = ['Bahasa Melayu', 'Bahasa Inggeris', 'Matematik', 'Sains', 'Sejarah'];
+    public const SUBJEK = ['Bahasa Melayu', 'Bahasa Inggeris', 'Matematik', 'Sains', 'Sejarah'];
 
     public function index(Request $request): Response
     {

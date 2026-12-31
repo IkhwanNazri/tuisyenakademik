@@ -198,15 +198,24 @@ class TransactionController extends Controller
         ]);
     }
 
-public function listTransactions()
-{
-    $user = Auth::user();
-    $transactions = Transaction::where('user_id', $user->id)
-        ->latest()
-        ->paginate(10);
-        
-    return view('user.transactions', compact('transactions'));
-}
+    /** Sejarah bayaran ibu bapa. */
+    public function listTransactions()
+    {
+        $bayaran = Transaction::with('daftar.pelajar')
+            ->where('user_id', Auth::id())
+            ->where('jumlah', '>', 0)
+            ->latest()
+            ->get()
+            ->map(fn (Transaction $t) => [
+                ...$t->only(['id', 'daftar_id', 'status', 'bill_code']),
+                'pelajar' => $t->daftar?->pelajar?->nama ?? $t->daftar?->student_name ?? '',
+                'jumlah' => (float) $t->jumlah,
+                'keterangan' => $t->keterangan(),
+                'tarikh' => ($t->tarikh ?? $t->created_at)->toDateString(),
+            ]);
+
+        return Inertia::render('Sejarah/Index', ['bayaran' => $bayaran]);
+    }
 
 public function destroy(Transaction $transaction)
 {

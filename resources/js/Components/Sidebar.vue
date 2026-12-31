@@ -4,7 +4,9 @@ import { usePage } from '@inertiajs/vue3'
 import SidebarLink from './SidebarLink.vue'
 import IkonMenu from './IkonMenu.vue'
 import SidebarKumpulan from './SidebarKumpulan.vue'
-import { LABEL_ROLE, menuUntuk } from './menu.js'
+import { LABEL_ROLE, menuAktif, menuUntuk } from './menu.js'
+import Ikon from './Ikon.vue'
+import { ikonKanan } from '../ikon/biskit.js'
 
 // Sidebar desktop: boleh dikecilkan (togol). Gaya sama dengan sistem laporan pegawai bertugas.
 const page = usePage()
@@ -14,7 +16,7 @@ const bilMenu = computed(() => page.props.bilMenu ?? {})
 const open = ref(true)
 const logoUrl = '/images/logo-pwa.webp' // dalam folder public/
 
-const aktif = (href) => page.url.split('?')[0] === href
+const aktif = (item) => menuAktif(item, page.url)
 </script>
 
 <template>
@@ -37,9 +39,7 @@ const aktif = (href) => page.url.split('?')[0] === href
                 class="togol-kilat"
                 title="Togol sidebar"
             >
-                <svg viewBox="0 0 24 24" fill="currentColor" class="relative size-5 transition-transform duration-200" :class="open && 'rotate-180'">
-                    <path d="M9 5l7 7-7 7-1.5-1.5L13 12 7.5 6.5 9 5Z" />
-                </svg>
+                <Ikon :ikon="ikonKanan" :tebal="2" class="relative text-xl transition-transform duration-200" :class="open && 'rotate-180'" />
             </button>
         </div>
 
@@ -52,7 +52,7 @@ const aktif = (href) => page.url.split('?')[0] === href
                     <SidebarLink
                         v-else
                         :href="item.href" :label="item.label" :inertia="item.inertia"
-                        :active="aktif(item.href)" :open="open"
+                        :active="aktif(item)" :open="open"
                     >
                         <IkonMenu :nama="item.ikon" hias :saiz="open ? 30 : 34" />
                     </SidebarLink>
