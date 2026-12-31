@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\PelajarResource\Pages;
+use App\Filament\Resources\PelajarResource\RelationManagers\TransactionsRelationManager;
 use App\Models\Pelajar;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -16,7 +17,7 @@ class PelajarResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-academic-cap';
 
-    protected static ?string $navigationLabel = 'Senarai Pelajar';
+    protected static ?string $navigationLabel = 'Senarai Pelajars';
     protected static ?string $navigationGroup = 'Pelajar';
 
     protected static ?string $modelLabel = 'Pelajar';
@@ -42,9 +43,7 @@ class PelajarResource extends Resource
                 Forms\Components\TextInput::make('kelas')
                     ->label('Kelas')
                     ->maxLength(255),
-                Forms\Components\TextInput::make('darjah')
-                    ->label('Darjah')
-                    ->maxLength(255),
+               
                 Forms\Components\Select::make('daftar_id')
                     ->label('ID Daftar')
                     ->relationship('daftar', 'student_name')
@@ -61,10 +60,7 @@ class PelajarResource extends Resource
                     ->label('Nama Pelajar')
                     ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('darjah')
-                    ->label('Darjah')
-                    ->searchable()
-                    ->sortable(),
+              
                 Tables\Columns\TextColumn::make('kelas')
                     ->label('Kelas')
                     ->searchable()
@@ -79,7 +75,11 @@ class PelajarResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('kelas_id')
+                    ->label('Tapis Mengikut Kelas')
+                    ->relationship('kelas_obj', 'nama')
+                    ->searchable()
+                    ->preload(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
@@ -101,7 +101,7 @@ class PelajarResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            TransactionsRelationManager::class,
         ];
     }
 

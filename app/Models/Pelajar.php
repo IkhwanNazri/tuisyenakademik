@@ -15,10 +15,21 @@ class Pelajar extends Model
         'kelas',
         'darjah',
         'daftar_id',
+        'kelas_id',
     ];
 
     public function daftar(): BelongsTo
     {
         return $this->belongsTo(Daftar::class);
     }
-} 
+
+    public function kelas_obj(): BelongsTo
+    {
+        return $this->belongsTo(Kelas::class, 'kelas_id');
+    }
+
+    public function transactions()
+    {
+        return $this->hasMany(Transaction::class, 'daftar_id', 'daftar_id');
+    }
+}

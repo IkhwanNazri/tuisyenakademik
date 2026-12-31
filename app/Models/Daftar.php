@@ -9,15 +9,16 @@ class Daftar extends Model
 {
     protected $fillable = [
         // 1.0 Enrollment Information
-         'year_intake', 'enrollment_start',
+        
         // 2.0 Student Details
-        'student_name', 'mykid', 'religion', 'race', 'gender', 'birth_date','kelas','jumlah','harga_kelas','darjah',
+        'student_name', 'mykid', 'gender' ,'kelas','jumlah','harga_kelas','alamat','umur',
         // 3.0 Guardian Info
-        'guardian_first_name', 'guardian_last_name', 'guardian_ic', 'guardian_email', 'guardian_relation', 'guardian_mobile', 'guardian_home', 'guardian_address', 'guardian_occupation', 'guardian_salary',
+        'guardian_first_name', 'guardian_email',  'guardian_mobile',
         // 4.0 Spouse Info
         'password',
+        'status',
         // 6.0 How do you know about us
-        'how_know',
+        // 'how_know',
     ];
 
     public function pelajar(): HasOne

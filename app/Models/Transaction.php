@@ -10,13 +10,15 @@ class Transaction extends Model
     protected $fillable = [
         'user_id',
         'daftar_id',
+        'type',
+        'bulan',
         'kelas',
         'jumlah',
         'bill_code',
         'status',
         'tarikh',
         'harga_kelas',
-        'jumlah_bayaran',
+      
     ];
 
     protected $casts = [

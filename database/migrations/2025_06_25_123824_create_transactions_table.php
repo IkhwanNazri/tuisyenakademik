@@ -13,12 +13,13 @@ return new class extends Migration
     {
         Schema::create('transactions', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('user_id')->nullable()->constrained()->onDelete('cascade');
             $table->unsignedBigInteger('daftar_id');
             $table->string('kelas');
             $table->decimal('jumlah', 8, 2);
             $table->string('bill_code');
             $table->string('status')->default('pending');
+            $table->string('harga_kelas');
             $table->timestamp('tarikh')->nullable();
             $table->timestamps();
         });

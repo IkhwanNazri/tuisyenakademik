@@ -43,7 +43,7 @@ class QRCodeController extends Controller
             'id' => $pelajar->id,
             'nama' => $pelajar->nama,
             'kelas' => $pelajar->kelas,
-            'darjah'=> $pelajar->darjah,
+          
             'tarikh' => $kehadiran->tarikh,
             'masa' => $kehadiran->masa
         ]);

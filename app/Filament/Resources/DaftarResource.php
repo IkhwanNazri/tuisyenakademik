@@ -43,16 +43,18 @@ class DaftarResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('student_name')->label('Nama Pelajar'),
-                TextColumn::make('mykid')->label('MyKID'),
-                TextColumn::make('birth_date')->label('Tarikh Lahir'),
+                // TextColumn::make('mykid')->label('MyKID'),
+                // // TextColumn::make('birth_date')->label('Tarikh Lahir'),
                 TextColumn::make('guardian_first_name')->label('Penjaga'),
                 TextColumn::make('guardian_email')->label('Email Penjaga'),
+                TextColumn::make('status')->label('Status'),
             ])
             ->filters([
                 //
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\ViewAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -74,6 +76,8 @@ class DaftarResource extends Resource
             'index' => Pages\ListDaftars::route('/'),
             'create' => Pages\CreateDaftar::route('/create'),
             'edit' => Pages\EditDaftar::route('/{record}/edit'),
+            'view' => Pages\ViewDaftar::route('/{record}/view'),
+            
         ];
     }
 }

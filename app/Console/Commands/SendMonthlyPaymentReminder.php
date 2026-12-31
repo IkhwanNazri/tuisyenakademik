@@ -36,7 +36,7 @@ class SendMonthlyPaymentReminder extends Command
     {
         // $users = \App\Models\User::where('role', 'user')->get();
         // $users = \App\Models\User::where('email', 'aku@gmail.com')->get();
-        $users = \App\Models\User::where('email', 'try@gmail.com')->get();
+        $users = \App\Models\User::where('email', 'qwe@gmail.com')->get();
         foreach ($users as $user) {
             // Dapatkan daftar berdasarkan email penjaga
             $daftar = \App\Models\Daftar::where('guardian_email', $user->email)->first();
@@ -48,8 +48,8 @@ class SendMonthlyPaymentReminder extends Command
 
             // Cipta bill Toyyibpay
             $bill =  [
-                'userSecretKey' => '5u2u5cii-sor5-2w3r-ubu1-z4mspf0i8ekb',
-                'categoryCode' =>'5i0gylh0',
+                'userSecretKey' => config('toyyibpay.client_secret'),
+                'categoryCode' =>'lh21w2f1',
                 'billName' => 'Yuran Bulanan',
                 'billDescription' => 'Bayaran kelas: ' . $daftar->kelas,
                 'billPriceSetting' => 1,
@@ -66,7 +66,7 @@ class SendMonthlyPaymentReminder extends Command
                 'chargeFPXB2B'=> '1',
             ];
             $bojek = (object) $bill;
-            $data = ToyyibpayFacade::createBill('5i0gylh0', $bojek);
+            $data = ToyyibpayFacade::createBill(config('toyyibpay.category_code'), $bojek);
             Log::info('Toyyibpay response:', ['data' => $data]);
 
             $bill_code = null;

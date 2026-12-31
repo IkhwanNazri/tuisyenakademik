@@ -3,504 +3,769 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Borang Daftar Pelajar</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.1/dist/tailwind.min.css" rel="stylesheet">
+    <title>Pendaftaran Pusat Tuisyen Akademik Terbilang</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://kit.fontawesome.com/a62dd69ab2.js" crossorigin="anonymous"></script>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body { font-family: 'Nunito', sans-serif; background-color: #f8fbff; }
+        
+        /* Animation untuk card terpilih */
+        .card-radio:checked + .card-content {
+            border-color: #0284c7;
+            background-color: #f0f9ff;
+            transform: scale(1.02);
+            box-shadow: 0 20px 25px -5px rgb(2 132 199 / 0.1);
+        }
+        .card-radio:checked + .card-content .check-badge { display: flex; }
+        .card-radio:checked + .card-content .price-tag { color: #0284c7; }
+        .sticky-spacer { padding-bottom: 120px; }
+        .step { display: none; }
+        .step.active { display: block; }
+    </style>
 </head>
-<body class="bg-gradient-to-br from-blue-100 via-white to-pink-100 min-h-screen py-8 font-['Nunito']">
-    <div class="max-w-3xl mx-auto bg-white p-8 rounded-2xl shadow-2xl border border-blue-200">
-        <h1 class="text-3xl font-extrabold text-sky-600 mb-3 text-center ">Borang Daftar Pelajar</h1>
-        <p class="text-md text-violet-800 font-medium drop-shadow-md text-center">Pilih tahun dan isi maklumat untuk mendaftar</p>
+<body class="pb-20">
+
+<div class="bg-indigo-900 text-white p-8 pb-24 rounded-b-[50px] shadow-lg">
+    <div class="max-w-2xl mx-auto">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-4">
+                <button type="button" id="back-link" onclick="prevStep()" class="hidden bg-white/20 hover:bg-white/30 backdrop-blur-md w-10 h-10 rounded-xl flex items-center justify-center transition-all border border-white/30 shadow-sm active:scale-90">
+                    <i class="fa-solid fa-chevron-left text-white text-sm"></i>
+                </button>
+                <div id="step-label" class="text-[10px] font-black opacity-70 uppercase tracking-[0.2em]">Langkah 1 / 3</div>
+            </div>
+            <div class="flex gap-1" id="progress-bars">
+                <div class="w-8 h-1 bg-white rounded-full"></div>
+                <div class="w-8 h-1 bg-white/30 rounded-full transition-all duration-300"></div>
+                <div class="w-8 h-1 bg-white/30 rounded-full transition-all duration-300"></div>
+            </div>
+        </div>
+        <h1 id="main-title" class="text-2xl font-black mb-1 text-center">Pilih Kelas 2026</h1>
+    </div>
+</div>
+
+<div class="max-w-4xl mx-auto px-4 -mt-16">
+    
+    @if(session('error'))
+        <div class="mb-4 p-4 rounded-2xl bg-red-100 text-red-800 border border-red-200 max-w-md mx-auto">
+            <div class="flex items-center">
+                <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                </svg>
+                <span class="font-medium">{{ session('error') }}</span>
+            </div>
+        </div>
+    @endif
+    
+    @if(session('success'))
+        <div class="mb-4 p-4 rounded-2xl bg-green-100 text-green-800 border border-green-200 max-w-md mx-auto">
+            <div class="flex items-center">
+                <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                </svg>
+                <span class="font-medium">{{ session('success') }}</span>
+            </div>
+        </div>
+    @endif
+    
+    @if($errors->any())
+        <div class="mb-4 p-3 rounded-2xl bg-red-100 text-red-800 border border-red-200 max-w-md mx-auto">
+            <ul class="list-disc pl-5">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <form action="/daftar" method="POST" id="registration-form" class="space-y-6">
+        @csrf
         
-        @if(session('error'))
-            <div class="mb-4 p-4 rounded bg-red-100 text-red-800 border border-red-200">
-                <div class="flex items-center">
-                    <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
-                    </svg>
-                    <span class="font-medium">{{ session('error') }}</span>
-                </div>
-            </div>
-        @endif
-        
-        @if(session('success'))
-            <div class="mb-4 p-4 rounded bg-green-100 text-green-800 border border-green-200">
-                <div class="flex items-center">
-                    <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-                    </svg>
-                    <span class="font-medium">{{ session('success') }}</span>
-                </div>
-            </div>
-        @endif
-        
-        @if($errors->any())
-            <div class="mb-4 p-3 rounded bg-red-100 text-red-800 border border-red-200">
-                <ul class="list-disc pl-5">
-                    @foreach($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-        <form action="/daftar" method="POST" class="space-y-6">
-            @csrf
-            <!-- 1.0 Enrollment Information -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="md:col-span-2">
-                    <label class="block font-bold drop-shadow-xs text-shadow mb-1">Pilih Kelas *</label>
-                    <div id="kelas-card-group" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 gap-8 items-stretch text-center">
-                        @php
-                            $kelasList = [
-                                [
-                                    'label' => 'Kelas Membaca',
-                                    'color' => 'bg-white',
-                                    'harga' => 150,
-                                    'desc' => ['✓ <strong class="text-gray-600 font-extrabold text-xl">RM20</strong>/ Pendaftaran',
-                                          '✓ <strong class="text-gray-600 font-extrabold text-xl">2jam</strong>/ Seminggu',
-                                           '✓ <strong class="text-gray-600 font-extrabold text-xl">RM60</strong>/ Buku & Modul',
-                                            '✓ <strong class="text-gray-600 font-extrabold text-xl">RM70</strong>/ 2 Bulan MP ']
-                                ],
-                                [
-                                    'label' => 'Tahun 3 & 4',
-                                    'color' => 'bg-white',
-                                    'harga' => 180,
-                                    'desc' => [ 
-                                        '✓ <strong class="text-gray-600 font-extrabold text-xl">RM20</strong>/ Pendaftaran',
-                                          '✓ <strong class="text-gray-600 font-extrabold text-xl">4jam</strong>/ Seminggu',
-                                           '✓ <strong class="text-gray-600 font-extrabold text-xl">RM60</strong>/ Buku & Modul',
-                                            '✓ <strong class="text-gray-600 font-extrabold text-xl">RM100</strong>/ 2 Bulan MP ']
-                                ],
-                                [
-                                    'label' => 'Tahun 5 & 6',
-                                    'color' => 'bg-white',
-                                    'harga' => 220,
-                                    'desc' => ['✓ <strong class="text-gray-600 font-extrabold text-xl">RM20</strong>/ Pendaftaran',
-                                          '✓ <strong class="text-gray-600 font-extrabold text-xl">4jam</strong>/ Seminggu',
-                                           '✓ <strong class="text-gray-600 font-extrabold text-xl">RM80</strong>/ Buku & Modul',
-                                            '✓ <strong class="text-gray-600 font-extrabold text-xl">RM120</strong>/ 2 Bulan MP ']
-                                ],
-                                [
-                                    'label' => 'Tingkatan 1 , 2 & 3',
-                                    'color' => 'bg-white',
-                                    'harga' => 150,
-                                    'desc' => ['✓ <strong class="text-gray-600 font-extrabold text-xl">RM20</strong>/ Pendaftaran',
-                                          '✓ <strong class="text-gray-600 font-extrabold text-xl">4jam</strong>/ Seminggu',
-                                           '✓ <strong class="text-gray-600 font-extrabold text-xl">RM50</strong>/ Buku & Modul',
-                                            '✓ <strong class="text-gray-600 font-extrabold text-xl">RM80</strong>/ 2 Bulan MP ']
-                                ],
-                                [
-                                    'label' => 'Tingkatan 4 & 5',
-                                    'color' => 'bg-white',
-                                    'harga' => 200,
-                                    'desc' => ['✓ <strong class="text-gray-600 font-extrabold text-xl">RM20</strong>/ Pendaftaran',
-                                          '✓ <strong class="text-gray-600 font-extrabold text-xl">4jam</strong>/ Seminggu',
-                                           '✓ <strong class="text-gray-600 font-extrabold text-xl">RM80</strong>/ Buku & Modul',
-                                            '✓ <strong class="text-gray-600 font-extrabold text-xl">RM100</strong>/ 2 Bulan MP ']
-                                ],
-                                
-                            ];
-                        @endphp
-                        @foreach($kelasList as $kelas)
-                            <label class="cursor-pointer group block   rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br {{ $kelas['color'] }} transform transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 hover:scale-105 relative product-card h-full min-h-[370px]">
-                                <input type="radio" name="kelas" value="{{ $kelas['label'] }}" class="hidden kelas-radio" required onchange="updateHarga()">
-                                <span>
-                                    
-                                </span>
-                                <div class="flex flex-col h-full flex-1 ">
-                                    <div class="bg-gradient-to-r from-white/80 to-white/60 p-6  rounded-t-xl flex-1  ">
-                                       
-                                        <h3 class="text-2xl font-extrabold text-gray-500  mb-1 ">
-                                        
-                                            <span class="font-['Nunito'] block w-full  rounded-t-xl px-4 py-2 text-sky-700 font-extrabold shadow-none -mt-6">
-                                                {{ $kelas['label'] }}
-                                            </span>
-                                        </h3>
-                                        <ul class="text-gray-700 space-y-2 mb-4 text-base font-medium font-['Nunito']">
-                                            @foreach($kelas['desc'] as $item)
-                                                <li class="flex items-center">
-                                                    @if(Str::startsWith($item, '✓'))
-                                                        <span class="mr-2 text-lg text-green-600"><i class="fa-solid fa-circle-check"></i></span>
-                                                        <span>{!! trim(Str::replaceFirst('✓', '', $item)) !!}</span>
-                                                    @else
-                                                        <span class="mr-2 text-lg">{!! $item !!}</span>
-                                                    @endif
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    </div>
-                                    <div class="p-6 bg-sky-200 flex flex-col items-center">
-                                        <div class="font-['Nunito'] text-3xl font-extrabold text-blue-700 mb-2">RM {{ number_format($kelas['harga'], 2) }}</div>
-                                        <div class="selected-indicator hidden group-[.selected]:inline-block bg-gradient-to-r from-green-400 to-emerald-500 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg">
-                                            ✓ Dipilih
-                                        </div>
-                                    </div>
-                                </div>
-                                <span class="absolute top-3 right-3 hidden group-[.selected]:inline-block bg-blue-600 text-white rounded-full px-3 py-1 text-xs font-bold shadow">Dipilih</span>
-                            </label>
-                        @endforeach
+        <!-- STEP 1: Pilih Jenis Pendaftaran & Kelas -->
+        <div class="step active" id="step-1">
+            <!-- Jenis Pendaftaran -->
+            <div class=" max-w-md mx-auto mb-8 space-y-3 md:grid-cols-2">
+                <label class="text-[11px] font-black text-white md:text-gray-400 uppercase tracking-widest ml-2 block">Pilih Status</label>
+                
+                <label class="block cursor-pointer" onclick="updatePaymentInfo('online')">
+                    <input type="radio" name="payment_method" value="online" class="hidden card-radio" checked>
+                    <div class="card-content flex items-center p-4 bg-white rounded-3xl border-2 border-transparent shadow-sm transition-all">
+                        <div class="w-12 h-12 bg-sky-100 rounded-2xl flex items-center justify-center text-sky-600 mr-4">
+                            <i class="fa-solid fa-user-plus text-xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-bold text-gray-800">Pelajar Baru</h3>
+                            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-tighter">Bayar RM30 (Pendaftaran) & Daftar Akaun</p>
+                        </div>
                     </div>
-                </div>
-                <div class="md:col-span-2">
-                    <label class="block font-semibold mb-1">Harga Kelas</label>
-                    <input type="text" id="harga_kelas_display" class="w-full border rounded px-3 py-2 bg-gray-100" readonly>
-                    <input type="hidden" name="harga_kelas" id="harga_kelas">
-                </div>
-                <div>
-                    <label class="block font-semibold mb-1">Year Intake *</label>
-                    <select name="year_intake" class="w-full border rounded px-3 py-2 {{ $errors->has('year_intake') ? 'border-red-500' : '' }}" required>
-                        <option value="">Pilih Tahun</option>
-                        <option value="2025" {{ old('year_intake') == '2025' ? 'selected' : '' }}>2025</option>
-                        <option value="2026" {{ old('year_intake') == '2026' ? 'selected' : '' }}>2026</option>
-                    </select>
-                    @if($errors->has('year_intake'))
-                        <p class="text-red-500 text-sm mt-1">{{ $errors->first('year_intake') }}</p>
-                    @endif
-                </div>
-                <div>
-                    <label class="block font-semibold mb-1">Enrollment Start *</label>
-                    <select name="enrollment_start" class="w-full border rounded px-3 py-2 {{ $errors->has('enrollment_start') ? 'border-red-500' : '' }}" required>
-                        <option value="">Pilih Bulan</option>
-                        <option value="JANUARI" {{ old('enrollment_start') == 'JANUARI' ? 'selected' : '' }}>JANUARI</option>
-                        <option value="FEBRUARI" {{ old('enrollment_start') == 'FEBRUARI' ? 'selected' : '' }}>FEBRUARI</option>
-                        <option value="MAC" {{ old('enrollment_start') == 'MAC' ? 'selected' : '' }}>MAC</option>
-                        <option value="APRIL" {{ old('enrollment_start') == 'APRIL' ? 'selected' : '' }}>APRIL</option>
-                        <option value="MEI" {{ old('enrollment_start') == 'MEI' ? 'selected' : '' }}>MEI</option>
-                        <option value="JUN" {{ old('enrollment_start') == 'JUN' ? 'selected' : '' }}>JUN</option>
-                        <option value="JULAI" {{ old('enrollment_start') == 'JULAI' ? 'selected' : '' }}>JULAI</option>
-                        <option value="OGOS" {{ old('enrollment_start') == 'OGOS' ? 'selected' : '' }}>OGOS</option>
-                        <option value="SEPTEMBER" {{ old('enrollment_start') == 'SEPTEMBER' ? 'selected' : '' }}>SEPTEMBER</option>
-                        <option value="OKTOBER" {{ old('enrollment_start') == 'OKTOBER' ? 'selected' : '' }}>OKTOBER</option>
-                        <option value="NOVEMBER" {{ old('enrollment_start') == 'NOVEMBER' ? 'selected' : '' }}>NOVEMBER</option>
-                        <option value="DISEMBER" {{ old('enrollment_start') == 'DISEMBER' ? 'selected' : '' }}>DISEMBER</option>
-                    </select>
-                    @if($errors->has('enrollment_start'))
-                        <p class="text-red-500 text-sm mt-1">{{ $errors->first('enrollment_start') }}</p>
-                    @endif
-                </div>
-                
+                </label>
+
+                <label class="block cursor-pointer" onclick="updatePaymentInfo('manual')">
+                    <input type="radio" name="payment_method" value="manual" class="hidden card-radio">
+                    <div class="card-content flex items-center p-4 bg-white rounded-3xl border-2 border-transparent shadow-sm transition-all">
+                        <div class="w-12 h-12 bg-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 mr-4">
+                            <i class="fa-solid fa-users text-xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-bold text-gray-800">Pelajar Sedia Ada</h3>
+                            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-tighter">Terus Daftar Akaun (Tiada bayaran pendaftaran)</p>
+                        </div>
+                    </div>
+                </label>
             </div>
-            <script>
-                console.log('JavaScript dimuat!');
-                
-                const hargaKelas = {
-                    'Kelas Membaca': 150,
-                    'Tahun 3 & 4': 180,
-                    'Tahun 5 & 6': 220,
-                    'Tingkatan 1 , 2 & 3': 150,
-                    'Tingkatan 4 & 5': 200,
-                };
-                
-                // Debug: Log semua key yang ada
-                console.log('Semua key dalam hargaKelas:', Object.keys(hargaKelas));
-                
-                function updateHarga() {
-                    console.log('updateHarga() dipanggil!');
-                    let kelas = '';
-                    const radios = document.getElementsByClassName('kelas-radio');
-                    console.log('Jumlah radio button:', radios.length);
+
+            <!-- Pilih Kelas -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                @php
+                    $kelasList = [
+                        [
+                            'label' => 'Kelas Membaca',
+                            'harga' => 180,
+                            'desc' => ['✓ <strong class="text-gray-600 font-extrabold text-xl">RM30</strong>/ Pendaftaran',
+                                  '✓ <strong class="text-gray-600 font-extrabold text-xl">2jam</strong>/ Seminggu',
+                                   '✓ <strong class="text-gray-600 font-extrabold text-xl">RM70</strong>/ Buku & Modul',
+                                    '✓ <strong class="text-gray-600 font-extrabold text-xl">RM80</strong>/Bulan ',
+                                    ' <strong class="text-gray-600 font-extrabold text-xl">Sabtu</strong>/8.30-10.30AM ']
+                        ],
+                        [
+                            'label' => 'Tahun 3 & 4',
+                            'harga' => 230,
+                            'desc' => [ 
+                                '✓ <strong class="text-gray-600 font-extrabold text-xl">RM30</strong>/ Pendaftaran',
+                                  '✓ <strong class="text-gray-600 font-extrabold text-xl">4jam</strong>/ Seminggu',
+                                   '✓ <strong class="text-gray-600 font-extrabold text-xl">RM100</strong>/ Buku & Modul',
+                                    '✓ <strong class="text-gray-600 font-extrabold text-xl">RM100</strong>/Bulan ',
+                                       ' <strong class="text-gray-600 font-extrabold text-xl">Isnin:BM & MT</strong>/8-10PM ',
+                                       ' <strong class="text-gray-600 font-extrabold text-xl">Selasa: BI & SN</strong>/8-10PM ']
+                        ],
+                        [
+                            'label' => 'Tahun 5 & 6',
+                            'harga' => 250,
+                            'desc' => ['✓ <strong class="text-gray-600 font-extrabold text-xl">RM30</strong>/ Pendaftaran',
+                                  '✓ <strong class="text-gray-600 font-extrabold text-xl">4jam</strong>/ Seminggu',
+                                   '✓ <strong class="text-gray-600 font-extrabold text-xl">RM100</strong>/ Buku & Modul',
+                                    '✓ <strong class="text-gray-600 font-extrabold text-xl">RM120</strong>/Bulan ',
+                                     ' <strong class="text-gray-600 font-extrabold text-xl">Khamis:BI & SN</strong>/8-10PM ',
+                                       ' <strong class="text-gray-600 font-extrabold text-xl">Jumaat: BM & MT</strong>/8-10PM ']
+                        ],
+                        [
+                            'label' => 'Tingkatan 1',
+                            'harga' => 190,
+                            'desc' => ['✓ <strong class="text-gray-600 font-extrabold text-xl">RM30</strong>/ Pendaftaran',
+                                  
+                                   '✓ <strong class="text-gray-600 font-extrabold text-xl">RM80</strong>/ Buku & Modul',
+                                    '✓ <strong class="text-gray-600 font-extrabold text-xl">RM80</strong> 2 Subjek/Bulan ',
+                                    ' <strong class="text-gray-600 font-extrabold text-xl">Sabtu: BI & MT</strong>/8.30-10.30AM']
+                        ],
+                        [
+                            'label' => 'Tingkatan 2 & 3',
+                            'harga' => 190,
+                            'desc' => ['✓ <strong class="text-gray-600 font-extrabold text-xl">RM30</strong>/ Pendaftaran',
+                                  
+                                   '✓ <strong class="text-gray-600 font-extrabold text-xl">RM80</strong>/ Buku & Modul',
+                                      '✓ <strong class="text-gray-600 font-extrabold text-xl">RM80</strong> 2 Subjek/Bulan ',
+                                    ' <strong class="text-gray-600 font-extrabold text-xl">Sabtu: BI & MT</strong>/10.30-12.30PM']
+                        ],
+                        [
+                            'label' => 'Tingkatan 4 & 5',
+                            'harga' => 230,
+                            'desc' => ['✓ <strong class="text-gray-600 font-extrabold text-xl">RM30</strong>/ Pendaftaran',
+                                 
+                                   '✓ <strong class="text-gray-600 font-extrabold text-xl">RM100</strong>/ Buku & Modul',
+                                   '✓ <strong class="text-gray-600 font-extrabold text-xl">RM100</strong>/ 2 Subjek/Bulan',
+                                    ' <strong class="text-gray-600 font-extrabold text-xl">Rabu:BI & SN</strong>/8-10PM ',
+                                       ' <strong class="text-gray-600 font-extrabold text-xl">Sabtu:MT</strong>/8-10PM ']
+                        ],
+                    ];
+                @endphp
+
+                @foreach($kelasList as $index => $kelas)
+                @php
+                    $colors = ['bg-amber-500', 'bg-sky-500', 'bg-blue-600', 'bg-indigo-600', 'bg-emerald-600', 'bg-rose-600'];
+                    $bgColor = $colors[$index % count($colors)];
                     
-                    for (let i = 0; i < radios.length; i++) {
-                        console.log('Radio', i, 'value:', radios[i].value, 'checked:', radios[i].checked);
-                        if (radios[i].checked) {
-                            kelas = radios[i].value;
-                            console.log('Kelas dipilih:', kelas);
-                            console.log('Panjang string kelas:', kelas.length);
-                            console.log('Kelas dalam quotes:', '"' + kelas + '"');
-                            
-                            // Test untuk setiap key
-                            Object.keys(hargaKelas).forEach(key => {
-                                console.log('Membandingkan dengan key:', '"' + key + '"', 'Panjang:', key.length);
-                                console.log('Sama?', kelas === key);
-                                console.log('Sama (trim)?', kelas.trim() === key.trim());
-                            });
-                            
-                            // Highlight product card
-                            radios[i].parentElement.classList.add('border-blue-600', 'ring-4', 'ring-blue-200', 'selected');
-                        } else {
-                            radios[i].parentElement.classList.remove('border-blue-600', 'ring-4', 'ring-blue-200', 'selected');
-                        }
+                    // Extract values from desc
+                    $pendaftaran = 30;
+                    $modul = 70;
+                    $yuran = 80;
+                    $jadual = 'Sabtu / 8.30am - 10.30am';
+                    
+                    if ($kelas['label'] == 'Tahun 3 & 4') {
+                        $modul = 100;
+                        $yuran = 100;
+                        $jadual = 'Isnin & Selasa / 8.00pm - 10.00pm';
+                    } elseif ($kelas['label'] == 'Tahun 5 & 6') {
+                        $modul = 100;
+                        $yuran = 120;
+                        $jadual = 'Khamis & Jumaat / 8.00pm - 10.00pm';
+                    } elseif ($kelas['label'] == 'Tingkatan 1') {
+                        $modul = 80;
+                        $yuran = 80;
+                        $jadual = 'Sabtu / 8.30am - 10.30am';
+                    } elseif ($kelas['label'] == 'Tingkatan 2 & 3') {
+                        $modul = 80;
+                        $yuran = 80;
+                        $jadual = 'Sabtu / 10.30am - 12.30pm';
+                    } elseif ($kelas['label'] == 'Tingkatan 4 & 5') {
+                        $modul = 100;
+                        $yuran = 100;
+                        $jadual = 'Rabu & Sabtu / 8.00pm - 10.00pm';
                     }
-                    
-                    console.log('Kelas akhir:', kelas);
-                    console.log('Kelas dalam hargaKelas:', kelas in hargaKelas);
-                    
-                    // Penyelesaian yang lebih robust
-                    let harga = 0;
-                    const kelasTrim = kelas.trim();
-                    
-                    // Cuba cari dengan exact match
-                    if (hargaKelas[kelas]) {
-                        harga = hargaKelas[kelas];
-                        console.log('Dijumpai dengan exact match');
-                    }
-                    // Cuba cari dengan trim
-                    else if (hargaKelas[kelasTrim]) {
-                        harga = hargaKelas[kelasTrim];
-                        console.log('Dijumpai dengan trim');
-                    }
-                    // Cuba cari dengan partial match
-                    else {
-                        const keys = Object.keys(hargaKelas);
-                        for (let key of keys) {
-                            if (kelas.includes(key) || key.includes(kelas)) {
-                                harga = hargaKelas[key];
-                                console.log('Dijumpai dengan partial match:', key);
-                                break;
-                            }
-                        }
-                    }
-                    
-                    console.log('Harga untuk kelas', kelas, ':', harga);
-                    
-                    let hargaPaparan = '';
-                    if (harga !== 0) {
-                        hargaPaparan = 'RM ' + Number(harga).toLocaleString('ms-MY', {minimumFractionDigits:2, maximumFractionDigits:2});
-                    }
-                    document.getElementById('harga_kelas_display').value = hargaPaparan;
-                    document.getElementById('harga_kelas').value = harga;
-                    console.log('Harga paparan:', hargaPaparan);
-                }
-                
-                // Tambah event listener apabila DOM siap
-                document.addEventListener('DOMContentLoaded', function() {
-                    console.log('DOM siap!');
-                    
-                    // Tambah event listener untuk semua radio button
-                    const radios = document.getElementsByClassName('kelas-radio');
-                    console.log('Menambah event listener untuk', radios.length, 'radio button');
-                    
-                    for (let i = 0; i < radios.length; i++) {
-                        radios[i].addEventListener('change', function() {
-                            console.log('Radio button', i, 'berubah!');
-                            updateHarga();
-                        });
-                    }
-                });
-            </script>
-            <!-- 2.0 Student Details -->
-            <div class="mt-6 border-t pt-6">
-                <h2 class="text-xl font-bold mb-2">Maklumat Pelajar</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block font-semibold mb-1">Nama *</label>
-                        <input type="text" name="student_name" value="{{ old('student_name') }}" class="w-full border rounded px-3 py-2 {{ $errors->has('student_name') ? 'border-red-500' : '' }}" required>
-                        @if($errors->has('student_name'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('student_name') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">MyKID *</label>
-                        <input type="text" name="mykid" value="{{ old('mykid') }}" class="w-full border rounded px-3 py-2 {{ $errors->has('mykid') ? 'border-red-500' : '' }}" required>
-                        @if($errors->has('mykid'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('mykid') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Tahun *</label>
-                       <select name="darjah" id="darjah" class="w-full border rounded px-3 py-2 {{ $errors->has('darjah') ? 'border-red-500' : '' }}" required>
-                        <option value="">Pilih Tahun</option>
-                        <option value="Tahun 1" {{ old('darjah') == 'Tahun 1' ? 'selected' : '' }}>Tahun 1</option>
-                        <option value="Tahun 2" {{ old('darjah') == 'Tahun 2' ? 'selected' : '' }}>Tahun 2</option>
-                        <option value="Tahun 3" {{ old('darjah') == 'Tahun 3' ? 'selected' : '' }}>Tahun 3</option>
-                        <option value="Tahun 4" {{ old('darjah') == 'Tahun 4' ? 'selected' : '' }}>Tahun 4</option>
-                        <option value="Tahun 5" {{ old('darjah') == 'Tahun 5' ? 'selected' : '' }}>Tahun 5</option>
-                        <option value="Tahun 6" {{ old('darjah') == 'Tahun 6' ? 'selected' : '' }}>Tahun 6</option>
-                        <option value="Tingkatan 1" {{ old('darjah') == 'Tingkatan 1' ? 'selected' : '' }}>Tingkatan 1</option>
-                        <option value="Tingkatan 2" {{ old('darjah') == 'Tingkatan 2' ? 'selected' : '' }}>Tingkatan 2</option>
-                        <option value="Tingkatan 3" {{ old('darjah') == 'Tingkatan 3' ? 'selected' : '' }}>Tingkatan 3</option>
-                        <option value="Tingkatan 4" {{ old('darjah') == 'Tingkatan 4' ? 'selected' : '' }}>Tingkatan 4</option>
-                        <option value="Tingkatan 5" {{ old('darjah') == 'Tingkatan 5' ? 'selected' : '' }}>Tingkatan 5</option>
-                        <option value="Lain" {{ old('darjah') == 'Lain' ? 'selected' : '' }}>Lain-lain</option>
+                @endphp
+                <label class="cursor-pointer group">
+                    <input type="radio" name="kelas" value="{{ $kelas['label'] }}" class="hidden card-radio kelas-radio" required onchange="updateHarga()">
+                    <div class="card-content relative bg-white border-2 border-transparent rounded-[35px] shadow-md p-6 transition-all duration-300 h-full flex flex-col">
                         
-                       </select>
-                       @if($errors->has('darjah'))
-                           <p class="text-red-500 text-sm mt-1">{{ $errors->first('darjah') }}</p>
-                       @endif
+                        <div class="check-badge absolute top-5 right-5 hidden w-7 h-7 bg-sky-600 text-white rounded-full items-center justify-center shadow-lg border-2 border-white z-10">
+                            <i class="fa-solid fa-check text-xs"></i>
+                        </div>
+
+                        <div class="flex items-center gap-4 mb-5">
+                            <div class="{{ $bgColor }} text-white w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transform group-hover:rotate-6 transition-transform">
+                                <i class="fa-solid fa-book-open text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-black text-gray-800 leading-tight">{{ $kelas['label'] }}</h3>
+                                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Sesi 2026</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 mb-6 flex-1">
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-500 font-semibold">Pendaftaran</span>
+                                <span class="text-gray-800 font-bold text-xs">RM{{ $pendaftaran }}</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-500 font-semibold">Buku & Modul</span>
+                                <span class="text-gray-800 font-bold text-xs">RM{{ $modul }}</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-500 font-semibold">Yuran Bulanan</span>
+                                <span class="text-gray-800 font-bold text-xs">RM{{ $yuran }}</span>
+                            </div>
+                            <div class="pt-3 border-t border-dashed border-gray-100 flex justify-between items-center">
+                                <span class="text-sky-600 font-black text-xs uppercase italic">Jadual Masa</span>
+                                <div class="text-right">
+                                    <p class="text-[11px] font-bold text-gray-700">{{ explode(' / ', $jadual)[0] }}</p>
+                                    <p class="text-[10px] font-medium text-gray-400">{{ explode(' / ', $jadual)[1] ?? '' }}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-50 -mx-6 -mb-6 p-4 mt-auto flex flex-col rounded-b-[35px] border-t border-gray-50 group-hover:bg-sky-50 transition-colors">
+                            <div class="flex justify-between items-center w-full">
+                                <span id="payment-label-{{ $index }}" class="text-[10px] font-black text-sky-600 uppercase tracking-widest ml-2">Bayar Sekarang (Full Package)</span>
+                                <span id="payment-price-{{ $index }}" class="price-tag text-2xl font-black text-sky-600 transition-colors">RM{{ $kelas['harga'] }}</span>
+                            </div>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Agama *</label>
-                        <select name="religion" class="w-full border rounded px-3 py-2 {{ $errors->has('religion') ? 'border-red-500' : '' }}" required>
-                            <option value="">Pilih</option>
-                            <option value="Islam" {{ old('religion') == 'Islam' ? 'selected' : '' }}>Islam</option>
-                            <option value="Buddha" {{ old('religion') == 'Buddha' ? 'selected' : '' }}>Buddha</option>
-                            <option value="Hindu" {{ old('religion') == 'Hindu' ? 'selected' : '' }}>Hindu</option>
-                            <option value="Christian" {{ old('religion') == 'Christian' ? 'selected' : '' }}>Christian</option>
-                            <option value="Other" {{ old('religion') == 'Other' ? 'selected' : '' }}>Other</option>
-                        </select>
-                        @if($errors->has('religion'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('religion') }}</p>
+                </label>
+                @endforeach
+            </div>
+
+            <!-- Hidden inputs untuk harga -->
+            <input type="hidden" name="harga_kelas" id="harga_kelas">
+
+            
+        </div>
+
+        <!-- STEP 2: Maklumat Pelajar -->
+        <div class="step" id="step-2">
+            <div class="max-w-md mx-auto space-y-5">
+                
+                <div class="bg-sky-50 p-4 rounded-2xl border border-sky-100 mb-6">
+                    <h2 class="text-sm font-black text-sky-800 uppercase italic flex items-center gap-2">
+                        <i class="fa-solid fa-user-graduate"></i> Maklumat Pelajar
+                    </h2>
+                    <p class="text-[10px] text-sky-600 font-bold uppercase tracking-tighter">Sila isi maklumat anak/jagaan anda</p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-2">Nama Penuh Pelajar</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-id-card text-sky-500 text-sm"></i>
+                        </div>
+                        <input type="text" name="student_name" value="{{ old('student_name') }}" placeholder="CONTOH: MUHAMMAD ALI BIN AHMAD" 
+                            class="block w-full pl-11 pr-4 py-4 bg-white border-2 border-transparent rounded-2xl focus:border-sky-500 focus:ring-0 shadow-sm font-bold text-gray-700 placeholder:text-gray-300 transition-all uppercase {{ $errors->has('student_name') ? 'border-red-500' : '' }}" required>
+                    </div>
+                    @if($errors->has('student_name'))
+                        <p class="text-red-500 text-sm mt-1">{{ $errors->first('student_name') }}</p>
+                    @endif
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-2">No. MyKid / IC</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-fingerprint text-sky-500 text-sm"></i>
+                        </div>
+                        <input type="number" name="mykid" value="{{ old('mykid') }}" placeholder="CONTOH: 150102101234" 
+                            class="block w-full pl-11 pr-4 py-4 bg-white border-2 border-transparent rounded-2xl focus:border-sky-500 focus:ring-0 shadow-sm font-bold text-gray-700 placeholder:text-gray-300 transition-all {{ $errors->has('mykid') ? 'border-red-500' : '' }}" required>
+                    </div>
+                    @if($errors->has('mykid'))
+                        <p class="text-red-500 text-sm mt-1">{{ $errors->first('mykid') }}</p>
+                    @endif
+                </div>
+
+                
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-2">Umur (2026)</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <i class="fa-solid fa-cake-candles text-sky-500 text-sm"></i>
+                            </div>
+                            <select name="umur" class="block w-full pl-11 pr-4 py-4 bg-white border-2 border-transparent rounded-2xl focus:border-sky-500 focus:ring-0 shadow-sm font-bold text-gray-700 appearance-none transition-all {{ $errors->has('darjah') ? 'border-red-500' : '' }}" required>
+                                <option value="">Pilih</option>
+                                <option value="5 Tahun" {{ old('umur') == '5 Tahun' ? 'selected' : '' }}>5 TAHUN</option>
+                                <option value="6 Tahun" {{ old('umur') == '6 Tahun' ? 'selected' : '' }}>6 TAHUN</option>
+                                <option value="7 Tahun" {{ old('umur') == '7 Tahun' ? 'selected' : '' }}>7 TAHUN</option>
+                                <option value="8 Tahun" {{ old('umur') == '8 Tahun' ? 'selected' : '' }}>8 TAHUN</option>
+                                <option value="9 Tahun" {{ old('umur') == '9 Tahun' ? 'selected' : '' }}>9 TAHUN</option>
+                                <option value="10 Tahun" {{ old('umur') == '10 Tahun' ? 'selected' : '' }}>10 TAHUN</option>
+                                <option value="11 Tahun" {{ old('umur') == '11 Tahun' ? 'selected' : '' }}>11 TAHUN</option>
+                                <option value="12 Tahun" {{ old('umur') == '12 Tahun' ? 'selected' : '' }}>12 TAHUN</option>
+                                <option value="13 Tahun" {{ old('umur') == '13 Tahun' ? 'selected' : '' }}>13 TAHUN</option>
+                                <option value="14 Tahun" {{ old('umur') == '14 Tahun' ? 'selected' : '' }}>14 TAHUN</option>
+                                <option value="15 Tahun" {{ old('umur') == '15 Tahun' ? 'selected' : '' }}>15 TAHUN</option>
+                                <option value="16 Tahun" {{ old('umur') == '16 Tahun' ? 'selected' : '' }}>16 TAHUN</option>
+                                <option value="17 Tahun" {{ old('umur') == '17 Tahun' ? 'selected' : '' }}>17 TAHUN</option>
+                                <option value="Lain" {{ old('umur') == 'Lain' ? 'selected' : '' }}>LAIN-LAIN</option>
+                            </select>
+                        </div>
+                        @if($errors->has('umur'))
+                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('umur') }}</p>
                         @endif
                     </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Bangsa *</label>
-                        <select name="race" class="w-full border rounded px-3 py-2 {{ $errors->has('race') ? 'border-red-500' : '' }}" required>
-                            <option value="">Pilih</option>
-                            <option value="Malay" {{ old('race') == 'Malay' ? 'selected' : '' }}>Malay</option>
-                            <option value="Chinese" {{ old('race') == 'Chinese' ? 'selected' : '' }}>Chinese</option>
-                            <option value="Indian" {{ old('race') == 'Indian' ? 'selected' : '' }}>Indian</option>
-                            <option value="Other" {{ old('race') == 'Other' ? 'selected' : '' }}>Other</option>
-                        </select>
-                        @if($errors->has('race'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('race') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Jantina *</label>
-                        <select name="gender" class="w-full border rounded px-3 py-2 {{ $errors->has('gender') ? 'border-red-500' : '' }}" required>
-                            <option value="">Pilih</option>
-                            <option value="Male" {{ old('gender') == 'Male' ? 'selected' : '' }}>Lelaki</option>
-                            <option value="Female" {{ old('gender') == 'Female' ? 'selected' : '' }}>Perempuan</option>
-                        </select>
+
+                    <div class="space-y-1.5">
+                        <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-2">Jantina</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <i class="fa-solid fa-venus-mars text-sky-500 text-sm"></i>
+                            </div>
+                            <select name="gender" class="block w-full pl-11 pr-4 py-4 bg-white border-2 border-transparent rounded-2xl focus:border-sky-500 focus:ring-0 shadow-sm font-bold text-gray-700 appearance-none transition-all {{ $errors->has('gender') ? 'border-red-500' : '' }}" required>
+                                <option value="">Pilih</option>
+                                <option value="Male" {{ old('gender') == 'Male' ? 'selected' : '' }}>LELAKI</option>
+                                <option value="Female" {{ old('gender') == 'Female' ? 'selected' : '' }}>PEREMPUAN</option>
+                            </select>
+                        </div>
                         @if($errors->has('gender'))
                             <p class="text-red-500 text-sm mt-1">{{ $errors->first('gender') }}</p>
                         @endif
                     </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Tarikh Lahir *</label>
-                        <input type="date" name="birth_date" value="{{ old('birth_date') }}" class="w-full border rounded px-3 py-2 {{ $errors->has('birth_date') ? 'border-red-500' : '' }}" required>
-                        @if($errors->has('birth_date'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('birth_date') }}</p>
-                        @endif
-                    </div>
-                 
                 </div>
             </div>
-            <!-- 3.0 Guardian Info -->
-            <div class="mt-6 border-t pt-6">
-                <h2 class="text-xl font-bold mb-2">Maklumat Penjaga</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block font-semibold mb-1">Nama Pertama *</label>
-                        <input type="text" name="guardian_first_name" value="{{ old('guardian_first_name') }}" class="w-full border rounded px-3 py-2 {{ $errors->has('guardian_first_name') ? 'border-red-500' : '' }}" required>
-                        @if($errors->has('guardian_first_name'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_first_name') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Nama Akhir *</label>
-                        <input type="text" name="guardian_last_name" value="{{ old('guardian_last_name') }}" class="w-full border rounded px-3 py-2 {{ $errors->has('guardian_last_name') ? 'border-red-500' : '' }}" required>
-                        @if($errors->has('guardian_last_name'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_last_name') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">No. IC *</label>
-                        <input type="text" name="guardian_ic" value="{{ old('guardian_ic') }}" class="w-full border rounded px-3 py-2 {{ $errors->has('guardian_ic') ? 'border-red-500' : '' }}" required>
-                        @if($errors->has('guardian_ic'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_ic') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Email *</label>
-                        <input type="email" name="guardian_email" value="{{ old('guardian_email') }}" class="w-full border rounded px-3 py-2 {{ $errors->has('guardian_email') ? 'border-red-500' : '' }}" required>
-                        @if($errors->has('guardian_email'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_email') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Password *</label>
-                        <input type="password" name="password" class="w-full border rounded px-3 py-2 {{ $errors->has('password') ? 'border-red-500' : '' }}" required>
-                        @if($errors->has('password'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('password') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Pengesahan Password *</label>
-                        <input type="password" name="password_confirmation" class="w-full border rounded px-3 py-2 {{ $errors->has('password_confirmation') ? 'border-red-500' : '' }}" required>
-                        @if($errors->has('password_confirmation'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('password_confirmation') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Hubungan *</label>
-                        <select name="guardian_relation" class="w-full border rounded px-3 py-2 {{ $errors->has('guardian_relation') ? 'border-red-500' : '' }}" required>
-                            <option value="">Pilih</option>
-                            <option value="Father" {{ old('guardian_relation') == 'Father' ? 'selected' : '' }}>Bapa</option>
-                            <option value="Mother" {{ old('guardian_relation') == 'Mother' ? 'selected' : '' }}>Ibu</option>
-                            <option value="Uncle" {{ old('guardian_relation') == 'Uncle' ? 'selected' : '' }}>Pakcik</option>
-                            <option value="Aunty" {{ old('guardian_relation') == 'Aunty' ? 'selected' : '' }}>Makcik</option>
-                            <option value="Grandfather" {{ old('guardian_relation') == 'Grandfather' ? 'selected' : '' }}>Datuk</option>
-                            <option value="Grandmother" {{ old('guardian_relation') == 'Grandmother' ? 'selected' : '' }}>Nenek</option>
-                            <option value="Brother" {{ old('guardian_relation') == 'Brother' ? 'selected' : '' }}>Abang</option>
-                            <option value="Sister" {{ old('guardian_relation') == 'Sister' ? 'selected' : '' }}>Kakak</option>
-                            <option value="Other" {{ old('guardian_relation') == 'Other' ? 'selected' : '' }}>Lain-lain</option>
-                        </select>
-                        @if($errors->has('guardian_relation'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_relation') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">No. Telefon Bimbit *</label>
-                        <input type="text" name="guardian_mobile" value="{{ old('guardian_mobile') }}" class="w-full border rounded px-3 py-2 {{ $errors->has('guardian_mobile') ? 'border-red-500' : '' }}" required>
-                        @if($errors->has('guardian_mobile'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_mobile') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">No. Telefon Rumah</label>
-                        <input type="text" name="guardian_home" value="{{ old('guardian_home') }}" class="w-full border rounded px-3 py-2 {{ $errors->has('guardian_home') ? 'border-red-500' : '' }}">
-                        @if($errors->has('guardian_home'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_home') }}</p>
-                        @endif
-                    </div>
-                    <div class="md:col-span-2">
-                        <label class="block font-semibold mb-1">Alamat Rumah *</label>
-                        <input type="text" name="guardian_address" value="{{ old('guardian_address') }}" class="w-full border rounded px-3 py-2 {{ $errors->has('guardian_address') ? 'border-red-500' : '' }}" required>
-                        @if($errors->has('guardian_address'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_address') }}</p>
-                        @endif
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Pekerjaan</label>
-                        <input type="text" name="guardian_occupation" value="{{ old('guardian_occupation') }}" class="w-full border rounded px-3 py-2 {{ $errors->has('guardian_occupation') ? 'border-red-500' : '' }}">
-                        @if($errors->has('guardian_occupation'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_occupation') }}</p>
-                        @endif
-                    </div>
-                   
-                    <div>
-                        <label class="block font-semibold mb-1">Gaji *</label>
-                        <select name="guardian_salary" class="w-full border rounded px-3 py-2 {{ $errors->has('guardian_salary') ? 'border-red-500' : '' }}" required>
-                            <option value="">Pilih</option>
-                            <option value="<2000" {{ old('guardian_salary') == '<2000' ? 'selected' : '' }}>Kurang RM2000</option>
-                            <option value="2000-3000" {{ old('guardian_salary') == '2000-3000' ? 'selected' : '' }}>RM2000 - RM3000</option>
-                            <option value="3000-4000" {{ old('guardian_salary') == '3000-4000' ? 'selected' : '' }}>RM3000 - RM4000</option>
-                            <option value="4000-5000" {{ old('guardian_salary') == '4000-5000' ? 'selected' : '' }}>RM4000 - RM5000</option>
-                            <option value=">5000" {{ old('guardian_salary') == '>5000' ? 'selected' : '' }}>RM5000 ke atas</option>
-                        </select>
-                        @if($errors->has('guardian_salary'))
-                            <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_salary') }}</p>
-                        @endif
-                    </div>
-                    
+        </div>
+
+        <!-- STEP 3: Maklumat Penjaga -->
+        <div class="step" id="step-3">
+            <div class="max-w-md mx-auto space-y-5">
+                
+                <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-100 mb-6">
+                    <h2 class="text-sm font-black text-emerald-800 uppercase italic flex items-center gap-2">
+                        <i class="fa-solid fa-user-shield"></i> Maklumat Penjaga
+                    </h2>
+                    <p class="text-[10px] text-emerald-600 font-bold uppercase tracking-tighter">Maklumat perhubungan kecemasan & urusan rasmi</p>
                 </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-2">Nama Penuh Penjaga</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-user text-emerald-500 text-sm"></i>
+                        </div>
+                        <input type="text" name="guardian_first_name" value="{{ old('guardian_first_name') }}" placeholder="NAMA PENUH" 
+                            class="block w-full pl-11 pr-4 py-4 bg-white border-2 border-transparent rounded-2xl focus:border-emerald-500 focus:ring-0 shadow-sm font-bold text-gray-700 placeholder:text-gray-300 transition-all uppercase {{ $errors->has('guardian_first_name') ? 'border-red-500' : '' }}" required>
+                    </div>
+                    @if($errors->has('guardian_first_name'))
+                        <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_first_name') }}</p>
+                    @endif
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-2">Alamat / Kediaman Pelajar</label>
+                    <div class="relative">
+                        <div class="absolute inset-top-0 left-0 pl-4 pt-4 flex items-start pointer-events-none">
+                            <i class="fa-solid fa-location-dot text-sky-500 text-sm"></i>
+                        </div>
+                        <textarea name="alamat" rows="2" value="{{ old('alamat') }}" placeholder="ALAMAT LENGKAP" 
+                            class="block w-full pl-11 pr-4 py-4 bg-white border-2 border-transparent rounded-2xl focus:border-sky-500 focus:ring-0 shadow-sm font-bold text-gray-700 placeholder:text-gray-300 transition-all uppercase {{ $errors->has('alamat') ? 'border-red-500' : '' }}" required></textarea>
+                    </div>
+                    @if($errors->has('alamat'))
+                        <p class="text-red-500 text-sm mt-1">{{ $errors->first('alamat') }}</p>
+                    @endif
+                </div>
+
+                 <div class="space-y-1.5">
+                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-2">No. Telefon (WhatsApp)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-phone text-emerald-500 text-sm"></i>
+                        </div>
+                        <input type="tel" name="guardian_mobile" value="{{ old('guardian_mobile') }}" placeholder="CONTOH: 0123456789" 
+                            class="block w-full pl-11 pr-4 py-4 bg-white border-2 border-transparent rounded-2xl focus:border-emerald-500 focus:ring-0 shadow-sm font-bold text-gray-700 placeholder:text-gray-300 transition-all {{ $errors->has('guardian_mobile') ? 'border-red-500' : '' }}" required>
+                    </div>
+                    @if($errors->has('guardian_mobile'))
+                        <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_mobile') }}</p>
+                    @endif
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-2">Email</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-envelope text-emerald-500 text-sm"></i>
+                        </div>
+                        <input type="email" name="guardian_email" value="{{ old('guardian_email') }}" placeholder="CONTOH: ALI@GMAIL.COM" 
+                            class="block w-full pl-11 pr-4 py-4 bg-white border-2 border-transparent rounded-2xl focus:border-emerald-500 focus:ring-0 shadow-sm font-bold text-gray-700 placeholder:text-gray-300 transition-all {{ $errors->has('guardian_email') ? 'border-red-500' : '' }}" required>
+                    </div>
+                    @if($errors->has('guardian_email'))
+                        <p class="text-red-500 text-sm mt-1">{{ $errors->first('guardian_email') }}</p>
+                    @endif
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-2">Password</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-lock text-emerald-500 text-sm"></i>
+                        </div>
+                        <input type="password" name="password" placeholder="MINIMUM 8 AKSARA" 
+                            class="block w-full pl-11 pr-4 py-4 bg-white border-2 border-transparent rounded-2xl focus:border-emerald-500 focus:ring-0 shadow-sm font-bold text-gray-700 placeholder:text-gray-300 transition-all {{ $errors->has('password') ? 'border-red-500' : '' }}" required>
+                    </div>
+                    @if($errors->has('password'))
+                        <p class="text-red-500 text-sm mt-1">{{ $errors->first('password') }}</p>
+                    @endif
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-2">Pengesahan Password</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-lock text-emerald-500 text-sm"></i>
+                        </div>
+                        <input type="password" name="password_confirmation" placeholder="TAIP SEMULA PASSWORD" 
+                            class="block w-full pl-11 pr-4 py-4 bg-white border-2 border-transparent rounded-2xl focus:border-emerald-500 focus:ring-0 shadow-sm font-bold text-gray-700 placeholder:text-gray-300 transition-all {{ $errors->has('password_confirmation') ? 'border-red-500' : '' }}" required>
+                    </div>
+                    @if($errors->has('password_confirmation'))
+                        <p class="text-red-500 text-sm mt-1">{{ $errors->first('password_confirmation') }}</p>
+                    @endif
+                </div>
+
+               
             </div>
-           
-            <!-- 6.0 How do you know about us -->
-            <div class="mt-6 border-t pt-6">
-                <h2 class="text-xl font-bold mb-2">Bagaimana Anda Tahu Tentang Kami?</h2>
-                <select name="how_know" class="w-full border rounded px-3 py-2 {{ $errors->has('how_know') ? 'border-red-500' : '' }}" required>
-                    <option value="">Pilih</option>
-                    <option value="Facebook" {{ old('how_know') == 'Facebook' ? 'selected' : '' }}>Facebook</option>
-                    <option value="Instagram" {{ old('how_know') == 'Instagram' ? 'selected' : '' }}>Instagram</option>
-                    <option value="Referred Family/Friends" {{ old('how_know') == 'Referred Family/Friends' ? 'selected' : '' }}>Referred Family/Friends</option>
-                    <option value="Radio" {{ old('how_know') == 'Radio' ? 'selected' : '' }}>Radio</option>
-                    <option value="Television" {{ old('how_know') == 'Television' ? 'selected' : '' }}>Television</option>
-                    <option value="Street banner" {{ old('how_know') == 'Street banner' ? 'selected' : '' }}>Street banner</option>
-                    <option value="Google" {{ old('how_know') == 'Google' ? 'selected' : '' }}>Google</option>
-                    <option value="Others" {{ old('how_know') == 'Others' ? 'selected' : '' }}>Others</option>
-                </select>
-                @if($errors->has('how_know'))
-                    <p class="text-red-500 text-sm mt-1">{{ $errors->first('how_know') }}</p>
-                @endif
-            </div>
-            <div class="mt-8 text-center">
-                <button type="submit" class="bg-blue-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-700 transition">Hantar Permohonan</button>
-            </div>
-        </form>
+        </div>
+    </form>
+</div>
+
+<!-- Sticky Bottom Button -->
+<div class="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-white via-white to-transparent z-50">
+    <div class="max-w-md mx-auto">
+        <button type="button" onclick="handleNextOrSubmit()" id="main-action-btn" class="w-full bg-indigo-900 text-white font-black py-5 rounded-3xl shadow-2xl shadow-indigo-950 active:scale-95 transition-all flex items-center justify-center gap-3 border-b-4 border-indigo-950">
+            <span id="btn-text">TERUSKAN</span>
+            <i class="fa-solid fa-arrow-right text-sm" id="btn-icon"></i>
+        </button>
     </div>
+</div>
+
+<script>
+// Update harga kelas function (dari code asal)
+const hargaKelas = {
+    'Kelas Membaca': 180,
+    'Tingkatan 1': 190,
+    'Tahun 3 & 4': 230,
+    'Tahun 5 & 6': 250,
+    'Tingkatan 2 & 3': 190,
+    'Tingkatan 4 & 5': 230,
+};
+
+function updatePaymentInfo(method) {
+    const labels = document.querySelectorAll('[id^="payment-label-"]');
+    const prices = document.querySelectorAll('[id^="payment-price-"]');
+    
+    // Original prices definition for JS
+    const originalPrices = [
+        {harga: 180}, {harga: 230}, {harga: 250}, {harga: 190}, {harga: 190}, {harga: 230}
+    ];
+
+    if (method === 'online') {
+        labels.forEach(label => label.innerText = 'Bayar Sekarang (Full Package)');
+        prices.forEach((price, idx) => {
+            price.innerText = 'RM' + originalPrices[idx].harga;
+            price.classList.remove('text-gray-400');
+            price.classList.add('text-sky-600');
+        });
+    } else {
+        labels.forEach(label => label.innerText = 'Bayar Kemudian di Dashboard');
+        prices.forEach(price => {
+            price.innerText = 'RM0';
+            price.classList.remove('text-sky-600');
+            price.classList.add('text-gray-400');
+        });
+    }
+}
+
+function updateHarga() {
+    let kelas = '';
+    const radios = document.getElementsByClassName('kelas-radio');
+    
+    for (let i = 0; i < radios.length; i++) {
+        if (radios[i].checked) {
+            kelas = radios[i].value;
+            break;
+        }
+    }
+    
+    let harga = hargaKelas[kelas] || 0;
+    document.getElementById('harga_kelas').value = harga;
+}
+
+// Multi-step navigation
+let currentStep = 1;
+
+function updateUI() {
+    const bars = document.querySelectorAll('#progress-bars div');
+    const backBtn = document.getElementById('back-link');
+    const btnText = document.getElementById('btn-text');
+    const btnIcon = document.getElementById('btn-icon');
+    const stepLabel = document.getElementById('step-label');
+    const mainTitle = document.getElementById('main-title');
+
+    // Update Progress Bar
+    bars.forEach((bar, index) => {
+        if (index < currentStep) {
+            bar.className = "w-8 h-1 bg-white rounded-full transition-all";
+        } else {
+            bar.className = "w-8 h-1 bg-white/30 rounded-full transition-all";
+        }
+    });
+
+    // Show/Hide back button
+    currentStep > 1 ? backBtn.classList.remove('hidden') : backBtn.classList.add('hidden');
+
+    // Update titles and button text
+    if (currentStep === 1) {
+        stepLabel.innerText = "Langkah 1 / 3";
+        mainTitle.innerText = "Pilih Kelas 2026";
+        btnText.innerText = "TERUSKAN";
+        btnIcon.className = "fa-solid fa-arrow-right text-sm";
+    } else if (currentStep === 2) {
+        stepLabel.innerText = "Langkah 2 / 3";
+        mainTitle.innerText = "MAKLUMAT PELAJAR";
+        btnText.innerText = "TERUSKAN";
+        btnIcon.className = "fa-solid fa-arrow-right text-sm";
+    } else if (currentStep === 3) {
+        stepLabel.innerText = "Langkah 3 / 3";
+        mainTitle.innerText = "MAKLUMAT PENJAGA";
+        btnText.innerText = "HANTAR PENDAFTARAN";
+        btnIcon.className = "fa-solid fa-paper-plane text-sm";
+    }
+    
+    window.scrollTo(0, 0);
+}
+
+function validateStep1() {
+    const kelas = document.querySelector('input[name="kelas"]:checked');
+  
+    if (!kelas) {
+        Swal.fire({ 
+            icon: 'warning', 
+            title: 'Pilih Kelas', 
+            text: 'Sila pilih satu kelas dahulu!', 
+            confirmButtonColor: '#312e81'
+        });
+        return false;
+    }
+ 
+    
+    return true;
+}
+
+function validateStep2() {
+    const nama = document.querySelector('input[name="student_name"]').value.trim();
+    const mykid = document.querySelector('input[name="mykid"]').value.trim();
+    
+    const umur = document.querySelector('select[name="umur"]').value;
+    const jantina = document.querySelector('select[name="gender"]').value;
+    
+    if (!nama) {
+        Swal.fire({ 
+            icon: 'error', 
+            title: 'Nama Kosong', 
+            text: 'Sila isi nama penuh pelajar.', 
+            confirmButtonColor: '#312e81'
+        });
+        return false;
+    }
+    
+    if (!mykid) {
+        Swal.fire({ 
+            icon: 'error', 
+            title: 'MyKID/IC', 
+            text: 'Sila isi nombor MyKID atau IC.', 
+            confirmButtonColor: '#312e81'
+        });
+        return false;
+    }
+    
+    
+    
+    if (!umur) {
+        Swal.fire({ 
+            icon: 'error', 
+            title: 'Umur', 
+            text: 'Sila pilih umur pelajar.', 
+            confirmButtonColor: '#312e81'
+        });
+        return false;
+    }
+    
+    if (!jantina) {
+        Swal.fire({ 
+            icon: 'error', 
+            title: 'Jantina', 
+            text: 'Sila pilih jantina pelajar.', 
+            confirmButtonColor: '#312e81'
+        });
+        return false;
+    }
+    
+    return true;
+}
+
+function validateStep3() {
+    const namaPenjaga = document.querySelector('input[name="guardian_first_name"]').value.trim();
+    const email = document.querySelector('input[name="guardian_email"]').value.trim();
+    const password = document.querySelector('input[name="password"]').value;
+    const alamat = document.querySelector('textarea[name="alamat"]').value.trim();
+    const passwordConfirm = document.querySelector('input[name="password_confirmation"]').value;
+    const noTel = document.querySelector('input[name="guardian_mobile"]').value.trim();
+    
+    if (!namaPenjaga) {
+        Swal.fire({ 
+            icon: 'error', 
+            title: 'Nama Penjaga', 
+            text: 'Sila isi nama penuh penjaga.', 
+            confirmButtonColor: '#312e81'
+        });
+        return false;
+    }
+    if (!alamat) {
+        Swal.fire({ 
+            icon: 'error', 
+            title: 'Alamat', 
+            text: 'Sila isi alamat kediaman pelajar.', 
+            confirmButtonColor: '#312e81'
+        });
+        return false;
+    }
+    if (!email) {
+        Swal.fire({ 
+            icon: 'error', 
+            title: 'Email', 
+            text: 'Sila isi alamat email.', 
+            confirmButtonColor: '#312e81'
+        });
+        return false;
+    }
+    
+    if (!password || password.length < 3) {
+        Swal.fire({ 
+            icon: 'error', 
+            title: 'Password', 
+            text: 'Password mestilah sekurang-kurangnya 8 aksara.', 
+            confirmButtonColor: '#312e81'
+        });
+        return false;
+    }
+    
+    if (password !== passwordConfirm) {
+        Swal.fire({ 
+            icon: 'error', 
+            title: 'Password Tidak Sama', 
+            text: 'Pengesahan password tidak sepadan.', 
+            confirmButtonColor: '#312e81'
+        });
+        return false;
+    }
+    
+    if (!noTel) {
+        Swal.fire({ 
+            icon: 'error', 
+            title: 'No. Telefon', 
+            text: 'Sila isi nombor telefon.', 
+            confirmButtonColor: '#312e81'
+        });
+        return false;
+    }
+    
+    return true;
+}
+
+function handleNextOrSubmit() {
+    if (currentStep === 1) {
+        if (!validateStep1()) return;
+        
+        document.getElementById('step-1').classList.remove('active');
+        document.getElementById('step-2').classList.add('active');
+        currentStep = 2;
+        updateUI();
+    } 
+    else if (currentStep === 2) {
+        if (!validateStep2()) return;
+        
+        document.getElementById('step-2').classList.remove('active');
+        document.getElementById('step-3').classList.add('active');
+        currentStep = 3;
+        updateUI();
+    } 
+    else if (currentStep === 3) {
+        if (!validateStep3()) return;
+        
+        // Submit the form
+        Swal.fire({ 
+            icon: 'info',
+            title: 'Menghantar...', 
+            text: 'Pendaftaran anda sedang diproses.',
+            showConfirmButton: false,
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+        
+        document.getElementById('registration-form').submit();
+    }
+}
+
+function prevStep() {
+    if (currentStep === 2) {
+        document.getElementById('step-2').classList.remove('active');
+        document.getElementById('step-1').classList.add('active');
+        currentStep = 1;
+    } else if (currentStep === 3) {
+        document.getElementById('step-3').classList.remove('active');
+        document.getElementById('step-2').classList.add('active');
+        currentStep = 2;
+    }
+    updateUI();
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateUI();
+    
+    // Add event listeners to kelas radio buttons
+    const radios = document.getElementsByClassName('kelas-radio');
+    for (let i = 0; i < radios.length; i++) {
+        radios[i].addEventListener('change', updateHarga);
+    }
+});
+</script>
+
 </body>
-</html> 
+</html>

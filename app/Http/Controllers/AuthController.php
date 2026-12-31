@@ -27,7 +27,7 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            return redirect()->intended('/user'); // redirect ke panel user
+            return redirect()->intended(Auth::user()->homeUrl()); // Ikut role
         }
 
         return back()->with('error', 'Email atau password salah.');
@@ -88,8 +88,8 @@ class AuthController extends Controller
 
         // Cipta bill Toyyibpay
         $bill =  [
-            'userSecretKey' => '5u2u5cii-sor5-2w3r-ubu1-z4mspf0i8ekb',
-            'categoryCode' =>'5i0gylh0',
+            'userSecretKey' => config('toyyibpay.client_secret'),
+            'categoryCode' =>'ah4tx4scs',
             'billName' => 'Pendaftaran Kelas',
             'billDescription' => 'Bayaran kelas: ' . $request->kelas,
             'billPriceSetting' => 1,
@@ -108,7 +108,7 @@ class AuthController extends Controller
         ];
         $bojek = (object) $bill;
 
-        $data = ToyyibpayFacade::createBill('5i0gylh0', $bojek);
+        $data = ToyyibpayFacade::createBill('ah4tx4sc', $bojek);
         //  dd($data,$bill);
             // dd($data[0]->BillCode);
         $bill_code = $data[0]->BillCode;

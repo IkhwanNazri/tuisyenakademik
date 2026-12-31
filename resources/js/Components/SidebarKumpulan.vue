@@ -1,0 +1,45 @@
+<script setup>
+import { ref } from 'vue'
+import SidebarLink from './SidebarLink.vue'
+import IkonMenu from './IkonMenu.vue'
+
+// Kumpulan menu boleh lipat, contoh: "Pelajar" > Pendaftaran, Senarai Pelajar, Senarai Kelas.
+// Bila sidebar dikecilkan, tajuk kumpulan disembunyikan dan anak menu sentiasa nampak.
+const props = defineProps({
+    kumpulan: { type: Object, required: true }, // { kumpulan: 'Pelajar', anak: [...] }
+    open: { type: Boolean, default: true },
+    aktif: { type: Function, required: true },
+    bilMenu: { type: Object, default: () => ({}) }, // { daftar: 35, pelajar: 19 }
+})
+
+// Buka terus kalau salah satu anak sedang aktif
+const terbuka = ref(true)
+</script>
+
+<template>
+    <div class="space-y-1.5" :class="!open && 'flex flex-col items-center'">
+        <!-- Tajuk kumpulan + anak panah -->
+        <button
+            v-show="open"
+            type="button"
+            @click="terbuka = !terbuka"
+            class="flex w-full items-center justify-between px-2 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[.08em] text-[#A6A1BA] dark:text-[#8F8AA8]"
+        >
+            {{ kumpulan.kumpulan }}
+            <svg viewBox="0 0 24 24" fill="currentColor" class="size-4 transition-transform" :class="terbuka && 'rotate-180'">
+                <path d="m7 10 5 5 5-5H7Z" />
+            </svg>
+        </button>
+
+        <template v-if="terbuka || !open">
+            <SidebarLink
+                v-for="item in kumpulan.anak" :key="item.href"
+                :href="item.href" :label="item.label" :inertia="item.inertia"
+                :active="aktif(item.href)" :open="open"
+                :bil="item.bil ? Number(bilMenu[item.bil] ?? 0) : 0"
+            >
+                <IkonMenu :nama="item.ikon" />
+            </SidebarLink>
+        </template>
+    </div>
+</template>

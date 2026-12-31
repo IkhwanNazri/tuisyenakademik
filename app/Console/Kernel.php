@@ -18,6 +18,7 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('send:monthly-payment-reminder')->monthlyOn(1, '8:00');
+        $schedule->command('transactions:cleanup')->everyMinute();
     }
 
     /**

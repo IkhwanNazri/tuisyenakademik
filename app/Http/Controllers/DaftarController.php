@@ -19,40 +19,32 @@ class DaftarController extends Controller
         try {
             $request->validate([
                 // 1.0 Enrollment Information
-                'year_intake' => 'required|string',
-                'enrollment_start' => 'required|string',
+               
                 'kelas' => 'required|string',
                 'harga_kelas' => 'required|numeric|min:0',
                 
                 // 2.0 Student Details
                 'student_name' => 'required|string|min:2',
-                'mykid' => 'required|string|min:3',
-                'darjah' => 'required|string',
-                'religion' => 'required|string',
-                'race' => 'required|string',
+                'mykid' => 'required|string',
+                'umur' => 'required|string',
                 'gender' => 'required|string',
-                'birth_date' => 'required|date',
+                'alamat' => 'required|string',
+                
+           
                 
                 // 3.0 Guardian Info
                 'guardian_first_name' => 'required|string|min:2',
-                'guardian_last_name' => 'required|string|min:2',
-                'guardian_ic' => 'required|string|min:3',
+             
+             
                 'guardian_email' => 'required|email',
                 'password' => 'required|string|min:3',
                 'password_confirmation' => 'required|same:password',
-                'guardian_relation' => 'required|string',
-                'guardian_mobile' => 'required|string|min:8',
-                'guardian_home' => 'nullable|string',
-                'guardian_address' => 'required|string|min:5',
-                'guardian_occupation' => 'nullable|string',
-                'guardian_salary' => 'required|string',
-                
-                // 6.0 How do you know about us
-                'how_know' => 'required|string',
+               
+           
+              
             ], [
                 // Custom error messages dalam Bahasa Melayu
-                'year_intake.required' => 'Tahun pengambilan diperlukan.',
-                'enrollment_start.required' => 'Bulan mula diperlukan.',
+             
                 'kelas.required' => 'Sila pilih kelas.',
                 'harga_kelas.required' => 'Harga kelas diperlukan.',
                 'harga_kelas.numeric' => 'Harga kelas mestilah nombor.',
@@ -61,68 +53,68 @@ class DaftarController extends Controller
                 'student_name.required' => 'Nama pelajar diperlukan.',
                 'student_name.min' => 'Nama pelajar terlalu pendek.',
                 'mykid.required' => 'Nombor MyKid diperlukan.',
-                'mykid.min' => 'Nombor MyKid mestilah sekurang-kurangnya 3 digit.',
-                'darjah.required' => 'Tahun diperlukan.',
-                'religion.required' => 'Agama diperlukan.',
-                'race.required' => 'Bangsa diperlukan.',
+                'mykid.min' => 'Nombor MyKid mestilah sekurang-kurangnya 12 digit.',
+                
+           
                 'gender.required' => 'Jantina diperlukan.',
-                'birth_date.required' => 'Tarikh lahir diperlukan.',
-                'birth_date.date' => 'Format tarikh lahir tidak sah.',
+                'umur.required' => 'Umur diperlukan.',
+         
                 
                 'guardian_first_name.required' => 'Nama pertama penjaga diperlukan.',
                 'guardian_first_name.min' => 'Nama pertama penjaga terlalu pendek.',
-                'guardian_last_name.required' => 'Nama akhir penjaga diperlukan.',
-                'guardian_last_name.min' => 'Nama akhir penjaga terlalu pendek.',
-                'guardian_ic.required' => 'Nombor IC penjaga diperlukan.',
-                'guardian_ic.min' => 'Nombor IC penjaga mestilah sekurang-kurangnya 3 digit.',
+                
+                // 'guardian_ic.required' => 'Nombor IC penjaga diperlukan.',
+                // 'guardian_ic.min' => 'Nombor IC penjaga mestilah sekurang-kurangnya 3 digit.',
                 'guardian_email.required' => 'Alamat email diperlukan.',
                 'guardian_email.email' => 'Format alamat email tidak sah.',
                 'password.required' => 'Kata laluan diperlukan.',
                 'password.min' => 'Kata laluan mestilah sekurang-kurangnya 3 aksara.',
                 'password_confirmation.required' => 'Pengesahan kata laluan diperlukan.',
                 'password_confirmation.same' => 'Kata laluan dan pengesahan kata laluan tidak sepadan.',
-                'guardian_relation.required' => 'Hubungan dengan pelajar diperlukan.',
+                // 'guardian_relation.required' => 'Hubungan dengan pelajar diperlukan.',
                 'guardian_mobile.required' => 'Nombor telefon bimbit diperlukan.',
                 'guardian_mobile.min' => 'Nombor telefon bimbit terlalu pendek.',
-                'guardian_address.required' => 'Alamat rumah diperlukan.',
-                'guardian_address.min' => 'Alamat rumah terlalu pendek.',
-                'guardian_salary.required' => 'Gaji diperlukan.',
+                // 'guardian_address.required' => 'Alamat rumah diperlukan.',
+                // 'guardian_address.min' => 'Alamat rumah terlalu pendek.',
+                // 'guardian_salary.required' => 'Gaji diperlukan.',
                 
-                'how_know.required' => 'Sila pilih bagaimana anda tahu tentang kami.',
+                // 'how_know.required' => 'Sila pilih bagaimana anda tahu tentang kami.',
             ]);
 
             // Simpan ke table daftars
             $daftar = Daftar::create([
                 // 1.0 Enrollment Information
-                'year_intake' => $request->year_intake,
-                'enrollment_start' => $request->enrollment_start,
+               
                 'kelas' => $request->kelas,
                 'harga_kelas' => $request->harga_kelas,
                 
                 // 2.0 Student Details
                 'student_name' => $request->student_name,
                 'mykid' => $request->mykid,
-                'darjah' => $request->darjah,
-                'religion' => $request->religion,
-                'race' => $request->race,
+               
+                // 'religion' => $request->religion,
+                // 'race' => $request->race,
                 'gender' => $request->gender,
-                'birth_date' => $request->birth_date,
+                'umur' => $request->umur,
+                'alamat' => $request->alamat,
+                
+                // 'birth_date' => $request->birth_date,
                 
                 // 3.0 Guardian Info
                 'guardian_first_name' => $request->guardian_first_name,
-                'guardian_last_name' => $request->guardian_last_name,
-                'guardian_ic' => $request->guardian_ic,
+                
+                // 'guardian_ic' => $request->guardian_ic,
                 'guardian_email' => $request->guardian_email,
                 'password' => $request->password,
-                'guardian_relation' => $request->guardian_relation,
+                // 'guardian_relation' => $request->guardian_relation,
                 'guardian_mobile' => $request->guardian_mobile,
-                'guardian_home' => $request->guardian_home,
-                'guardian_address' => $request->guardian_address,
-                'guardian_occupation' => $request->guardian_occupation,
-                'guardian_salary' => $request->guardian_salary,
+                // 'guardian_home' => $request->guardian_home,
+                // 'guardian_address' => $request->guardian_address,
+                // 'guardian_occupation' => $request->guardian_occupation,
+                // 'guardian_salary' => $request->guardian_salary,
                 
                 // 6.0 How do you know about us
-                'how_know' => $request->how_know,
+                // 'how_know' => $request->how_know,
                 'status' => 'pending',
             ]);
 
@@ -144,10 +136,7 @@ class DaftarController extends Controller
                 $validationErrors[] = 'Nama pertama terlalu pendek. Sila masukkan nama yang betul.';
             }
             
-            if (strlen(trim($request->guardian_last_name)) < 2) {
-                $validationErrors[] = 'Nama akhir terlalu pendek. Sila masukkan nama yang betul.';
-            }
-            
+          
             // Periksa harga kelas
             if (!is_numeric($request->harga_kelas) || $request->harga_kelas <= 0) {
                 $validationErrors[] = 'Harga kelas tidak sah. Sila pilih kelas yang betul.';
@@ -162,13 +151,13 @@ class DaftarController extends Controller
                 $validationErrors[] = 'Nombor MyKid tidak boleh kosong.';
             }
             
-            if (empty(trim($request->guardian_ic))) {
-                $validationErrors[] = 'Nombor IC penjaga tidak boleh kosong.';
-            }
+            // if (empty(trim($request->guardian_ic))) {
+            //     $validationErrors[] = 'Nombor IC penjaga tidak boleh kosong.';
+            // }
             
-            if (empty(trim($request->guardian_address))) {
-                $validationErrors[] = 'Alamat tidak boleh kosong.';
-            }
+            // if (empty(trim($request->guardian_address))) {
+            //     $validationErrors[] = 'Alamat tidak boleh kosong.';
+            // }
             
             if (empty(trim($request->password))) {
                 $validationErrors[] = 'Kata laluan tidak boleh kosong.';
@@ -184,13 +173,13 @@ class DaftarController extends Controller
             }
             
             // Periksa format nombor IC (3 digit)
-            if (!preg_match('/^\d{3}$/', preg_replace('/[^0-9]/', '', $request->guardian_ic))) {
-                $validationErrors[] = 'Nombor IC penjaga mestilah 3 digit nombor.';
-            }
+            // if (!preg_match('/^\d{5}$/', preg_replace('/[^0-9]/', '', $request->guardian_ic))) {
+            //     $validationErrors[] = 'Nombor IC penjaga mestilah 3 digit nombor.';
+            // }
             
             // Periksa format MyKid (3 digit)
-            if (!preg_match('/^\d{3}$/', preg_replace('/[^0-9]/', '', $request->mykid))) {
-                $validationErrors[] = 'Nombor MyKid mestilah 3 digit nombor.';
+            if (!preg_match('/^\d{12}$/', preg_replace('/[^0-9]/', '', $request->mykid))) {
+                $validationErrors[] = 'Nombor MyKid mestilah 12 digit nombor.';
             }
             
             // Jika ada validation errors, hapuskan daftar dan return error
@@ -201,7 +190,56 @@ class DaftarController extends Controller
                     ->withInput();
             }
 
-            // Cipta bill Toyyibpay
+            // --- LOGIK KHAS UNTUK PELAJAR SEDIA ADA (MANUAL) ---
+            if ($request->payment_method == 'manual') {
+                try {
+                    // 1. Update status pendaftaran terus jadi paid
+                    $daftar->update(['status' => 'paid']);
+                    
+                    // 2. Cipta akaun User supaya mereka boleh login terus
+                    $user = User::create([
+                        'name' => $request->guardian_first_name,
+                        'email' => $request->guardian_email,
+                        'password' => bcrypt($request->password),
+                        'role' => 'user', // Kita set role sebagai user biasa
+                    ]);
+                    
+                    // 3. Rekodkan dalam table transactions sebagai bukti pendaftaran manual
+                    Transaction::create([
+                        'user_id' => $user->id,
+                        'daftar_id' => $daftar->id,
+                        'type' => 'registration',
+                        'kelas' => $request->kelas,
+                        'harga_kelas' => $request->harga_kelas,
+                        'jumlah' => 0, // Pelajar lama dah bayar/skip pendaftaran
+                        'bill_code' => 'MANUAL-' . strtoupper(uniqid()),
+                        'status' => 'success',
+                        'tarikh' => now(),
+                    ]);
+
+                    // 4. Cipta rekod Pelajar untuk QR Code
+                    $kelasRecord = \App\Models\Kelas::where('nama', $request->kelas)->first();
+                    
+                    Pelajar::create([
+                        'nama' => $request->student_name,
+                        'kelas' => $request->kelas,
+                        'kelas_id' => $kelasRecord?->id, // Link kan ke table kelas
+                        'daftar_id' => $daftar->id,
+                    ]);
+
+                    Log::info('Pendaftaran Manual Pelajar Lama Berjaya: ' . $user->email);
+                    
+                    return redirect('/login')->with('success', 'Akaun anda telah berjaya dicipta sebagai pelajar sedia ada! Sila login dengan email dan password yang anda daftarkan.');
+                    
+                } catch (\Exception $e) {
+                    Log::error('Ralat Pendaftaran Manual: ' . $e->getMessage());
+                    if (isset($daftar)) $daftar->delete(); // Padam balik kalau gagal
+                    return redirect('/daftar')->with('error', 'Sistem gagal mendaftarkan pelajar lama. Sila pastikan email ini belum pernah digunakan.');
+                }
+            }
+            // --- END LOGIK KHAS ---
+
+            // Cipta bill Toyyibpay (Untuk Pelajar Baru sahaja)
             try {
                 // Debug: Log data yang akan dihantar
                 Log::info('Toyyibpay Debug - Data yang akan dihantar:', [
@@ -217,6 +255,8 @@ class DaftarController extends Controller
                 $cleanEmail = filter_var(trim($request->guardian_email), FILTER_SANITIZE_EMAIL);
                 $cleanPhone = preg_replace('/[^0-9+\-\s()]/', '', $request->guardian_mobile);
                 $cleanName = trim($request->guardian_first_name);
+                
+                // Pelajar Baru bayar harga penuh (Pendaftaran + Modul + Bulan Pertama)
                 $cleanAmount = (int)($request->harga_kelas * 100); // Convert to cents
                 
                 // Debug: Log data yang telah dibersihkan
@@ -245,13 +285,13 @@ class DaftarController extends Controller
                 }
                 
                 $bill = [
-                    'userSecretKey' => '5u2u5cii-sor5-2w3r-ubu1-z4mspf0i8ekb',
-                    'categoryCode' => '5i0gylh0',
+                    'userSecretKey' => config('toyyibpay.client_secret'),
+                    'categoryCode' => config('toyyibpay.category_code'),
                     'billName' => 'Pendaftaran Kelas',
                     'billDescription' => 'Bayaran kelas: ' . $request->kelas,
                     'billPriceSetting' => 1,
                     'billPayorInfo' => 1,
-                    'billExternalReferenceNo' => 'AFR341DFI',
+                    'billExternalReferenceNo' => 'PTAT2026',
                     'billAmount' => $cleanAmount,
                     'billReturnUrl' => route('toyyibpay.callback', ['daftar_id' => $daftar->id]),
                     'billCallbackUrl' => route('toyyibpay.callback', ['daftar_id' => $daftar->id]),
@@ -265,9 +305,10 @@ class DaftarController extends Controller
                 
                 // Debug: Log bill data
                 Log::info('Toyyibpay Debug - Bill data:', $bill);
-                
+            //       dd($data,$bill);
+            // dd($data[0]->BillCode);
                 $bojek = (object) $bill;
-                $data = ToyyibpayFacade::createBill('5i0gylh0', $bojek);
+                $data = ToyyibpayFacade::createBill(config('toyyibpay.category_code'), $bojek);
                 
                 // Debug: Log response dari Toyyibpay
                 Log::info('Toyyibpay Debug - Response:', [
@@ -301,12 +342,13 @@ class DaftarController extends Controller
                 Transaction::create([
                     'user_id' => null, // Akan diupdate selepas user dicipta
                     'daftar_id' => $daftar->id,
+                    'type' => 'registration',
                     'kelas' => $request->kelas,
                     'harga_kelas' => $request->harga_kelas,
                     'jumlah' => $request->harga_kelas,
                     'bill_code' => $bill_code,
                     'status' => 'pending',
-                    'tarikh' => null, // Akan diupdate selepas pembayaran
+                    'tarikh' => now(), // Akan diupdate selepas pembayaran
                 ]);
 
                 // Debug: Log redirect URL
@@ -358,6 +400,116 @@ class DaftarController extends Controller
         } catch (\Exception $e) {
             Log::error('Error dalam pendaftaran: ' . $e->getMessage());
             return redirect('/daftar')->with('error', 'Ralat dalam pendaftaran. Sila cuba lagi.');
+        }
+    }
+    public function callback(Request $request)
+{
+    Log::info('Toyyibpay Callback:', $request->all());
+    
+    $statusId = $request->status_id;
+    $billCode = $request->billcode;
+    $daftarId = $request->daftar_id;
+    
+    // Update transaction status
+    $transaction = Transaction::where('bill_code', $billCode)->first();
+    
+    if ($transaction) {
+        if ($statusId == 1 && $this->isBillPaid($billCode)) {
+            // Payment successful (disahkan dengan Toyyibpay)
+            $transaction->update([
+                'status' => 'success',
+                'tarikh' => now()
+            ]);
+            
+            // Update daftar status
+            $daftar = Daftar::find($transaction->daftar_id);
+            if ($daftar) {
+                $daftar->update(['status' => 'paid']);
+                
+                // HANYA create user kalau transaction type ialah 'registration'
+                if ($transaction->type === 'registration') {
+                    // Check if user already exists
+                    $user = User::where('email', $daftar->guardian_email)->first();
+                    
+                    if (!$user) {
+                        $user = User::create([
+                            'name' => $daftar->guardian_first_name . ' ' . ($daftar->guardian_last_name ?? ''),
+                            'email' => $daftar->guardian_email,
+                            'password' => bcrypt($daftar->password),
+                            'role' => 'user',
+                        ]);
+                    }
+                    
+                    // Update transaction with user_id
+                    $transaction->update(['user_id' => $user->id]);
+
+                    // 3. Cipta rekod Pelajar untuk QR Code
+                    $exists = Pelajar::where('daftar_id', $daftar->id)->exists();
+                    if (!$exists) {
+                        $kelasRecord = \App\Models\Kelas::where('nama', $daftar->kelas)->first();
+                        Pelajar::create([
+                            'nama' => $daftar->student_name,
+                            'kelas' => $daftar->kelas,
+                            'kelas_id' => $kelasRecord?->id, // Link kan ke table kelas
+                            'daftar_id' => $daftar->id,
+                        ]);
+                    }
+                }
+            }
+            
+            if ($transaction->type === 'registration') {
+                return redirect('/login')->with('success', 'Pembayaran pendaftaran berjaya! Sila login dengan email dan password anda.');
+            } else {
+                return redirect('/user')->with('success', 'Pembayaran ' . $transaction->type . ' berjaya! Terima kasih.');
+            }
+            
+        } else {
+            // Payment failed
+            $transaction->update(['status' => 'failed']);
+            
+            return redirect('/daftar')
+                ->with('error', 'Pembayaran tidak berjaya. Sila cuba lagi.')
+                ->withInput();
+        }
+    }
+    
+    return redirect('/daftar')->with('error', 'Transaksi tidak dijumpai.');
+}
+
+public function redirectPayment($bill_code)
+{
+    try {
+        $paymentUrl = ToyyibpayFacade::billPaymentLink($bill_code);
+        return redirect($paymentUrl);
+    } catch (\Exception $e) {
+        Log::error('Error redirecting to Toyyibpay: ' . $e->getMessage());
+        return redirect('/login')->with('error', 'Pautan pembayaran tidak sah atau telah tamat tempoh.');
+    }
+}
+
+    /**
+     * Tanya Toyyibpay terus sama ada bill ni betul-betul dah dibayar.
+     * Supaya orang tak boleh palsukan URL callback (?status_id=1).
+     */
+    private function isBillPaid(?string $billCode): bool
+    {
+        if (! $billCode) {
+            return false;
+        }
+
+        $host = config('toyyibpay.sandbox') ? 'https://dev.toyyibpay.com' : 'https://toyyibpay.com';
+
+        try {
+            $response = \Illuminate\Support\Facades\Http::asForm()->post($host . '/index.php/api/getBillTransactions', [
+                'billCode' => $billCode,
+                'billpaymentStatus' => 1,
+            ]);
+
+            // Ada rekod bayaran berjaya = sah
+            return $response->successful() && count($response->json() ?? []) > 0;
+        } catch (\Exception $e) {
+            Log::error('Gagal sahkan bayaran Toyyibpay: ' . $e->getMessage());
+            return false;
         }
     }
 }

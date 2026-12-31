@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* Kad kaca untuk halaman desktop (sama gaya dengan kad papan pemuka) */
+@layer components {
+    .kad-kaca {
+        background-color: rgba(255, 255, 255, .82);
+        border: 1px solid rgba(255, 255, 255, .85);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 14px 32px -24px rgba(60, 35, 130, .45);
+        border-radius: 28px;
+    }
+    @supports (corner-shape: squircle) {
+        .kad-kaca { border-radius: 52px; corner-shape: squircle; }
+    }
+}
+
+/* Label sidebar muncul lembut bila sidebar dibuka (opacity/transform sahaja: murah) */
+@keyframes label-muncul {
+    from { opacity: 0; transform: translateX(-6px); }
+    to { opacity: 1; transform: none; }
+}
+.label-muncul { animation: label-muncul .18s ease-out; }
+
+/* Kad kaca mod gelap */
+.dark .kad-kaca {
+    background-color: #1A1826;
+    border-color: rgba(255, 255, 255, .06);
+    box-shadow: none;
+}
+/* Sidebar kaca ungu berkilat */
+.sidebar-kaca {
+    position: relative;
+    overflow: hidden;
+    /* Kaca putih lembut yang terapung */
+    background: rgba(255, 255, 255, .88);
+    border: 1px solid rgba(255, 255, 255, .85);
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(28, 26, 34, .04), 0 18px 40px -24px rgba(60, 35, 130, .28);
+}
+
+.dark .sidebar-kaca {
+    background: #1A1826;
+    border-color: rgba(255, 255, 255, .06);
+    box-shadow: none;
+}
+
+/* Butang togol: bulat ungu berkilat (sama gaya dengan .butang-kilat) */
+.togol-kilat {
+    /* kedudukan (absolute / relative) ditetapkan oleh kelas Tailwind pada butang */
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    color: #fff;
+    overflow: hidden;
+    background: linear-gradient(145deg, #9F7AEA 0%, #7C3AED 45%, #5B21B6 100%);
+    box-shadow: inset 0 -4px 10px rgba(0, 0, 0, .18), inset 0 2px 5px rgba(255, 255, 255, .5), 0 10px 20px -10px rgba(91, 33, 182, .8);
+    transition: transform .15s ease, filter .15s ease;
+}
+
+.togol-kilat::before {
+    content: '';
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    top: 2px;
+    height: 42%;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0));
+}
+
+.togol-kilat:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+}
+
+.togol-kilat:focus-visible {
+    outline: 3px solid #C4B5FD;
+    outline-offset: 2px;
+}
+
+/* Sembunyikan bar skrol (skrol masih boleh jika skrin terlalu pendek) */
+.tanpa-skrol {
+    scrollbar-width: none;
+}
+
+.tanpa-skrol::-webkit-scrollbar {
+    display: none;
+}

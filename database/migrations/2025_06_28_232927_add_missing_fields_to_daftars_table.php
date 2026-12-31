@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('daftars', function (Blueprint $table) {
-            $table->string('darjah')->after('birth_date');
-            $table->string('password')->after('guardian_salary');
+      
+           
         });
     }
 
@@ -23,7 +23,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('daftars', function (Blueprint $table) {
-            $table->dropColumn(['darjah', 'password']);
+        
         });
     }
 };
