@@ -7,7 +7,11 @@ import MobileBottomNav from '../Components/MobileBottomNav.vue'
 import HiasanBawah from '../Components/HiasanBawah.vue'
 
 // Rangka semua halaman selepas login: latar, sidebar (desktop), header, nav bawah (mobile).
-defineProps({ title: { type: String, default: '' } })
+// fokus: halaman bayar di telefon, tanpa nav bawah supaya butang utama duduk di zon ibu jari
+defineProps({
+    title: { type: String, default: '' },
+    fokus: { type: Boolean, default: false },
+})
 
 const flash = computed(() => usePage().props.flash ?? {})
 </script>
@@ -27,22 +31,22 @@ const flash = computed(() => usePage().props.flash ?? {})
 
         <Sidebar />
 
-        <main class="relative flex flex-1 flex-col overflow-hidden pb-28 md:pb-0">
+        <main class="relative flex flex-1 flex-col overflow-hidden md:pb-0" :class="fokus ? '' : 'pb-28'">
             <Header :title="title" class="relative z-10 w-full shrink-0 py-4" />
 
-            <div class="relative z-10 flex-1 min-h-0 space-y-5 overflow-y-auto px-4 pb-6 sm:px-6 lg:px-8">
+            <div class="relative z-10 flex-1 min-h-0 space-y-5 overflow-y-auto px-4 sm:px-6 lg:px-8" :class="fokus ? 'md:pb-6' : 'pb-6'">
                 <p v-if="flash.success" class="rounded-lg border border-green-400 bg-green-100 p-4 text-sm font-semibold text-green-700">{{ flash.success }}</p>
                 <p v-if="flash.error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ flash.error }}</p>
 
                 <slot />
             </div>
 
-            <footer class="relative z-10 shrink-0 px-4 py-3 text-center text-[13px] text-gray-700 dark:text-[#C9C4DE]">
+            <footer :class="fokus ? 'hidden md:block' : ''" class="relative z-10 shrink-0 px-4 py-3 text-center text-[13px] text-gray-700 dark:text-[#C9C4DE]">
                 Hak Cipta Terpelihara 2026 Pusat Tuisyen Akademik Terbilang.
             </footer>
         </main>
 
-        <HiasanBawah class="md:hidden" />
-        <MobileBottomNav class="md:hidden" />
+        <HiasanBawah v-if="!fokus" class="md:hidden" />
+        <MobileBottomNav v-if="!fokus" class="md:hidden" />
     </div>
 </template>

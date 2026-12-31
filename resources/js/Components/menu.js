@@ -30,7 +30,7 @@ const MENU_STAF = [
 
 const MENU_USER = [
     { label: 'Home', href: '/dashboard', inertia: true, ikon: 'home' },
-    { label: 'Bayaran', href: '/user/bayaran', inertia: false, ikon: 'bayar', tengah: true },
+    { label: 'Bayaran', href: '/user/bayaran', inertia: true, ikon: 'bayar', tengah: true },
     { label: 'Sejarah', href: '/user/sejarah', inertia: false, ikon: 'sejarah' },
     { label: 'Peperiksaan', href: '/user/peperiksaan', inertia: false, ikon: 'exam' },
 ]

@@ -157,11 +157,29 @@ class TransactionController extends Controller
 
     public function bayaranPage(YuranBulanan $yuran)
     {
-        return view('user.bayaran', [
-            'anak' => $yuran->senaraiAnak(Auth::user()),
-            'months' => YuranBulanan::BULAN,
+        $tahunIni = now()->year;
+        // Julat tahun yang sama dengan semakan payYuran
+        $senaraiTahun = [$tahunIni - 1, $tahunIni, $tahunIni + 1];
+
+        $anak = $yuran->senaraiAnak(Auth::user())->map(fn (array $anak) => [
+            'daftar_id' => $anak['daftar_id'],
+            'nama' => $anak['nama'],
+            'kelas' => $anak['kelas'],
+            'yuran' => $anak['yuran'],
+            // status[tahun][bulan] = { dibayar, baki, minimum }
+            'status' => collect($senaraiTahun)->mapWithKeys(fn (int $tahun) => [
+                $tahun => collect(YuranBulanan::BULAN)->mapWithKeys(fn (string $bulan) => [
+                    $bulan => collect($yuran->semak($anak, $bulan, $tahun))->only('dibayar', 'baki', 'minimum'),
+                ]),
+            ]),
+        ]);
+
+        return Inertia::render('Bayaran/Index', [
+            'anak' => $anak,
+            'senaraiBulan' => YuranBulanan::BULAN,
+            'senaraiTahun' => $senaraiTahun,
             'bulanIni' => YuranBulanan::BULAN[now()->month - 1],
-            'tahunIni' => now()->year,
+            'tahunIni' => $tahunIni,
         ]);
     }
 
