@@ -25,10 +25,10 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta name="apple-mobile-web-app-title" content="Terbilang">
-        <link rel="apple-touch-icon" href="/images/logo-pwa.webp?v=2.0">
-        <link rel="apple-touch-icon" sizes="152x152" href="/images/logo-pwa.webp?v=2.0">
-        <link rel="apple-touch-icon" sizes="180x180" href="/images/logo-pwa.webp?v=2.0">
-        <link rel="apple-touch-icon" sizes="167x167" href="/images/logo-pwa.webp?v=2.0">
+        <link rel="apple-touch-icon" href="/ikon-app/terbilang-180.png">
+        <link rel="apple-touch-icon" sizes="152x152" href="/ikon-app/terbilang-180.png">
+        <link rel="apple-touch-icon" sizes="180x180" href="/ikon-app/terbilang-180.png">
+        <link rel="apple-touch-icon" sizes="167x167" href="/ikon-app/terbilang-180.png">
         <script>
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', () => {

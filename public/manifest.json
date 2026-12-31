@@ -10,9 +10,9 @@
     "background_color": "#4A1A96",
     "theme_color": "#4A1A96",
     "icons": [
-        { "src": "/ikon-app/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-        { "src": "/ikon-app/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-        { "src": "/ikon-app/penuh-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+        { "src": "/ikon-app/terbilang-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/ikon-app/terbilang-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/ikon-app/terbilang-penuh-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
     ],
     "shortcuts": [
         { "name": "Jadual", "url": "/user/jadual" },

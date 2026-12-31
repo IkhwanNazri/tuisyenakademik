@@ -11,7 +11,7 @@
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="/images/logo-pwa.webp">
     <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="/ikon-app/apple-180.png">
+    <link rel="apple-touch-icon" href="/ikon-app/terbilang-180.png">
     <link rel="preload" as="image" href="/images/utama/pelajar.webp">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -1,7 +1,7 @@
 // Service worker app Akademik Terbilang: notification, simpanan fail statik, halaman tanpa internet.
 // Halaman dan data ibu bapa TIDAK disimpan: telefon mungkin dikongsi, dan baki yuran mesti yang terkini.
-const SIMPANAN = 'terbilang-v3'
-const ASAS = ['/offline.html', '/ikon-app/app-192.png']
+const SIMPANAN = 'terbilang-v4'
+const ASAS = ['/offline.html', '/ikon-app/terbilang-192.png']
 
 self.addEventListener('install', (e) => {
     self.skipWaiting()
@@ -45,7 +45,7 @@ self.addEventListener('push', (e) => {
 
     e.waitUntil(self.registration.showNotification(m.tajuk ?? 'Akademik Terbilang', {
         body: m.isi ?? '',
-        icon: '/ikon-app/app-192.png',
+        icon: '/ikon-app/terbilang-192.png',
         badge: '/ikon-app/lencana-96.png',
         image: m.gambar,
         tag: m.tag,
