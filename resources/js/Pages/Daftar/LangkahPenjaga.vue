@@ -5,6 +5,8 @@ import MedanInput from './MedanInput.vue'
 defineProps({
     form: { type: Object, required: true },
     ralat: { type: Object, required: true },
+    passwordMinimum: { type: Number, default: 8 },
+    akaun: { type: Object, default: null },
 })
 </script>
 
@@ -15,10 +17,15 @@ defineProps({
         <div class="sm:col-span-2">
             <MedanInput v-model="form.alamat" label="Alamat / Kediaman Pelajar" jenis="teks-panjang" autocomplete="street-address" placeholder="Alamat lengkap" :ralat="ralat.alamat" />
         </div>
-        <div class="sm:col-span-2">
-            <MedanInput v-model="form.guardian_email" label="Email" jenis="email" autocomplete="email" placeholder="Contoh: ali@gmail.com" :ralat="ralat.guardian_email" />
-        </div>
-        <MedanInput v-model="form.password" label="Password" jenis="password" autocomplete="new-password" placeholder="Minimum 8 aksara" :ralat="ralat.password" />
-        <MedanInput v-model="form.password_confirmation" label="Pengesahan Password" jenis="password" autocomplete="new-password" placeholder="Taip semula password" :ralat="ralat.password_confirmation" />
+        <p v-if="akaun" class="squircle [--jejari:18px] bg-[#E6E9F8] p-4 sm:col-span-2">
+            Anak ini akan masuk ke akaun <strong class="break-words font-semibold">{{ akaun.email }}</strong>.
+        </p>
+        <template v-else>
+            <div class="sm:col-span-2">
+                <MedanInput v-model="form.guardian_email" label="Email" jenis="email" autocomplete="email" placeholder="Contoh: ali@gmail.com" :ralat="ralat.guardian_email" />
+            </div>
+            <MedanInput v-model="form.password" label="Password" jenis="password" autocomplete="new-password" :placeholder="`Minimum ${passwordMinimum} aksara`" :ralat="ralat.password" />
+            <MedanInput v-model="form.password_confirmation" label="Pengesahan Password" jenis="password" autocomplete="new-password" placeholder="Taip semula password" :ralat="ralat.password_confirmation" />
+        </template>
     </div>
 </template>

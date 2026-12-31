@@ -54,7 +54,7 @@ const aktif = (href) => page.url.split('?')[0] === href
                         :href="item.href" :label="item.label" :inertia="item.inertia"
                         :active="aktif(item.href)" :open="open"
                     >
-                        <IkonMenu :nama="item.ikon" />
+                        <IkonMenu :nama="item.ikon" hias :saiz="open ? 30 : 34" />
                     </SidebarLink>
                 </template>
             </nav>
@@ -66,7 +66,7 @@ const aktif = (href) => page.url.split('?')[0] === href
                     <p class="text-xs text-[#8C86A3]">{{ LABEL_ROLE[user.role] }}</p>
                 </div>
                 <SidebarLink href="/logout" method="post" label="Log keluar" short-label="Keluar" danger :open="open">
-                    <IkonMenu nama="profil" />
+                    <IkonMenu nama="keluar" hias :saiz="open ? 30 : 34" />
                 </SidebarLink>
             </div>
         </div>

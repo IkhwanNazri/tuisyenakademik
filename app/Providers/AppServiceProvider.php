@@ -36,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Password::defaults(function () {
-            return Password::min(3);
+            return Password::min(config('pusat.password_minimum'));
         });
     }
 }

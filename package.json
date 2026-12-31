@@ -19,8 +19,12 @@
         "vue": "^3.5.48"
     },
     "dependencies": {
+        "@fortawesome/fontawesome-svg-core": "^7.3.1",
+        "@fortawesome/free-solid-svg-icons": "^7.3.1",
+        "@fortawesome/vue-fontawesome": "^3.3.3",
         "@hugeicons/core-free-icons": "^4.5.2",
         "@hugeicons/vue": "^1.0.9",
-        "html5-qrcode": "^2.3.9"
+        "html5-qrcode": "^2.3.9",
+        "uqr": "^0.1.3"
     }
 }

@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Daftar;
+use App\Models\Pelajar;
+use App\Models\PeringatanKelas;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Facades\URL;
@@ -63,6 +65,22 @@ class MesejWasap
         ]);
     }
 
+    /**
+     * Peringatan kelas. Tanpa $pelajar = mesej umum untuk group WhatsApp kelas.
+     */
+    public function peringatanKelas(PeringatanKelas $peringatan, ?Pelajar $pelajar = null): string
+    {
+        $sapaan = $pelajar ? "Salam {$pelajar->daftar->guardian_first_name}. Peringatan kelas {$pelajar->nama}." : 'Salam semua. Peringatan kelas.';
+
+        return $this->pautan($pelajar?->daftar->guardian_mobile ?? '', array_filter([
+            $sapaan,
+            "{$peringatan->kelas}: {$peringatan->topik}\n"
+                .$peringatan->tarikh->locale('ms')->translatedFormat('l, j F Y').", {$peringatan->masa}",
+            $peringatan->nota,
+            self::NAMA_PUSAT,
+        ]));
+    }
+
     /** Link resit tanpa login, sah 90 hari. */
     public function pautanResit(Transaction $transaksi): string
     {
@@ -80,6 +98,11 @@ class MesejWasap
 
     private function pautan(string $telefon, array $perenggan): string
     {
+        // Semasa test di laptop, semua mesej pergi ke satu nombor sahaja
+        if (app()->isLocal() && config('pusat.wasap_ujian')) {
+            $telefon = config('pusat.wasap_ujian');
+        }
+
         // 012-345 6789 -> 60123456789
         $nombor = preg_replace('/\D/', '', $telefon);
         $nombor = preg_replace('/^0/', '60', $nombor);

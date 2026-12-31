@@ -31,7 +31,7 @@ const sudahLogin = computed(() => Boolean(usePage().props.auth.user))
         </section>
 
         <div class="w-full max-w-md space-y-3 pb-[max(env(safe-area-inset-bottom),24px)] text-base font-semibold">
-            <a :href="pautanWasap" target="_blank" rel="noopener" class="butang bg-purple-900 text-white dark:bg-violet-600">Simpan resit ke WhatsApp</a>
+            <a :href="pautanWasap" target="_blank" rel="noopener" class="butang bg-purple-900 text-white dark:bg-violet-600">Hantar resit ke WhatsApp</a>
             <a :href="pautanResit" target="_blank" rel="noopener" class="butang bg-white dark:bg-[#1A1826]">Buka resit PDF</a>
             <a :href="sudahLogin ? '/dashboard' : '/login'" class="butang text-purple-900 dark:text-violet-300">{{ sudahLogin ? 'Kembali ke Home' : 'Log masuk' }}</a>
         </div>

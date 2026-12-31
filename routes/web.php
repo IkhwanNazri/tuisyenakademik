@@ -14,6 +14,9 @@ Route::get('/', function () {
     return view('index'); // Tunjuk index asal user
 });
 
+// Cadangan homepage baru. Bila setuju: tukar view('index') di atas kepada view('rumah').
+Route::view('/homepage-baru', 'rumah');
+
 // Tukar nama route 'GET' supaya tak clash dengan POST pendaftaran
 Route::get('/daftar', [DaftarController::class, 'create'])->name('daftar');
 
@@ -24,7 +27,7 @@ Route::post('/payment/upload/{bill_code}', [DaftarController::class, 'processMan
 
 // 3. AUTHENTICATION (Asal User)
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:30,1');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Link WhatsApp daripada admin: ibu bapa tetapkan password sendiri
@@ -56,6 +59,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('role:user')
         ->name('dashboard');
 
+    Route::get('/user/jadual', [\App\Http\Controllers\DashboardController::class, 'jadual'])
+        ->middleware('role:user')
+        ->name('user.jadual');
+
+    Route::get('/user/prestasi', [\App\Http\Controllers\DashboardController::class, 'prestasi'])
+        ->middleware('role:user')
+        ->name('user.prestasi');
+
     Route::get('/panel', [\App\Http\Controllers\DashboardController::class, 'admin'])
         ->middleware('role:admin,superadmin')
         ->name('panel');
@@ -71,6 +82,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('transaksi', Admin\TransaksiController::class)->only($crud);
         Route::resource('kehadiran', Admin\KehadiranController::class)->only($crud);
 
+        Route::resource('banner', Admin\BannerController::class)->only($crud);
+        Route::resource('markah', Admin\MarkahController::class)->only($crud);
+        Route::post('peringatan/{peringatan}/hantar', [Admin\PeringatanController::class, 'hantar'])->name('peringatan.hantar');
+        Route::resource('peringatan', Admin\PeringatanController::class)->only($crud);
+        Route::get('kad-pelajar', Admin\KadPelajarController::class)->name('kad');
         Route::get('imbas-qr', [Admin\KehadiranController::class, 'imbas'])->name('imbas');
         Route::post('imbas-qr', [Admin\KehadiranController::class, 'rekodImbasan'])->name('imbas.rekod');
     });
@@ -91,8 +107,8 @@ Route::middleware('auth')->group(function () {
 
     // QR Code System
     Route::get('/pelajar/{pelajar}/qr', [QRCodeController::class, 'showQrCode'])->name('pelajar.qr');
-    Route::get('/scan-qr', [QRCodeController::class, 'scanQrPage'])->name('scan.qr');
-    Route::post('/get-pelajar', [QRCodeController::class, 'getPelajarData'])->name('get.pelajar');
+    Route::get('/scan-qr', [QRCodeController::class, 'scanQrPage'])->middleware('role:admin,superadmin')->name('scan.qr');
+    Route::post('/get-pelajar', [QRCodeController::class, 'getPelajarData'])->middleware('role:admin,superadmin')->name('get.pelajar');
 
     // Fee Payment System
     Route::post('/pay-yuran', [TransactionController::class, 'payYuran'])->name('pay.yuran');
@@ -125,7 +141,3 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // Auth routes dari Breeze (Untuk Lupa Password dll)
 require __DIR__.'/auth.php';
-
-Route::get('/try', function () {
-    return view('try');
-})->name('try');

@@ -19,6 +19,9 @@ class YuranBulanan
         'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember',
     ];
 
+    /** Yuran ikut nama kelas, dibaca sekali sahaja. */
+    private ?Collection $yuranKelas = null;
+
     /**
      * Anak-anak bawah satu akaun ibu bapa, dengan yuran kelas masing-masing.
      */
@@ -48,6 +51,11 @@ class YuranBulanan
             ->where('tahun', $tahun)
             ->sum('jumlah');
 
+        return $this->kira($anak, $bulan, $tahun, $dibayar);
+    }
+
+    private function kira(array $anak, string $bulan, int $tahun, float $dibayar): array
+    {
         // Bayaran pendaftaran pelajar baru sudah termasuk yuran bulan pertama
         if ($this->termasukDalamPendaftaran($anak, $bulan, $tahun)) {
             $dibayar = max($dibayar, $anak['yuran']);
@@ -86,6 +94,36 @@ class YuranBulanan
         }
 
         return $this->semak($this->maklumatAnak($pendaftaran), self::BULAN[now()->month - 1], now()->year);
+    }
+
+    /**
+     * Status bulan ini bagi semua pelajar (dashboard admin).
+     * Bayaran diambil sekali gus supaya laju walaupun pelajar ramai.
+     */
+    public function semuaBulanIni(): Collection
+    {
+        $bulan = self::BULAN[now()->month - 1];
+        $tahun = now()->year;
+
+        $dibayar = Transaction::where('type', 'monthly')
+            ->where('status', 'success')
+            ->where('bulan', $bulan)
+            ->where('tahun', $tahun)
+            ->groupBy('daftar_id')
+            ->selectRaw('daftar_id, SUM(jumlah) as jumlah')
+            ->pluck('jumlah', 'daftar_id');
+
+        return Transaction::with('daftar.pelajar')
+            ->where('type', 'registration')
+            ->where('status', 'success')
+            ->oldest()
+            ->get()
+            ->filter(fn (Transaction $pendaftaran) => $pendaftaran->daftar !== null)
+            ->unique('daftar_id')
+            ->map(fn (Transaction $pendaftaran) => $this->maklumatAnak($pendaftaran))
+            ->filter(fn (array $anak) => $anak['yuran'] > 0)
+            ->map(fn (array $anak) => $this->kira($anak, $bulan, $tahun, (float) ($dibayar[$anak['daftar_id']] ?? 0)))
+            ->values();
     }
 
     /**
@@ -134,6 +172,7 @@ class YuranBulanan
 
         return [
             'daftar_id' => $daftar->id,
+            'pelajar_id' => $daftar->pelajar?->id,
             'nama' => $daftar->pelajar?->nama ?? $daftar->student_name,
             'kelas' => $kelas,
             'yuran' => $this->yuranKelas($kelas),
@@ -148,7 +187,8 @@ class YuranBulanan
      */
     private function yuranKelas(string $kelas): float
     {
-        $yuran = (float) Kelas::where('nama', $kelas)->value('yuran_bulanan');
+        $this->yuranKelas ??= Kelas::pluck('yuran_bulanan', 'nama');
+        $yuran = (float) ($this->yuranKelas[$kelas] ?? 0);
 
         if ($yuran > 0) {
             return $yuran;

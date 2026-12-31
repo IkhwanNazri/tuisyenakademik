@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Auth;
 use Tarsoft\Toyyibpay\ToyyibpayFacade;
 use Toyyibpay;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\Carbon;
@@ -25,10 +27,20 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
+        // Had cubaan: 5 kali seminit bagi setiap email + alamat IP
+        $kunci = Str::lower($credentials['email']).'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($kunci, 5)) {
+            return back()->with('error', 'Terlalu banyak cubaan. Cuba lagi dalam '.RateLimiter::availableIn($kunci).' saat.');
+        }
+
         if (Auth::attempt($credentials)) {
+            RateLimiter::clear($kunci);
             $request->session()->regenerate();
             return redirect()->intended(Auth::user()->homeUrl()); // Ikut role
         }
+
+        RateLimiter::hit($kunci);
 
         return back()->with('error', 'Email atau password salah.');
     }

@@ -4,7 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3'
 import IkonMenu from './IkonMenu.vue'
 import { menuRata } from './menu.js'
 
-// Tab bar kaca di telefon: Home, butang tengah terangkat, dan "Menu" untuk semua halaman lain.
+// Staf sahaja (ibu bapa tiada nav bawah). Tab bar kaca di telefon: Home, butang tengah terangkat, dan "Menu" untuk semua halaman lain.
 const page = usePage()
 const semua = computed(() => menuRata(page.props.auth.user.role))
 const home = computed(() => semua.value[0])
@@ -27,7 +27,7 @@ const warna = (href) => (aktif(href) ? 'text-violet-700 dark:text-violet-300' : 
                         class="flex flex-col items-center gap-2 rounded-2xl bg-[#F3EFFA] p-3 text-center text-xs font-semibold dark:bg-white/5"
                         :class="warna(m.href)"
                     >
-                        <span class="size-6"><IkonMenu :nama="m.ikon" /></span>
+                        <IkonMenu :nama="m.ikon" hias :saiz="44" />
                         {{ m.label }}
                     </component>
                 </div>

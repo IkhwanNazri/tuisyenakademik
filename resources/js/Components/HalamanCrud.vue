@@ -75,8 +75,22 @@ const batal = () => {
     isiBorang(nilaiKosong())
 }
 
+// Fail tidak boleh dihantar dengan PUT, jadi guna POST + _method
+const adaGambar = props.medan.some((m) => m.jenis === 'gambar')
+const pilihGambar = (kunci, e) => { form[kunci] = e.target.files[0] ?? '' }
+
 const simpan = () => {
     const pilihan = { preserveScroll: true, onSuccess: batal }
+
+    if (adaGambar) {
+        form.transform((data) => ({
+            ...data,
+            // Teks = URL gambar lama, tidak perlu dihantar semula
+            ...Object.fromEntries(props.medan.filter((m) => m.jenis === 'gambar' && !(data[m.kunci] instanceof File)).map((m) => [m.kunci, null])),
+            ...(idEdit.value && { _method: 'put' }),
+        })).post(idEdit.value ? `${props.url}/${idEdit.value}` : props.url, { ...pilihan, forceFormData: true })
+        return
+    }
 
     if (idEdit.value) form.put(`${props.url}/${idEdit.value}`, pilihan)
     else form.post(props.url, pilihan)
@@ -124,6 +138,10 @@ const teksButang = computed(() => {
                                 <option v-for="p in m.pilihan" :key="p.nilai" :value="p.nilai">{{ p.label }}</option>
                             </select>
 
+                            <input
+                                v-else-if="m.jenis === 'gambar'" :id="m.kunci" :key="`${m.kunci}-${idEdit}-${form.wasSuccessful}`"
+                                type="file" accept="image/jpeg,image/png,image/webp" :class="inputClass" @change="pilihGambar(m.kunci, $event)"
+                            >
                             <input
                                 v-else
                                 :id="m.kunci" v-model="form[m.kunci]"

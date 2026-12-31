@@ -11,13 +11,22 @@ const MENU_STAF = [
             { label: 'Pendaftaran', href: '/panel/pendaftaran', inertia: true, ikon: 'daftar', bil: 'daftar' },
             { label: 'Senarai Pelajar', href: '/panel/pelajar', inertia: true, ikon: 'pelajar', bil: 'pelajar' },
             { label: 'Senarai Kelas', href: '/panel/kelas', inertia: true, ikon: 'kelas' },
+            { label: 'Markah', href: '/panel/markah', inertia: true, ikon: 'markah' },
+            { label: 'Kad Pelajar', href: '/panel/kad-pelajar', inertia: true, ikon: 'kad' },
         ],
     },
     {
         kumpulan: 'Kehadiran',
         anak: [
             { label: 'Imbas QR', href: '/panel/imbas-qr', inertia: true, ikon: 'qr', tengah: true },
-            { label: 'Kehadiran', href: '/panel/kehadiran', inertia: true, ikon: 'sejarah' },
+            { label: 'Kehadiran', href: '/panel/kehadiran', inertia: true, ikon: 'hadir' },
+        ],
+    },
+    {
+        kumpulan: 'Makluman',
+        anak: [
+            { label: 'Peringatan Kelas', href: '/panel/peringatan', inertia: true, ikon: 'peringatan' },
+            { label: 'Banner', href: '/panel/banner', inertia: true, ikon: 'banner' },
         ],
     },
     {
@@ -30,9 +39,12 @@ const MENU_STAF = [
 
 const MENU_USER = [
     { label: 'Home', href: '/dashboard', inertia: true, ikon: 'home' },
-    { label: 'Bayaran', href: '/user/bayaran', inertia: true, ikon: 'bayar', tengah: true },
+    { label: 'Jadual', href: '/user/jadual', inertia: true, ikon: 'jadual' },
+    { label: 'Prestasi', href: '/user/prestasi', inertia: true, ikon: 'markah' },
+    { label: 'Bayaran', href: '/user/bayaran', inertia: true, ikon: 'bayar' },
     { label: 'Sejarah', href: '/user/sejarah', inertia: false, ikon: 'sejarah' },
     { label: 'Peperiksaan', href: '/user/peperiksaan', inertia: false, ikon: 'exam' },
+    { label: 'Profil', href: '/profile', inertia: true, ikon: 'profil' },
 ]
 
 // Senarai rata (tanpa kumpulan): untuk bottom nav mobile

@@ -26,6 +26,12 @@ class Transaction extends Model
         'tarikh' => 'datetime',
     ];
 
+    /** Contoh: AT-2026-00012 */
+    public function nomborResit(): string
+    {
+        return sprintf('AT-%s-%05d', ($this->tarikh ?? $this->created_at)->year, $this->id);
+    }
+
     /** Contoh: "Yuran Januari 2027" */
     public function keterangan(): string
     {

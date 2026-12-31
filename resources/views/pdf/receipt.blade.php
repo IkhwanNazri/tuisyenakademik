@@ -1,193 +1,77 @@
+{{-- Resit A5. Dompdf tidak menyokong flex, grid atau gradient, jadi susun atur guna table. --}}
+@php
+    $berjaya = $transaction->status === 'success';
+    $status = match ($transaction->status) { 'success' => 'DIBAYAR', 'failed' => 'GAGAL', default => 'BELUM BAYAR' };
+    $tarikh = ($transaction->tarikh ?? $transaction->created_at)->locale('ms');
+    $baris = [
+        'Pelajar' => $transaction->daftar?->student_name ?? '-',
+        'Kelas' => $transaction->kelas,
+        'Dibayar oleh' => $transaction->user?->name ?? $transaction->daftar?->guardian_first_name ?? '-',
+        'Tarikh' => $tarikh->translatedFormat('j F Y, g:i a'),
+        'Rujukan bayaran' => $transaction->bill_code,
+    ];
+@endphp
 <!DOCTYPE html>
-<html>
+<html lang="ms">
 <head>
     <meta charset="utf-8">
-    <title>Resit Pembayaran</title>
+    <title>Resit {{ $transaction->nomborResit() }}</title>
     <style>
-        body { 
-            font-family: DejaVu Sans, sans-serif; 
-            margin: 0;
-            padding: 20px;
-            background-color: #f8f9fa;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            background: white;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.1);
-        }
-        .header {
-            text-align: center;
-            border-bottom: 3px solid #3b82f6;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
-        }
-        .header h1 {
-            color: #1e40af;
-            font-size: 28px;
-            margin: 0;
-            font-weight: bold;
-        }
-        .header p {
-            color: #6b7280;
-            margin: 5px 0 0 0;
-            font-size: 14px;
-        }
-        .receipt-info {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 30px;
-        }
-        .info-section {
-            flex: 1;
-        }
-        .info-section h3 {
-            color: #374151;
-            font-size: 16px;
-            margin-bottom: 10px;
-            border-bottom: 1px solid #e5e7eb;
-            padding-bottom: 5px;
-        }
-        .info-row {
-            margin-bottom: 8px;
-            font-size: 14px;
-        }
-        .info-label {
-            font-weight: bold;
-            color: #4b5563;
-            display: inline-block;
-            width: 120px;
-        }
-        .info-value {
-            color: #1f2937;
-        }
-        .amount-section {
-            background: #f0f9ff;
-            padding: 20px;
-            border-radius: 8px;
-            text-align: center;
-            margin: 30px 0;
-            border: 2px solid #3b82f6;
-        }
-        .amount-label {
-            font-size: 16px;
-            color: #1e40af;
-            font-weight: bold;
-            margin-bottom: 10px;
-        }
-        .amount-value {
-            font-size: 32px;
-            color: #1e40af;
-            font-weight: bold;
-        }
-        .status-section {
-            text-align: center;
-            margin: 20px 0;
-        }
-        .status-badge {
-            display: inline-block;
-            padding: 8px 20px;
-            border-radius: 20px;
-            font-weight: bold;
-            font-size: 14px;
-        }
-        .status-success {
-            background: #dcfce7;
-            color: #166534;
-            border: 2px solid #22c55e;
-        }
-        .status-pending {
-            background: #fef3c7;
-            color: #92400e;
-            border: 2px solid #f59e0b;
-        }
-        .footer {
-            margin-top: 40px;
-            text-align: center;
-            color: #6b7280;
-            font-size: 12px;
-            border-top: 1px solid #e5e7eb;
-            padding-top: 20px;
-        }
-        .logo {
-            font-size: 24px;
-            color: #3b82f6;
-            margin-bottom: 10px;
-        }
+        @page { size: a5 portrait; margin: 0; }
+        * { margin: 0; padding: 0; }
+        body { font-family: Helvetica, sans-serif; color: #241A3D; font-size: 11pt; line-height: 1.4; }
+        table { width: 100%; border-collapse: collapse; }
+        td { vertical-align: middle; }
+        .kepala { background: #4C1597; color: #fff; height: 128pt; }
+        .kepala td { padding: 26pt 30pt 0; vertical-align: top; }
+        .logo { width: 52pt; height: 52pt; background: #fff; border-radius: 14pt; text-align: center; }
+        .logo img { width: 40pt; margin-top: 6pt; }
+        .nama { font-size: 13pt; font-weight: bold; line-height: 1.25; }
+        .kanan { text-align: right; }
+        .kecil { font-size: 9.5pt; }
+        .resit { font-size: 22pt; font-weight: bold; line-height: 1; }
+
+        /* Kad jumlah naik menutup jalur ungu */
+        .kad { margin: -34pt 30pt 0; background: #FFD84D; border-radius: 16pt; }
+        .kad td { padding: 16pt 20pt; }
+        .jumlah { font-size: 32pt; font-weight: bold; line-height: 1.05; }
+        .cop { display: inline-block; padding: 6pt 13pt; border: 2pt solid #0B6B45; border-radius: 8pt; color: #0B6B45; background: #fff; font-size: 12pt; font-weight: bold; }
+        .cop.belum { border-color: #B3243F; color: #B3243F; }
+
+        .butiran { margin: 24pt 30pt 0; width: auto; }
+        .butiran td { padding: 10pt 0; border-bottom: 1pt solid #E6DDF7; }
+        .butiran .label { width: 34%; color: #655A80; }
+        .butiran .nilai { font-weight: bold; text-align: right; }
+        .kaki { position: absolute; bottom: 24pt; left: 30pt; right: 30pt; color: #655A80; font-size: 9pt; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <div class="logo">📚</div>
-            <h1>RESIT PEMBAYARAN</h1>
-            <p>Pusat Tuisyen Akademik Terbilang</p>
-        </div>
+    <table class="kepala">
+        <tr>
+            <td style="width: 52pt; padding-right: 0"><div class="logo"><img src="{{ public_path('images/logo-pwa.png') }}" alt=""></div></td>
+            <td style="padding-left: 12pt; padding-top: 34pt"><p class="nama">Pusat Tuisyen<br>Akademik Terbilang</p></td>
+            <td class="kanan" style="padding-top: 34pt"><p class="resit">Resit</p><p class="kecil" style="margin-top: 5pt">{{ $transaction->nomborResit() }}</p></td>
+        </tr>
+    </table>
 
-        <div class="receipt-info">
-            <div class="info-section">
-                <h3>Maklumat Pelanggan</h3>
-                <div class="info-row">
-                    <span class="info-label">Nama:</span>
-                    <span class="info-value">{{ $transaction->user->name ?? 'N/A' }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Email:</span>
-                    <span class="info-value">{{ $transaction->user->email ?? 'N/A' }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">ID Transaksi:</span>
-                    <span class="info-value">#{{ $transaction->id }}</span>
-                </div>
-            </div>
+    <div class="kad">
+        <table>
+            <tr>
+                <td><p>{{ $transaction->keterangan() }}</p><p class="jumlah">RM {{ number_format($transaction->jumlah, 2) }}</p></td>
+                <td class="kanan"><span class="cop {{ $berjaya ? '' : 'belum' }}">{{ $status }}</span></td>
+            </tr>
+        </table>
+    </div>
 
-            <div class="info-section">
-                <h3>Maklumat Pembayaran</h3>
-                <div class="info-row">
-                    <span class="info-label">Tarikh:</span>
-                    <span class="info-value">{{ $transaction->tarikh ? $transaction->tarikh->format('d/m/Y H:i') : 'N/A' }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Bill Code:</span>
-                    <span class="info-value">{{ $transaction->bill_code ?? 'N/A' }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Status:</span>
-                    <span class="info-value">{{ ucfirst($transaction->status) }}</span>
-                </div>
-            </div>
-        </div>
+    <table class="butiran" style="width: 360pt">
+        @foreach ($baris as $label => $nilai)
+            <tr><td class="label">{{ $label }}</td><td class="nilai">{{ $nilai }}</td></tr>
+        @endforeach
+    </table>
 
-        <div class="amount-section">
-            <div class="amount-label">JUMLAH BAYARAN</div>
-            <div class="amount-value">RM {{ number_format($transaction->jumlah, 2) }}</div>
-        </div>
-
-        <div class="info-section">
-            <h3>Maklumat Kelas</h3>
-            <div class="info-row">
-                <span class="info-label">Kelas:</span>
-                <span class="info-value">{{ $transaction->kelas }}</span>
-            </div>
-            <div class="info-row">
-                <span class="info-label">Jenis:</span>
-                <span class="info-value">{{ $transaction->keterangan() }}</span>
-            </div>
-        </div>
-
-        <div class="status-section">
-            <div class="status-badge status-{{ $transaction->status }}">
-                {{ ucfirst($transaction->status) }}
-            </div>
-        </div>
-
-        <div class="footer">
-            <p>Terima kasih atas pembayaran anda!</p>
-            <p>Resit ini adalah bukti pembayaran rasmi</p>
-            <p>Dijana pada: {{ now()->format('d/m/Y H:i:s') }}</p>
-        </div>
+    <div class="kaki">
+        <p>Resit ini dijana oleh sistem, tandatangan tidak diperlukan.</p>
+        <p>Pertanyaan: WhatsApp {{ preg_replace('/^6(\d{3})(\d+)$/', '$1-$2', config('pusat.telefon_admin')) }}</p>
     </div>
 </body>
-</html> 
+</html>

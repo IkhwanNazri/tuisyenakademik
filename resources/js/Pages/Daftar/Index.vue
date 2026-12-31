@@ -14,16 +14,21 @@ import { semakLangkah, langkahBagiRalat } from './semakan.js'
 const props = defineProps({
     sesi: { type: Number, required: true },
     senaraiKelas: { type: Array, required: true },
+    akaun: { type: Object, default: null }, // ada = ibu bapa sudah login, daftar anak lain
+    passwordMinimum: { type: Number, default: 8 },
     kelasDipilih: { type: String, default: '' }, // dari bot di laman utama
 })
 
-const JUMLAH_LANGKAH = 3
+// Anak kedua: maklumat penjaga sudah ada, jadi langkah Penjaga tidak perlu
+const penjagaLengkap = Boolean(props.akaun?.telefon && props.akaun?.alamat)
+const JUMLAH_LANGKAH = penjagaLengkap ? 2 : 3
 const logo = '/images/logo-pwa.webp'
 
 const form = useForm({
     kelas: props.kelasDipilih,
     student_name: '', mykid: '', umur: '', gender: '',
-    guardian_first_name: '', guardian_mobile: '', alamat: '', guardian_email: '',
+    guardian_first_name: props.akaun?.nama ?? '', guardian_mobile: props.akaun?.telefon ?? '',
+    alamat: props.akaun?.alamat ?? '', guardian_email: props.akaun?.email ?? '',
     password: '', password_confirmation: '',
 })
 
@@ -61,7 +66,7 @@ const fokusRalatPertama = async () => {
 // Benarkan ke `sasaran` hanya jika semua langkah sebelumnya lengkap
 const pergi = (sasaran) => {
     for (let n = 1; n < sasaran; n++) {
-        const jumpa = semakLangkah(n, form)
+        const jumpa = semakLangkah(n, form, { sudahLogin: props.akaun !== null, passwordMinimum: props.passwordMinimum })
 
         if (Object.keys(jumpa).length) {
             ralatSetempat.value = jumpa
@@ -86,7 +91,7 @@ const hantar = () => {
     form.post('/daftar', {
         preserveScroll: true,
         onError: (ralatServer) => {
-            langkah.value = langkahBagiRalat(ralatServer)
+            langkah.value = Math.min(langkahBagiRalat(ralatServer), JUMLAH_LANGKAH)
             fokusRalatPertama()
         },
     })
@@ -103,7 +108,7 @@ const hantar = () => {
         <header class="flex items-center justify-between bg-[#373A96] px-5 pb-10 pt-4 text-white lg:hidden">
             <a href="/"><img :src="logo" alt="Pusat Tuisyen Akademik Terbilang" class="h-14 brightness-0 invert" /></a>
             <BintangLapan :putaran="(langkah - 1) * 45" class="size-14 text-[#FFD84D]">
-                <span class="text-sm font-semibold text-white" :aria-label="`Langkah ${langkah} daripada 3`">{{ langkah }}/3</span>
+                <span class="text-sm font-semibold text-white" :aria-label="`Langkah ${langkah} daripada ${JUMLAH_LANGKAH}`">{{ langkah }}/{{ JUMLAH_LANGKAH }}</span>
             </BintangLapan>
         </header>
 
@@ -122,13 +127,13 @@ const hantar = () => {
                         :style="{ '--stepper-ink': '#23256B', '--stepper-muted': '#55588A' }"
                     >
                         <Step title="Kelas">
-                            <LangkahKelas :form="form" :ralat="ralat" :senarai-kelas="senaraiKelas" :sesi="sesi" />
+                            <LangkahKelas :form="form" :ralat="ralat" :senarai-kelas="senaraiKelas" :sesi="sesi" :sudah-login="akaun !== null" />
                         </Step>
                         <Step title="Pelajar">
                             <LangkahPelajar :form="form" :ralat="ralat" />
                         </Step>
-                        <Step title="Penjaga">
-                            <LangkahPenjaga :form="form" :ralat="ralat" />
+                        <Step v-if="!penjagaLengkap" title="Penjaga">
+                            <LangkahPenjaga :password-minimum="passwordMinimum" :akaun="akaun" :form="form" :ralat="ralat" />
                         </Step>
                     </Stepper>
                     <button type="submit" class="hidden" tabindex="-1" aria-hidden="true"></button>

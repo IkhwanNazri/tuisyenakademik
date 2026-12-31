@@ -32,6 +32,19 @@ class HandleInertiaRequests extends Middleware
                 'daftar' => \App\Models\Daftar::count(),
                 'pelajar' => \App\Models\Pelajar::count(),
             ] : null,
+            // Kod QR dan profil ibu bapa
+            'anakSaya' => fn () => $user?->role === \App\Models\User::ROLE_USER
+                ? app(\App\Services\YuranBulanan::class)->senaraiAnak($user)
+                    ->whereNotNull('pelajar_id')
+                    ->map(fn (array $a) => ['daftar_id' => $a['daftar_id'], 'pelajar_id' => $a['pelajar_id'], 'nama' => $a['nama'], 'kelas' => $a['kelas']])
+                    ->values()
+                : null,
+            // Alert kelas untuk ibu bapa (loceng dan alert di semua halaman)
+            'alertKelas' => fn () => $user?->role === \App\Models\User::ROLE_USER
+                ? app(\App\Services\KelasAkanDatang::class)->peringatan(
+                    app(\App\Services\YuranBulanan::class)->senaraiAnak($user)->pluck('kelas')->unique()->all()
+                )
+                : [],
             // Mesej sekali papar (selepas redirect)
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

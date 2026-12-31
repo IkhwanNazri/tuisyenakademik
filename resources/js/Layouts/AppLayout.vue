@@ -4,6 +4,8 @@ import { usePage } from '@inertiajs/vue3'
 import Sidebar from '../Components/Sidebar.vue'
 import Header from '../Components/Header.vue'
 import MobileBottomNav from '../Components/MobileBottomNav.vue'
+import NavIbuBapa from '../Components/NavIbuBapa.vue'
+import AlertKelas from '../Components/AlertKelas.vue'
 import HiasanBawah from '../Components/HiasanBawah.vue'
 
 // Rangka semua halaman selepas login: latar, sidebar (desktop), header, nav bawah (mobile).
@@ -11,9 +13,13 @@ import HiasanBawah from '../Components/HiasanBawah.vue'
 defineProps({
     title: { type: String, default: '' },
     fokus: { type: Boolean, default: false },
+    penuh: { type: Boolean, default: false }, // halaman lukis kepala sendiri, tepi ke tepi
 })
 
 const flash = computed(() => usePage().props.flash ?? {})
+
+// Nav bawah telefon berbeza: staf (MobileBottomNav), ibu bapa (NavIbuBapa)
+const staf = computed(() => usePage().props.auth.user.role !== 'user')
 </script>
 
 <template>
@@ -31,22 +37,24 @@ const flash = computed(() => usePage().props.flash ?? {})
 
         <Sidebar />
 
-        <main class="relative flex flex-1 flex-col overflow-hidden md:pb-0" :class="fokus ? '' : 'pb-28'">
-            <Header :title="title" class="relative z-10 w-full shrink-0 py-4" />
+        <main class="relative flex flex-1 flex-col overflow-hidden md:pb-0" :class="staf && !fokus ? 'pb-28' : ''">
+            <Header v-if="!penuh" :title="title" class="relative z-20 w-full shrink-0 py-4" />
 
-            <div class="relative z-10 flex-1 min-h-0 space-y-5 overflow-y-auto px-4 sm:px-6 lg:px-8" :class="fokus ? 'md:pb-6' : 'pb-6'">
-                <p v-if="flash.success" class="rounded-lg border border-green-400 bg-green-100 p-4 text-sm font-semibold text-green-700">{{ flash.success }}</p>
-                <p v-if="flash.error" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ flash.error }}</p>
+            <div class="relative z-10 flex-1 min-h-0 overflow-y-auto" :class="[penuh ? '' : 'space-y-5 px-4 sm:px-6 lg:px-8', penuh ? '' : fokus ? 'md:pb-6' : staf ? 'pb-6' : 'pb-32 md:pb-6']">
+                <p v-if="flash.success" :class="penuh && 'm-4'" class="rounded-lg border border-green-400 bg-green-100 p-4 text-sm font-semibold text-green-700">{{ flash.success }}</p>
+                <p v-if="flash.error" :class="penuh && 'm-4'" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ flash.error }}</p>
 
                 <slot />
             </div>
 
-            <footer :class="fokus ? 'hidden md:block' : ''" class="relative z-10 shrink-0 px-4 py-3 text-center text-[13px] text-gray-700 dark:text-[#C9C4DE]">
+            <footer :class="fokus || !staf ? 'hidden md:block' : ''" class="relative z-10 shrink-0 px-4 py-3 text-center text-[13px] text-gray-700 dark:text-[#C9C4DE]">
                 Hak Cipta Terpelihara 2026 Pusat Tuisyen Akademik Terbilang.
             </footer>
         </main>
 
-        <HiasanBawah v-if="!fokus" class="md:hidden" />
-        <MobileBottomNav v-if="!fokus" class="md:hidden" />
+        <HiasanBawah v-if="staf && !fokus" class="md:hidden" />
+        <MobileBottomNav v-if="staf && !fokus" class="md:hidden" />
+        <NavIbuBapa v-if="!staf" :papar="!fokus" />
+        <AlertKelas v-if="!staf" />
     </div>
 </template>

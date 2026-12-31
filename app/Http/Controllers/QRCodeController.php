@@ -4,13 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Kehadiran;
 use App\Models\Pelajar;
+use App\Models\Transaction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class QRCodeController extends Controller
 {
-    public function showQrCode(Pelajar $pelajar)
+    public function showQrCode(Request $request, Pelajar $pelajar)
     {
+        $user = $request->user();
+        $anakSendiri = Transaction::where('user_id', $user->id)->where('daftar_id', $pelajar->daftar_id)->exists();
+        abort_unless($user->isStaff() || $anakSendiri, 403);
+
         return view('pelajar.show-qr', compact('pelajar'));
     }
 

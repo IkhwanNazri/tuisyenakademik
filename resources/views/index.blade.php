@@ -843,10 +843,10 @@ section {
     </footer>
     
     
-    <a href="https://wa.me/60194974191?text=Infotuisyen2026" target="_blank" 
+    <a href="https://wa.me/{{ config('pusat.telefon_admin') }}?text=Infotuisyen" target="_blank" 
    class="whatsapp-btn fixed bottom-28 md:bottom-10 right-6 z-[9999] bg-[#25D366] text-white w-14 h-14 md:w-16 md:h-16 rounded-full flex items-center justify-center shadow-2xl transition-all active:scale-90">
     <i class="fab fa-whatsapp text-3xl md:text-4xl"></i>
-    <span class="absolute right-full mr-3 bg-white text-slate-900 px-3 py-1 rounded-lg text-xs font-bold shadow-sm whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity hidden md:block">
+    <span class="pointer-events-none absolute right-full mr-3 bg-white text-slate-900 px-3 py-1 rounded-lg text-xs font-bold shadow-sm whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity hidden md:block">
         Tanya Kami!
     </span>
 </a>

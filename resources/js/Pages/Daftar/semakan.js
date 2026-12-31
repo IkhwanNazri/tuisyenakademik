@@ -21,7 +21,7 @@ const semakPelajar = (form) => {
     return ralat
 }
 
-const semakPenjaga = (form) => {
+const semakPenjaga = (form, { sudahLogin, passwordMinimum }) => {
     const ralat = wajib(form, {
         guardian_first_name: 'Sila isi nama penuh penjaga.',
         guardian_mobile: 'Sila isi nombor telefon.',
@@ -32,8 +32,10 @@ const semakPenjaga = (form) => {
     if (!ralat.guardian_email && !/^\S+@\S+\.\S+$/.test(form.guardian_email)) {
         ralat.guardian_email = 'Format email tidak sah. Contoh: ali@gmail.com'
     }
-    if (form.password.length < 8) {
-        ralat.password = 'Password mestilah sekurang-kurangnya 8 aksara.'
+    if (sudahLogin) return ralat // tiada password baru
+
+    if (form.password.length < passwordMinimum) {
+        ralat.password = `Password mestilah sekurang-kurangnya ${passwordMinimum} aksara.`
     }
     if (form.password !== form.password_confirmation) {
         ralat.password_confirmation = 'Pengesahan password tidak sepadan.'
@@ -45,7 +47,7 @@ const semakPenjaga = (form) => {
 const SEMAKAN = { 1: semakKelas, 2: semakPelajar, 3: semakPenjaga }
 
 /** Pulangkan { medan: mesej } bagi satu langkah. Kosong = lengkap. */
-export const semakLangkah = (langkah, form) => SEMAKAN[langkah](form)
+export const semakLangkah = (langkah, form, pilihan) => SEMAKAN[langkah](form, pilihan)
 
 /** Langkah mana yang mengandungi ralat dari server. */
 export const langkahBagiRalat = (ralat) => {

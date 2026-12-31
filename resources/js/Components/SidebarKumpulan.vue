@@ -38,7 +38,7 @@ const terbuka = ref(true)
                 :active="aktif(item.href)" :open="open"
                 :bil="item.bil ? Number(bilMenu[item.bil] ?? 0) : 0"
             >
-                <IkonMenu :nama="item.ikon" />
+                <IkonMenu :nama="item.ikon" hias :saiz="open ? 30 : 34" />
             </SidebarLink>
         </template>
     </div>

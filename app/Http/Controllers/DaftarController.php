@@ -23,14 +23,47 @@ class DaftarController extends Controller
         return Inertia::render('Daftar/Index', [
             // Pilihan daripada bot di laman utama: /daftar?kelas=Tingkatan 1
             'kelasDipilih' => collect(config('pakej.kelas'))->firstWhere('nama', $request->query('kelas'))['nama'] ?? '',
+            'akaun' => $this->akaunSediaAda($request),
+            'passwordMinimum' => config('pusat.password_minimum'),
             'sesi' => config('pakej.sesi'),
             'senaraiKelas' => config('pakej.kelas'),
         ]);
     }
 
+    /**
+     * Ibu bapa yang sudah login mendaftar anak kedua: maklumat penjaga diisi siap, tiada password baru.
+     */
+    private function akaunSediaAda(Request $request): ?array
+    {
+        $user = $request->user();
+
+        if ($user?->role !== User::ROLE_USER) {
+            return null;
+        }
+
+        $daftarLama = Daftar::where('guardian_email', $user->email)->latest()->first();
+
+        return [
+            'nama' => $user->name,
+            'email' => $user->email,
+            'telefon' => $daftarLama?->guardian_mobile ?? '',
+            'alamat' => $daftarLama?->alamat ?? '',
+        ];
+    }
+
     public function register(Request $request)
     {
         try {
+            // Sudah login: anak ini masuk ke akaun yang sama
+            if ($this->akaunSediaAda($request)) {
+                $passwordRawak = Str::random(32); // tidak digunakan, kerana akaun sudah ada
+                $request->merge([
+                    'guardian_email' => $request->user()->email,
+                    'password' => $passwordRawak,
+                    'password_confirmation' => $passwordRawak,
+                ]);
+            }
+
             // Harga diambil dari config/pakej.php, bukan dari browser, supaya tidak boleh diubah
             $pakej = collect(config('pakej.kelas'))->firstWhere('nama', $request->kelas);
             $request->merge(['harga_kelas' => $pakej['jumlah'] ?? null]);
@@ -56,7 +89,7 @@ class DaftarController extends Controller
              
                 'guardian_email' => 'required|email',
                 'guardian_mobile' => 'required|string|min:9',
-                'password' => 'required|string|min:8',
+                'password' => 'required|string|min:'.config('pusat.password_minimum'),
                 'password_confirmation' => 'required|same:password',
                
            
@@ -87,7 +120,7 @@ class DaftarController extends Controller
                 'guardian_email.required' => 'Alamat email diperlukan.',
                 'guardian_email.email' => 'Format alamat email tidak sah.',
                 'password.required' => 'Kata laluan diperlukan.',
-                'password.min' => 'Kata laluan mestilah sekurang-kurangnya 8 aksara.',
+                'password.min' => 'Kata laluan mestilah sekurang-kurangnya '.config('pusat.password_minimum').' aksara.',
                 'password_confirmation.required' => 'Pengesahan kata laluan diperlukan.',
                 'password_confirmation.same' => 'Kata laluan dan pengesahan kata laluan tidak sepadan.',
                 // 'guardian_relation.required' => 'Hubungan dengan pelajar diperlukan.',
@@ -99,6 +132,13 @@ class DaftarController extends Controller
                 
                 // 'how_know.required' => 'Sila pilih bagaimana anda tahu tentang kami.',
             ]);
+
+            // Email sudah ada akaun: jangan buat akaun kedua, minta login dahulu
+            if (! $this->akaunSediaAda($request) && User::where('email', $request->guardian_email)->exists()) {
+                throw ValidationException::withMessages([
+                    'guardian_email' => 'Email ini sudah ada akaun. Log masuk dahulu, kemudian tekan "Daftar anak lain".',
+                ]);
+            }
 
             // Simpan ke table daftars
             $daftar = Daftar::create([

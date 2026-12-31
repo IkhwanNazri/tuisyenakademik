@@ -12,31 +12,37 @@ return [
     'kelas' => [
         [
             'nama' => 'Kelas Membaca',
+            'subjek' => 'Bahasa Melayu',
             'pendaftaran' => 30, 'modul' => 70, 'yuran' => 80, 'jumlah' => 180,
             'hari' => ['Sabtu'], 'masa' => '8.30am - 10.30am',
         ],
         [
             'nama' => 'Tahun 3 & 4',
+            'subjek' => 'Bahasa Melayu, Bahasa Inggeris, Matematik dan Sains',
             'pendaftaran' => 30, 'modul' => 100, 'yuran' => 100, 'jumlah' => 230,
             'hari' => ['Isnin', 'Selasa'], 'masa' => '8.00pm - 10.00pm',
         ],
         [
             'nama' => 'Tahun 5 & 6',
+            'subjek' => 'Bahasa Melayu, Bahasa Inggeris, Matematik dan Sains',
             'pendaftaran' => 30, 'modul' => 100, 'yuran' => 120, 'jumlah' => 250,
             'hari' => ['Khamis', 'Jumaat'], 'masa' => '8.00pm - 10.00pm',
         ],
         [
             'nama' => 'Tingkatan 1',
+            'subjek' => 'Bahasa Inggeris dan Matematik',
             'pendaftaran' => 30, 'modul' => 80, 'yuran' => 80, 'jumlah' => 190,
             'hari' => ['Sabtu'], 'masa' => '8.30am - 10.30am',
         ],
         [
             'nama' => 'Tingkatan 2 & 3',
+            'subjek' => 'Bahasa Inggeris dan Matematik',
             'pendaftaran' => 30, 'modul' => 80, 'yuran' => 80, 'jumlah' => 190,
             'hari' => ['Sabtu'], 'masa' => '10.30am - 12.30pm',
         ],
         [
             'nama' => 'Tingkatan 4 & 5',
+            'subjek' => 'Bahasa Inggeris dan Matematik',
             'pendaftaran' => 30, 'modul' => 100, 'yuran' => 100, 'jumlah' => 230,
             'hari' => ['Rabu', 'Sabtu'], 'masa' => '8.00pm - 10.00pm',
         ],
