@@ -38,7 +38,7 @@ class MesejWasap
             return null;
         }
 
-        $pautan = URL::temporarySignedRoute('resit.awam', now()->addDays(90), ['transaction' => $transaksi->id]);
+        $pautan = $this->pautanResit($transaksi);
 
         return $this->pautan($daftar->guardian_mobile, [
             "Salam {$daftar->guardian_first_name}. Bayaran RM ".number_format($transaksi->jumlah, 2)
@@ -63,11 +63,21 @@ class MesejWasap
         ]);
     }
 
+    /** Link resit tanpa login, sah 90 hari. */
+    public function pautanResit(Transaction $transaksi): string
+    {
+        return URL::temporarySignedRoute('resit.awam', now()->addDays(90), ['transaction' => $transaksi->id]);
+    }
+
+    /** 012-345 6789 -> 60123456789 */
+    public static function nombor(string $telefon): string
+    {
+        return preg_replace('/^0/', '60', preg_replace('/\D/', '', $telefon));
+    }
+
     private function pautan(string $telefon, array $perenggan): string
     {
-        // 012-345 6789 -> 60123456789
-        $nombor = preg_replace('/\D/', '', $telefon);
-        $nombor = preg_replace('/^0/', '60', $nombor);
+        $nombor = self::nombor($telefon);
 
         return "https://wa.me/{$nombor}?text=".rawurlencode(implode("\n\n", $perenggan));
     }

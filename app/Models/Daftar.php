@@ -21,6 +21,11 @@ class Daftar extends Model
         // 'how_know',
     ];
 
+    protected $hidden = ['password'];
+
+    // Password sentiasa di-hash sebelum masuk database
+    protected $casts = ['password' => 'hashed'];
+
     public function pelajar(): HasOne
     {
         return $this->hasOne(Pelajar::class, 'daftar_id');

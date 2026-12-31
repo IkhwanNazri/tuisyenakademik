@@ -8,9 +8,11 @@ use App\Models\Daftar;
 use App\Models\User;
 use App\Models\Transaction;
 use App\Services\SimulasiBayaran;
+use App\Services\WhatsappResit;
 use Tarsoft\Toyyibpay\ToyyibpayFacade;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -203,7 +205,7 @@ class DaftarController extends Controller
                 $daftar->delete();
                 return redirect('/daftar')
                     ->with('error', implode(' ', $validationErrors))
-                    ->withInput();
+                    ->withInput($request->except('password', 'password_confirmation'));
             }
 
             // Cipta bill Toyyibpay (Untuk Pelajar Baru sahaja)
@@ -358,12 +360,12 @@ class DaftarController extends Controller
                 
                 return redirect('/daftar')
                     ->with('error', $errorMessage)
-                    ->withInput();
+                    ->withInput($request->except('password', 'password_confirmation'));
             }
 
         } catch (ValidationException $e) {
             // Return dengan error validation yang mesra pengguna
-            return redirect('/daftar')->withErrors($e->errors())->withInput();
+            return redirect('/daftar')->withErrors($e->errors())->withInput($request->except('password', 'password_confirmation'));
         } catch (\Exception $e) {
             Log::error('Error dalam pendaftaran: ' . $e->getMessage());
             return redirect('/daftar')->with('error', 'Ralat dalam pendaftaran. Sila cuba lagi.');
@@ -403,13 +405,17 @@ class DaftarController extends Controller
                         $user = User::create([
                             'name' => $daftar->guardian_first_name . ' ' . ($daftar->guardian_last_name ?? ''),
                             'email' => $daftar->guardian_email,
-                            'password' => bcrypt($daftar->password),
+                            // Sudah di-hash semasa mendaftar
+                            'password' => $daftar->password ?: Str::random(32),
                             'role' => 'user',
                         ]);
                     }
                     
                     // Update transaction with user_id
                     $transaction->update(['user_id' => $user->id]);
+
+                    // Akaun sudah ada, jadi salinan password dalam pendaftaran tidak diperlukan lagi
+                    Daftar::whereKey($daftar->id)->toBase()->update(['password' => '']);
 
                     // 3. Cipta rekod Pelajar untuk QR Code
                     $exists = Pelajar::where('daftar_id', $daftar->id)->exists();
@@ -425,6 +431,9 @@ class DaftarController extends Controller
                 }
             }
             
+            // Selepas respons dihantar, supaya ibu bapa tidak menunggu WhatsApp
+            dispatch(fn () => app(WhatsappResit::class)->hantar($transaction))->afterResponse();
+
             if ($transaction->type === 'registration') {
                 return redirect('/login')->with('success', 'Pembayaran pendaftaran berjaya! Sila login dengan email dan password anda.');
             } else {
@@ -443,7 +452,7 @@ class DaftarController extends Controller
             
             return redirect('/daftar')
                 ->with('error', 'Pembayaran tidak berjaya. Sila cuba lagi.')
-                ->withInput();
+                ->withInput($request->except('password', 'password_confirmation'));
         }
     }
     
