@@ -37,74 +37,50 @@ class BayaranPendaftaranTest extends TestCase
         return $daftar;
     }
 
-    private function hidupkanWhatsapp(int $status = 200): void
-    {
-        config(['whatsapp.token' => 'token-ujian', 'whatsapp.phone_number_id' => '999']);
-        Http::fake([
-            '*toyyibpay.com/*' => Http::response([['billpaymentStatus' => 1]]),
-            'graph.facebook.com/*' => Http::response([], $status),
-        ]);
-    }
-
-    private function bilWhatsapp(): int
-    {
-        return Http::recorded(fn ($r) => str_contains($r->url(), 'graph.facebook.com'))->count();
-    }
-
     public function test_password_di_hash_dan_masih_boleh_login_selepas_bayar(): void
     {
         Http::fake(['*' => Http::response([['billpaymentStatus' => 1]])]);
         $daftar = $this->pendaftaran();
         $this->assertNotSame('rahsia-123', DB::table('daftars')->value('password'));
 
-        $this->get('/toyyibpay/callback?status_id=1&billcode=BIL1')->assertRedirect('/login');
+        $this->get('/toyyibpay/callback?status_id=1&billcode=BIL1')->assertRedirectContains('/bayaran-berjaya/');
 
         $this->assertSame('', DB::table('daftars')->where('id', $daftar->id)->value('password'));
         $this->post('/login', ['email' => 'ibu@example.test', 'password' => 'rahsia-123']);
         $this->assertAuthenticatedAs(User::firstWhere('email', 'ibu@example.test'));
-        $this->assertSame(0, $this->bilWhatsapp()); // tiada token = tiada mesej
     }
 
-    public function test_resit_dihantar_sekali_walaupun_callback_dua_kali(): void
+    public function test_page_berjaya_ada_link_resit_yang_boleh_dibuka(): void
     {
-        $this->hidupkanWhatsapp();
+        Http::fake(['*' => Http::response([['billpaymentStatus' => 1]])]);
         $this->pendaftaran();
 
-        $this->get('/toyyibpay/callback?status_id=1&billcode=BIL1');
-        $this->post('/toyyibpay/callback', ['status' => 1, 'billcode' => 'BIL1']);
+        $page = $this->get('/toyyibpay/callback?status_id=1&billcode=BIL1')->headers->get('Location');
+        $this->withoutVite()->get($page)->assertOk()->assertInertia(fn ($p) => $p
+            ->component('Bayaran/Berjaya', false)
+            ->where('jumlah', 80)
+            ->where('pautanWasap', fn ($pautan) => str_starts_with($pautan, 'https://wa.me/?text=')));
 
-        $this->assertSame(1, $this->bilWhatsapp());
-        Http::assertSent(fn ($r) => str_contains($r->url(), 'graph.facebook.com')
-            && $r['to'] === '60123456789'
-            && $r['template']['components'][0]['parameters'][1]['text'] === '80.00');
-
-        $pautan = Http::recorded(fn ($r) => str_contains($r->url(), 'graph'))->first()[0]['template']['components'][0]['parameters'][4]['text'];
-        $this->get($pautan)->assertOk();
+        $this->get(app(\App\Services\MesejWasap::class)->pautanResit(Transaction::first()))->assertOk();
+        $this->get('/bayaran-berjaya/1')->assertForbidden(); // tanpa tandatangan
     }
 
-    public function test_whatsapp_gagal_tidak_menjejaskan_bayaran_dan_boleh_dicuba_lagi(): void
+    public function test_bayaran_palsu_ditolak(): void
     {
-        $this->hidupkanWhatsapp(500);
-        $this->pendaftaran();
-
-        $this->get('/toyyibpay/callback?status_id=1&billcode=BIL1')->assertRedirect('/login');
-        $this->assertSame('success', Transaction::first()->status);
-
-        // Cubaan seterusnya masih dibenarkan kerana yang pertama gagal
-        $this->assertNull(DB::table('transactions')->value('resit_dihantar_pada'));
-        $this->assertSame(1, $this->bilWhatsapp());
-    }
-
-    public function test_bayaran_palsu_tidak_menghantar_resit(): void
-    {
-        config(['whatsapp.token' => 't', 'whatsapp.phone_number_id' => '9']);
         Http::fake(['*' => Http::response([])]);
         $this->pendaftaran();
 
-        $this->get('/toyyibpay/callback?status_id=1&billcode=BIL1');
+        $this->get('/toyyibpay/callback?status_id=1&billcode=BIL1')->assertRedirect('/daftar');
 
         $this->assertSame('pending', Transaction::first()->status);
-        $this->assertSame(0, $this->bilWhatsapp());
+    }
+
+    public function test_bot_dan_pilihan_kelas(): void
+    {
+        $this->get('/')->assertOk()->assertSee('id="bot-kelas"', false)->assertSee('Tahun 5 \u0026 6', false);
+        $this->withoutVite();
+        $this->get('/daftar?kelas='.urlencode('Tahun 5 & 6'))->assertInertia(fn ($p) => $p->where('kelasDipilih', 'Tahun 5 & 6'));
+        $this->get('/daftar?kelas=TiadaKelas')->assertInertia(fn ($p) => $p->where('kelasDipilih', ''));
     }
 
     public function test_migration_membersihkan_password_lama(): void

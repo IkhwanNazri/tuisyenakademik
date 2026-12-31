@@ -37,6 +37,11 @@ Route::get('/resit/{transaction}', [TransactionController::class, 'resitAwam'])
     ->middleware('signed')
     ->name('resit.awam');
 
+// Selepas bayaran berjaya: buka atau simpan resit
+Route::get('/bayaran-berjaya/{transaction}', [TransactionController::class, 'berjaya'])
+    ->middleware('signed')
+    ->name('bayaran.berjaya');
+
 // 4. TOYYIBPAY & TRANSAKSI
 Route::match(['get', 'post'], '/toyyibpay/callback', [DaftarController::class, 'callback'])->name('toyyibpay.callback');
 Route::get('/bayar/{bill_code}', [DaftarController::class, 'redirectPayment'])->name('toyyibpay.bayar');

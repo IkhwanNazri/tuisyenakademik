@@ -11,6 +11,7 @@ use App\Models\Daftar;
 use App\Models\Pelajar;
 use Tarsoft\Toyyibpay\ToyyibpayFacade;
 use Illuminate\Support\Facades\Log;
+use App\Services\MesejWasap;
 use App\Services\YuranBulanan;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -49,6 +50,20 @@ class TransactionController extends Controller
 
         return Pdf::loadView('pdf.receipt', compact('transaction'))
             ->stream('resit-pembayaran-'.$transaction->id.'.pdf');
+    }
+
+    /** Dibuka selepas Toyyibpay sahkan bayaran (link bertandatangan, tanpa login). */
+    public function berjaya(Transaction $transaction, MesejWasap $wasap)
+    {
+        abort_unless($transaction->status === 'success', 404);
+
+        return Inertia::render('Bayaran/Berjaya', [
+            'jumlah' => (float) $transaction->jumlah,
+            'keterangan' => $transaction->keterangan(),
+            'pelajar' => $transaction->daftar?->student_name ?? '',
+            'pautanResit' => $wasap->pautanResit($transaction),
+            'pautanWasap' => $wasap->simpanResit($transaction),
+        ]);
     }
 
     /**

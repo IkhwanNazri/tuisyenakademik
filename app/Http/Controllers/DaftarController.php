@@ -8,7 +8,6 @@ use App\Models\Daftar;
 use App\Models\User;
 use App\Models\Transaction;
 use App\Services\SimulasiBayaran;
-use App\Services\WhatsappResit;
 use Tarsoft\Toyyibpay\ToyyibpayFacade;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -19,9 +18,11 @@ use Inertia\Inertia;
 class DaftarController extends Controller
 {
     /** Borang pendaftaran awam (Vue). */
-    public function create()
+    public function create(Request $request)
     {
         return Inertia::render('Daftar/Index', [
+            // Pilihan daripada bot di laman utama: /daftar?kelas=Tingkatan 1
+            'kelasDipilih' => collect(config('pakej.kelas'))->firstWhere('nama', $request->query('kelas'))['nama'] ?? '',
             'sesi' => config('pakej.sesi'),
             'senaraiKelas' => config('pakej.kelas'),
         ]);
@@ -431,15 +432,9 @@ class DaftarController extends Controller
                 }
             }
             
-            // Selepas respons dihantar, supaya ibu bapa tidak menunggu WhatsApp
-            dispatch(fn () => app(WhatsappResit::class)->hantar($transaction))->afterResponse();
+            // Page resit: buka PDF atau simpan ke WhatsApp sendiri (percuma, tanpa API)
+            return redirect()->temporarySignedRoute('bayaran.berjaya', now()->addDay(), ['transaction' => $transaction->id]);
 
-            if ($transaction->type === 'registration') {
-                return redirect('/login')->with('success', 'Pembayaran pendaftaran berjaya! Sila login dengan email dan password anda.');
-            } else {
-                return redirect('/dashboard')->with('success', 'Pembayaran berjaya! Terima kasih.');
-            }
-            
         } else {
             // 3 = gagal. Status lain kekal pending, dan bayaran yang sudah berjaya tidak diubah.
             if ($statusId == 3 && $transaction->status !== 'success') {

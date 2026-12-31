@@ -69,15 +69,20 @@ class MesejWasap
         return URL::temporarySignedRoute('resit.awam', now()->addDays(90), ['transaction' => $transaksi->id]);
     }
 
-    /** 012-345 6789 -> 60123456789 */
-    public static function nombor(string $telefon): string
+    /** Ibu bapa simpan resit sendiri: WhatsApp terbuka, mereka pilih nama penerima. */
+    public function simpanResit(Transaction $transaksi): string
     {
-        return preg_replace('/^0/', '60', preg_replace('/\D/', '', $telefon));
+        return 'https://wa.me/?text='.rawurlencode(implode("\n\n", [
+            'Resit '.self::NAMA_PUSAT.': '.$transaksi->keterangan().', RM '.number_format($transaksi->jumlah, 2),
+            $this->pautanResit($transaksi),
+        ]));
     }
 
     private function pautan(string $telefon, array $perenggan): string
     {
-        $nombor = self::nombor($telefon);
+        // 012-345 6789 -> 60123456789
+        $nombor = preg_replace('/\D/', '', $telefon);
+        $nombor = preg_replace('/^0/', '60', $nombor);
 
         return "https://wa.me/{$nombor}?text=".rawurlencode(implode("\n\n", $perenggan));
     }

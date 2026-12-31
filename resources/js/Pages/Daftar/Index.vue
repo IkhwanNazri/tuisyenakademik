@@ -14,13 +14,14 @@ import { semakLangkah, langkahBagiRalat } from './semakan.js'
 const props = defineProps({
     sesi: { type: Number, required: true },
     senaraiKelas: { type: Array, required: true },
+    kelasDipilih: { type: String, default: '' }, // dari bot di laman utama
 })
 
 const JUMLAH_LANGKAH = 3
 const logo = '/images/logo-pwa.webp'
 
 const form = useForm({
-    kelas: '',
+    kelas: props.kelasDipilih,
     student_name: '', mykid: '', umur: '', gender: '',
     guardian_first_name: '', guardian_mobile: '', alamat: '', guardian_email: '',
     password: '', password_confirmation: '',

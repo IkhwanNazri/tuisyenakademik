@@ -234,8 +234,11 @@ section {
 
 <body class="bg-grid">
 
-    <div class="glow-blob bg-indigo-400 top-[-100px] left-[-100px] animate-pulse"></div>
-    <div class="glow-blob bg-pink-400 bottom-[-100px] right-[-100px] opacity-20"></div>
+    {{-- Dipotong di sini supaya hiasan tidak melebarkan skrin telefon --}}
+    <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div class="glow-blob bg-indigo-400 top-[-100px] left-[-100px] animate-pulse"></div>
+        <div class="glow-blob bg-pink-400 bottom-[-100px] right-[-100px] opacity-20"></div>
+    </div>
 
     <header class="fixed top-0 w-full z-50 px-4 py-4 md:px-6 md:py-6">
         <nav
@@ -876,6 +879,8 @@ section {
     </div>
 </div>
 </div>
+
+@include('components.bot-kelas')
 
 <div id="modalJadual" class="fixed inset-0 z-[9999] hidden flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
     <div class="relative bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl transition-all transform scale-95" id="modalContent">
