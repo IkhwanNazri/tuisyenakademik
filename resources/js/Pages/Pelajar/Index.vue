@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 import HalamanCrud from '../../Components/HalamanCrud.vue'
-import { jadiPilihan } from '../../composables/format.js'
+import PautanWasap from '../../Components/PautanWasap.vue'
+import { jadiPilihan, rm } from '../../composables/format.js'
 
 // Data datang dari Admin\PelajarController@index
 const props = defineProps({
@@ -20,6 +21,7 @@ const lajur = [
     { kunci: 'nama', label: 'Nama' },
     { kunci: 'kelas', label: 'Kelas' },
     { kunci: 'darjah', label: 'Darjah' },
+    { kunci: 'baki', label: 'Yuran bulan ini' },
 ]
 
 const medan = computed(() => [
@@ -37,7 +39,13 @@ const medan = computed(() => [
         <template #sel-nama="{ baris }">
             <span class="font-semibold text-purple-800 dark:text-purple-300">{{ baris.nama }}</span>
         </template>
+        <template #sel-baki="{ baris }">
+            <span v-if="baris.baki === null">-</span>
+            <span v-else-if="baris.baki > 0" class="whitespace-nowrap font-medium text-amber-700 dark:text-amber-400">Baki {{ rm(baris.baki) }}</span>
+            <span v-else class="font-medium text-green-700 dark:text-green-400">Selesai</span>
+        </template>
         <template #tindakan="{ baris }">
+            <PautanWasap :href="baris.wasap" label="Ingatkan" />
             <a :href="`/pelajar/${baris.id}/qr`" target="_blank" class="rounded-lg px-2.5 py-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-white/5">QR</a>
         </template>
     </HalamanCrud>

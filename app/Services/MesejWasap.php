@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Daftar;
+use App\Models\Transaction;
+use App\Models\User;
+use Illuminate\Support\Facades\URL;
+
+/**
+ * Link wa.me (percuma): admin tekan, WhatsApp terbuka dengan mesej siap ditulis.
+ * Admin sendiri yang tekan hantar. Ubah ayat mesej di sini sahaja.
+ */
+class MesejWasap
+{
+    private const NAMA_PUSAT = 'Pusat Tuisyen Akademik Terbilang';
+
+    public function linkPassword(Daftar $daftar, User $user): string
+    {
+        $pautan = URL::temporarySignedRoute('akaun.password', now()->addDays(7), [
+            'user' => $user->id,
+            'cop' => sha1($user->password), // link mati sebaik password ditukar
+        ]);
+
+        return $this->pautan($daftar->guardian_mobile, [
+            "Salam {$user->name}. Akaun ".self::NAMA_PUSAT." untuk {$daftar->student_name} sudah sedia.",
+            "Tetapkan password di sini (sah 7 hari):\n{$pautan}",
+            "Emel login: {$user->email}",
+        ]);
+    }
+
+    /** Resit untuk bayaran yang berjaya. */
+    public function resit(Transaction $transaksi): ?string
+    {
+        $daftar = $transaksi->daftar;
+
+        if (! $daftar || $transaksi->status !== 'success' || $transaksi->jumlah <= 0) {
+            return null;
+        }
+
+        $pautan = URL::temporarySignedRoute('resit.awam', now()->addDays(90), ['transaction' => $transaksi->id]);
+
+        return $this->pautan($daftar->guardian_mobile, [
+            "Salam {$daftar->guardian_first_name}. Bayaran RM ".number_format($transaksi->jumlah, 2)
+                ." untuk {$daftar->student_name} ({$transaksi->keterangan()}) telah diterima. Terima kasih.",
+            "Resit (sah 90 hari):\n{$pautan}",
+            self::NAMA_PUSAT,
+        ]);
+    }
+
+    /**
+     * Peringatan yuran yang belum habis dibayar.
+     *
+     * @param  array  $status  hasil YuranBulanan::semak()
+     */
+    public function peringatan(Daftar $daftar, array $status): string
+    {
+        return $this->pautan($daftar->guardian_mobile, [
+            "Salam {$daftar->guardian_first_name}. Yuran {$status['bulan']} {$status['tahun']} untuk {$status['nama']}"
+                .' masih berbaki RM '.number_format($status['baki'], 2).'.',
+            "Boleh bayar di sini:\n".route('login'),
+            'Abaikan mesej ini jika sudah bayar. Terima kasih. '.self::NAMA_PUSAT,
+        ]);
+    }
+
+    private function pautan(string $telefon, array $perenggan): string
+    {
+        // 012-345 6789 -> 60123456789
+        $nombor = preg_replace('/\D/', '', $telefon);
+        $nombor = preg_replace('/^0/', '60', $nombor);
+
+        return "https://wa.me/{$nombor}?text=".rawurlencode(implode("\n\n", $perenggan));
+    }
+}

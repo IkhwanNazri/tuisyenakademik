@@ -8,10 +8,10 @@ use App\Models\Kelas;
 use App\Models\Pelajar;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\MesejWasap;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -100,7 +100,7 @@ class PendaftaranController extends Controller
      * Pelajar sedia ada: admin buka akaun, ibu bapa tetapkan password sendiri melalui link.
      * Jika akaun sudah ada, link baru sahaja dibuat.
      */
-    public function bukaAkaun(Daftar $daftar): RedirectResponse
+    public function bukaAkaun(Daftar $daftar, MesejWasap $wasap): RedirectResponse
     {
         $user = User::where('email', $daftar->guardian_email)->first();
 
@@ -123,7 +123,7 @@ class PendaftaranController extends Controller
 
         return back()->with([
             'success' => "Akaun {$user->name} sedia. Hantar link password kepada ibu bapa.",
-            'pautanAkaun' => $this->pautanWasap($daftar, $user),
+            'pautanAkaun' => $wasap->linkPassword($daftar, $user),
         ]);
     }
 
@@ -158,24 +158,6 @@ class PendaftaranController extends Controller
             'kelas' => $daftar->kelas,
             'kelas_id' => Kelas::where('nama', $daftar->kelas)->value('id'),
         ]);
-    }
-
-    /** Link wa.me (percuma): admin tekan, WhatsApp terbuka dengan mesej siap ditulis. */
-    private function pautanWasap(Daftar $daftar, User $user): string
-    {
-        $pautan = URL::temporarySignedRoute('akaun.password', now()->addDays(7), [
-            'user' => $user->id,
-            'cop' => sha1($user->password), // link mati sebaik password ditukar
-        ]);
-
-        $mesej = "Salam {$user->name}. Akaun Pusat Tuisyen Akademik Terbilang untuk {$daftar->student_name} sudah sedia.\n\n"
-            ."Tetapkan password di sini (sah 7 hari):\n{$pautan}\n\nEmel login: {$user->email}";
-
-        // 012-345 6789 -> 60123456789
-        $telefon = preg_replace('/\D/', '', $daftar->guardian_mobile);
-        $telefon = preg_replace('/^0/', '60', $telefon);
-
-        return "https://wa.me/{$telefon}?text=".rawurlencode($mesej);
     }
 
     private function sahkan(Request $request): array

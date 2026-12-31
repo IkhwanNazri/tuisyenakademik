@@ -26,6 +26,17 @@ class Transaction extends Model
         'tarikh' => 'datetime',
     ];
 
+    /** Contoh: "Yuran Januari 2027" */
+    public function keterangan(): string
+    {
+        return match ($this->type) {
+            'monthly' => trim("Yuran {$this->bulan} {$this->tahun}"),
+            'registration' => 'Pendaftaran',
+            'module' => 'Buku & Modul',
+            default => 'Lain-lain',
+        };
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

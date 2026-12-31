@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Daftar;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\MesejWasap;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -18,13 +19,13 @@ class TransaksiController extends Controller
 {
     private const STATUS = ['success', 'pending', 'failed'];
 
-    public function index(Request $request): Response
+    public function index(Request $request, MesejWasap $wasap): Response
     {
         $cari = trim((string) $request->query('cari', ''));
         $status = $request->query('status', 'semua');
 
         $senarai = Transaction::query()
-            ->with('daftar:id,student_name')
+            ->with('daftar:id,student_name,guardian_first_name,guardian_mobile')
             ->when($cari !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('bill_code', 'like', "%{$cari}%")
                 ->orWhereHas('daftar', fn ($q) => $q->where('student_name', 'like', "%{$cari}%"))))
@@ -36,6 +37,7 @@ class TransaksiController extends Controller
                 ...$t->only(['id', 'daftar_id', 'type', 'bulan', 'tahun', 'kelas', 'jumlah', 'bill_code', 'status']),
                 'pelajar' => $t->daftar?->student_name,
                 'tarikh' => $t->tarikh?->format('Y-m-d'),
+                'wasap' => $wasap->resit($t),
             ]);
 
         return Inertia::render('Transaksi/Index', [
@@ -80,7 +82,7 @@ class TransaksiController extends Controller
     {
         $data = $request->validate([
             'daftar_id' => ['required', 'exists:daftars,id'],
-            'type' => ['required', Rule::in(['registration', 'monthly'])],
+            'type' => ['required', Rule::in(['registration', 'monthly', 'module', 'other'])],
             'bulan' => ['nullable', 'required_if:type,monthly', 'string', 'max:20'],
             'tahun' => ['nullable', 'required_if:type,monthly', 'integer', 'between:2020,2100'],
             'jumlah' => ['required', 'numeric', 'min:0', 'max:999999'],

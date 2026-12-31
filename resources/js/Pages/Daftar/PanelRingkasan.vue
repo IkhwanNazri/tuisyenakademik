@@ -1,33 +1,90 @@
 <script setup>
+import { computed } from 'vue'
 import CountUp from '../../Components/CountUp.vue'
 import BintangLapan from './BintangLapan.vue'
 import JalurMinggu from './JalurMinggu.vue'
 
-// Panel kiri (desktop): bintang logo dengan jumlah bayaran, dan kelas yang dipilih.
-defineProps({
+// Panel kanan (desktop): kad pelajar yang terisi sendiri semasa borang diisi.
+const props = defineProps({
     kelas: { type: Object, default: null },
+    namaPelajar: { type: String, default: '' },
     bayaran: { type: Number, required: true },
-    labelBayaran: { type: String, required: true },
     putaran: { type: Number, required: true },
+    sesi: { type: Number, required: true },
 })
 
 const logo = '/images/logo-pwa.webp'
+
+const pecahan = computed(() => [
+    { label: 'Pendaftaran', nilai: props.kelas?.pendaftaran ?? 0 },
+    { label: 'Buku & Modul', nilai: props.kelas?.modul ?? 0 },
+    { label: 'Yuran bulan pertama', nilai: props.kelas?.yuran ?? 0 },
+])
 </script>
 
 <template>
-    <aside class="squircle [--jejari:36px] flex flex-col bg-[#373A96] p-8 text-white">
-        <a href="/" class="w-fit"><img :src="logo" alt="Pusat Tuisyen Akademik Terbilang" class="h-20 brightness-0 invert" /></a>
-
-        <BintangLapan :putaran="putaran" class="mx-auto my-auto aspect-square w-full max-w-[280px] text-[#FFD84D]">
-            <p class="text-5xl font-semibold tracking-[-.03em] text-white">RM<CountUp :ke="bayaran" :tempoh="600" /></p>
-            <p class="mx-auto mt-2 max-w-[130px] text-sm text-white/85">{{ labelBayaran }}</p>
-        </BintangLapan>
-
-        <div v-if="kelas">
-            <p class="text-2xl font-semibold tracking-[-.02em]">{{ kelas.nama }}</p>
-            <JalurMinggu :hari="kelas.hari" gelap class="mt-4" />
-            <p class="mt-3 text-sm text-white/85">{{ kelas.masa }}</p>
+    <aside class="squircle [--jejari:36px] relative isolate flex flex-col justify-between overflow-hidden bg-[#373A96] p-8 text-white">
+        <!-- Bintang logo sebagai hiasan: berpusing setiap kali langkah bertukar -->
+        <div class="pointer-events-none absolute -right-[220px] top-44 -z-10 size-[440px]" aria-hidden="true">
+            <div class="absolute inset-0"><BintangLapan :putaran="putaran" class="size-full text-[#FFD84D]" /></div>
+            <div class="absolute inset-[14%]"><BintangLapan :putaran="-putaran" class="size-full text-white/40" /></div>
+            <div class="absolute inset-[28%]"><BintangLapan :putaran="putaran" class="size-full text-white/25" /></div>
         </div>
-        <p v-else class="text-lg text-white/85">Pilih kelas untuk lihat jadual dan jumlah bayaran.</p>
+
+        <div>
+            <a href="/" class="block w-fit"><img :src="logo" alt="Pusat Tuisyen Akademik Terbilang" class="h-20 brightness-0 invert" /></a>
+            <p class="mt-8 max-w-[11ch] text-4xl font-semibold leading-[1.1] tracking-[-.03em]">Jom belajar sama-sama.</p>
+        </div>
+
+        <!-- KAD PELAJAR -->
+        <div class="kad-pelajar squircle [--jejari:28px] mt-8 bg-white text-[#23256B]">
+            <div class="p-6">
+                <p class="line-clamp-2 break-words text-2xl font-semibold leading-tight tracking-[-.02em]" :class="{ 'text-[#74779C]': !namaPelajar }">
+                    {{ namaPelajar || 'Nama pelajar' }}
+                </p>
+                <p class="mt-1 text-[#55588A]">{{ kelas ? `${kelas.nama}, sesi ${sesi}` : 'Belum pilih kelas' }}</p>
+
+                <JalurMinggu :hari="kelas?.hari ?? []" class="mt-5" />
+                <p class="mt-2 min-h-5 text-sm font-medium">{{ kelas?.masa }}</p>
+            </div>
+
+            <div class="garis-koyak" aria-hidden="true"></div>
+
+            <div class="p-6">
+                <dl class="space-y-1.5 text-sm">
+                    <div v-for="p in pecahan" :key="p.label" class="flex justify-between">
+                        <dt class="text-[#55588A]">{{ p.label }}</dt>
+                        <dd>RM<CountUp :ke="p.nilai" :tempoh="500" /></dd>
+                    </div>
+                </dl>
+                <div class="mt-4 flex items-end justify-between">
+                    <p class="pb-1 text-sm font-medium">Jumlah bayaran</p>
+                    <p class="text-4xl font-semibold leading-none tracking-[-.03em]">RM<CountUp :ke="bayaran" :tempoh="600" /></p>
+                </div>
+            </div>
+        </div>
     </aside>
 </template>
+
+<style scoped>
+.kad-pelajar { box-shadow: 0 24px 48px -20px rgba(16, 17, 60, .6); }
+
+/* Garis koyak tiket: putus-putus dengan takuk bulat di kiri dan kanan */
+.garis-koyak {
+    position: relative;
+    margin: 0 22px;
+    border-top: 2px dashed #C5C9E8;
+}
+.garis-koyak::before,
+.garis-koyak::after {
+    content: '';
+    position: absolute;
+    top: -13px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #373A96;
+}
+.garis-koyak::before { left: -34px; }
+.garis-koyak::after { right: -34px; }
+</style>

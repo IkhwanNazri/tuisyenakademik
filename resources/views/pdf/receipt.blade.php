@@ -162,7 +162,7 @@
 
         <div class="amount-section">
             <div class="amount-label">JUMLAH BAYARAN</div>
-            <div class="amount-value">RM {{ number_format($transaction->harga_kelas, 2) }}</div>
+            <div class="amount-value">RM {{ number_format($transaction->jumlah, 2) }}</div>
         </div>
 
         <div class="info-section">
@@ -173,7 +173,7 @@
             </div>
             <div class="info-row">
                 <span class="info-label">Jenis:</span>
-                <span class="info-value">Yuran Bulanan</span>
+                <span class="info-value">{{ $transaction->keterangan() }}</span>
             </div>
         </div>
 

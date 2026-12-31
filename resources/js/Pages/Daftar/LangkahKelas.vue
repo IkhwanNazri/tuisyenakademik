@@ -15,7 +15,7 @@ defineProps({
 <template>
     <!-- Vue Bits ClickSpark: percikan bintang di tempat kad ditekan -->
     <ClickSpark :spark-color="['#FFD84D', '#373A96']" shape="star" :spark-size="12" :spark-radius="34" :spark-count="8">
-        <p class="squircle [--jejari:18px] bg-white p-4 text-sm">
+        <p class="squircle [--jejari:18px] bg-[#FFF3C4] p-4 text-sm">
             Borang ini untuk pelajar baru. Sudah belajar di sini?
             <a href="/login" class="font-semibold underline underline-offset-4">Log masuk</a>,
             atau minta link akaun daripada admin.

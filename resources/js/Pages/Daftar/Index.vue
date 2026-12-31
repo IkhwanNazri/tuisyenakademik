@@ -29,7 +29,6 @@ const form = useForm({
 // ---------- Kelas & bayaran ----------
 const kelas = computed(() => props.senaraiKelas.find((k) => k.nama === form.kelas) ?? null)
 const bayaran = computed(() => kelas.value?.jumlah ?? 0)
-const labelBayaran = 'Bayar Sekarang (Full Package)'
 
 // ---------- Langkah ----------
 const langkah = ref(1)
@@ -98,22 +97,17 @@ const hantar = () => {
         <link head-key="lexend" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap" />
     </Head>
 
-    <div class="halaman-daftar min-h-[100dvh] bg-[#E6E9F8] text-[#23256B] lg:grid lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)] lg:gap-4 lg:p-4">
-        <PanelRingkasan
-            class="sticky top-4 hidden h-[calc(100dvh-2rem)] min-h-[600px] lg:flex"
-            :kelas="kelas" :bayaran="bayaran" :label-bayaran="labelBayaran" :putaran="(langkah - 1) * 45"
-        />
-
+    <div class="halaman-daftar flex min-h-[100dvh] flex-col bg-[#E6E9F8] text-[#23256B] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] lg:gap-4 lg:p-4">
         <!-- Kepala: telefon & tablet -->
-        <header class="flex items-center justify-between bg-[#373A96] px-5 py-3 text-white lg:hidden">
+        <header class="flex items-center justify-between bg-[#373A96] px-5 pb-10 pt-4 text-white lg:hidden">
             <a href="/"><img :src="logo" alt="Pusat Tuisyen Akademik Terbilang" class="h-14 brightness-0 invert" /></a>
             <BintangLapan :putaran="(langkah - 1) * 45" class="size-14 text-[#FFD84D]">
                 <span class="text-sm font-semibold text-white" :aria-label="`Langkah ${langkah} daripada 3`">{{ langkah }}/3</span>
             </BintangLapan>
         </header>
 
-        <main class="mx-auto flex w-full max-w-3xl flex-col px-4 sm:px-8">
-            <div class="flex-1 pb-8 pt-7 lg:pt-10">
+        <main class="lembaran relative -mt-6 flex w-full flex-1 flex-col bg-white px-4 sm:px-8 lg:mt-0 lg:min-h-[calc(100dvh-2rem)] xl:px-14">
+            <div class="flex-1 mx-auto w-full max-w-3xl pb-8 pt-8 lg:pt-12">
                 <h1 class="text-3xl font-semibold leading-tight tracking-[-.025em] sm:text-4xl">{{ tajuk }}</h1>
                 <p class="mt-2 text-[#55588A]">{{ nota }}</p>
 
@@ -141,7 +135,7 @@ const hantar = () => {
             </div>
 
             <!-- Bar tindakan: sentiasa di bawah skrin -->
-            <div class="bar-tindakan squircle [--jejari:28px] sticky bottom-3 z-10 mb-3 flex items-center gap-2 p-2.5 lg:ml-auto">
+            <div class="bar-tindakan squircle [--jejari:28px] sticky bottom-3 z-10 mb-3 flex items-center gap-2 p-2.5 lg:ml-auto lg:mr-[max(0px,calc((100%-48rem)/2))]">
                 <div class="min-w-0 flex-1 pl-3 lg:hidden">
                     <p class="text-xl font-semibold leading-tight">RM<CountUp :ke="bayaran" :tempoh="600" /></p>
                     <p class="truncate text-xs text-[#474A7D]">{{ kelas?.nama ?? 'Belum pilih kelas' }}</p>
@@ -156,6 +150,11 @@ const hantar = () => {
                 </button>
             </div>
         </main>
+
+        <PanelRingkasan
+            class="sticky top-4 hidden h-[calc(100dvh-2rem)] min-h-[760px] lg:flex"
+            :kelas="kelas" :nama-pelajar="form.student_name" :bayaran="bayaran" :putaran="(langkah - 1) * 45" :sesi="sesi"
+        />
     </div>
 </template>
 
@@ -164,6 +163,15 @@ const hantar = () => {
 .squircle { border-radius: var(--jejari, 24px); }
 @supports (corner-shape: squircle) {
     .squircle { border-radius: calc(var(--jejari, 24px) * 1.7); corner-shape: squircle; }
+}
+
+/* Lembaran borang: naik menutup kepala di telefon, kad penuh di desktop */
+.halaman-daftar .lembaran { border-radius: 32px 32px 0 0; }
+@media (min-width: 1024px) {
+    .halaman-daftar .lembaran { border-radius: 36px; }
+    @supports (corner-shape: squircle) {
+        .halaman-daftar .lembaran { border-radius: 61px; corner-shape: squircle; }
+    }
 }
 
 .halaman-daftar { font-family: 'Lexend', system-ui, sans-serif; }

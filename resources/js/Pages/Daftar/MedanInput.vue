@@ -19,9 +19,9 @@ const komponen = computed(() => {
 })
 
 const gaya = computed(() => [
-    'squircle [--jejari:16px] w-full border-2 bg-white px-4 py-3 text-base text-[#23256B] outline-none transition-colors',
-    'placeholder:text-[#74779C] focus:border-[#373A96] focus:ring-4 focus:ring-[#373A96]/15',
-    props.ralat ? 'border-[#C62F4B]' : 'border-[#D9DCF0]',
+    'squircle [--jejari:16px] w-full border-2 bg-[#F3F4FC] px-4 py-3 text-base text-[#23256B] outline-none transition-colors',
+    'placeholder:text-[#74779C] focus:border-[#373A96] focus:bg-white focus:ring-4 focus:ring-[#373A96]/15',
+    props.ralat ? 'border-[#C62F4B]' : 'border-transparent hover:border-[#C5C9E8]',
 ])
 
 const atribut = computed(() => ({

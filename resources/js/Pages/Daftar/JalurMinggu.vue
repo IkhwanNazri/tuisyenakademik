@@ -2,7 +2,6 @@
 // Jalur Isnin-Sabtu: hari kelas dicat macam pen highlighter.
 defineProps({
     hari: { type: Array, required: true }, // contoh: ['Isnin', 'Selasa']
-    gelap: { type: Boolean, default: false }, // true = atas latar indigo
 })
 
 const MINGGU = [
@@ -24,7 +23,7 @@ const MINGGU = [
                 class="rounded-lg py-1.5 text-center text-xs transition-colors duration-300"
                 :class="hari.includes(h.nama)
                     ? 'bg-[#FFD84D] font-semibold text-[#23256B]'
-                    : gelap ? 'bg-white/10 text-white/70' : 'bg-[#EEF0FA] text-[#62658F]'"
+                    : 'bg-[#DFE2F3] text-[#55588A]'"
             >
                 {{ h.ringkas }}
             </span>

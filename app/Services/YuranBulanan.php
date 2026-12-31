@@ -70,6 +70,25 @@ class YuranBulanan
     }
 
     /**
+     * Status bulan ini bagi satu pendaftaran. Null jika pendaftaran belum selesai.
+     */
+    public function semakBulanIni(int $daftarId): ?array
+    {
+        $pendaftaran = Transaction::with('daftar.pelajar')
+            ->where('daftar_id', $daftarId)
+            ->where('type', 'registration')
+            ->where('status', 'success')
+            ->oldest()
+            ->first();
+
+        if (! $pendaftaran?->daftar) {
+            return null;
+        }
+
+        return $this->semak($this->maklumatAnak($pendaftaran), self::BULAN[now()->month - 1], now()->year);
+    }
+
+    /**
      * Yuran bulan ini yang belum habis dibayar (untuk popup di dashboard).
      */
     public function tertunggakBulanIni(User $user): array

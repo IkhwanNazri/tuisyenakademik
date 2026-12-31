@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import HalamanCrud from '../../Components/HalamanCrud.vue'
 import LencanaStatus from '../../Components/LencanaStatus.vue'
+import PautanWasap from '../../Components/PautanWasap.vue'
 import { jadiPilihan, rm } from '../../composables/format.js'
 
 // Data datang dari Admin\TransaksiController@index
@@ -16,7 +17,7 @@ const BULAN = [
     'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun',
     'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember',
 ]
-const JENIS = { registration: 'Pendaftaran', monthly: 'Yuran bulanan' }
+const JENIS = { registration: 'Pendaftaran', monthly: 'Yuran bulanan', module: 'Buku & Modul', other: 'Lain-lain' }
 
 const ringkasan = computed(() => [
     { label: 'Jumlah transaksi', nilai: props.jumlah.semua },
@@ -74,5 +75,6 @@ const medan = computed(() => [
         </template>
         <template #sel-jumlah="{ baris }">{{ rm(baris.jumlah) }}</template>
         <template #sel-status="{ baris }"><LencanaStatus :status="baris.status" /></template>
+        <template #tindakan="{ baris }"><PautanWasap :href="baris.wasap" label="Hantar resit" /></template>
     </HalamanCrud>
 </template>

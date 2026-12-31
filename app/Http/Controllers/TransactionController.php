@@ -31,10 +31,24 @@ class TransactionController extends Controller
     public function generateReceipt($id)
     {
         $transaction = Transaction::with('user')->findOrFail($id);
+
+        // Resit ada nama dan emel: hanya pemilik atau staf
+        if (Auth::id() !== $transaction->user_id && ! Auth::user()->isStaff()) {
+            abort(403);
+        }
         
         $pdf = Pdf::loadView('pdf.receipt', compact('transaction'));
         
         return $pdf->stream('resit-pembayaran-' . $transaction->id . '.pdf');
+    }
+
+    /** Resit melalui link WhatsApp (link bertandatangan, tanpa login). */
+    public function resitAwam(Transaction $transaction)
+    {
+        abort_unless($transaction->status === 'success', 404);
+
+        return Pdf::loadView('pdf.receipt', compact('transaction'))
+            ->stream('resit-pembayaran-'.$transaction->id.'.pdf');
     }
 
     /**

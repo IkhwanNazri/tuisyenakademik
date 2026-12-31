@@ -32,9 +32,18 @@ Route::get('/akaun/{user}/password', [\App\Http\Controllers\Auth\NewPasswordCont
     ->middleware('signed')
     ->name('akaun.password');
 
+// Link WhatsApp daripada admin: resit tanpa perlu login
+Route::get('/resit/{transaction}', [TransactionController::class, 'resitAwam'])
+    ->middleware('signed')
+    ->name('resit.awam');
+
 // 4. TOYYIBPAY & TRANSAKSI
 Route::match(['get', 'post'], '/toyyibpay/callback', [DaftarController::class, 'callback'])->name('toyyibpay.callback');
 Route::get('/bayar/{bill_code}', [DaftarController::class, 'redirectPayment'])->name('toyyibpay.bayar');
+
+// Page bayaran palsu: 404 kecuali di laptop dengan TOYYIBPAY_SIMULASI=true
+Route::get('/simulasi-bayaran/{kodBil}', [\App\Http\Controllers\SimulasiBayaranController::class, 'papar'])->name('simulasi.papar');
+Route::post('/simulasi-bayaran/{kodBil}', [\App\Http\Controllers\SimulasiBayaranController::class, 'selesai'])->name('simulasi.selesai');
 
 // Dashboard (Vue + Inertia) ikut role
 Route::middleware(['auth', 'verified'])->group(function () {

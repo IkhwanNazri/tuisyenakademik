@@ -7,6 +7,7 @@ use App\Models\Pelajar;
 use App\Models\Daftar;
 use App\Models\User;
 use App\Models\Transaction;
+use App\Services\SimulasiBayaran;
 use Tarsoft\Toyyibpay\ToyyibpayFacade;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -270,7 +271,7 @@ class DaftarController extends Controller
                 ];
                 
                 // Debug: Log bill data
-                Log::info('Toyyibpay Debug - Bill data:', $bill);
+                Log::info('Toyyibpay Debug - Bill data:', collect($bill)->except('userSecretKey')->all());
             //       dd($data,$bill);
             // dd($data[0]->BillCode);
                 $bojek = (object) $bill;
@@ -468,6 +469,10 @@ public function redirectPayment($bill_code)
     {
         if (! $billCode) {
             return false;
+        }
+
+        if (SimulasiBayaran::aktif()) {
+            return SimulasiBayaran::sudahBayar($billCode);
         }
 
         $host = config('toyyibpay.sandbox') ? 'https://dev.toyyibpay.com' : 'https://toyyibpay.com';
