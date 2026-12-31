@@ -77,11 +77,7 @@ class PendaftaranController extends Controller
         // Kata laluan rawak: ibu bapa guna "Lupa Password" untuk tetapkan sendiri
         $data['password'] = Str::random(16);
 
-        // Dua lajur ini wajib dalam jadual tetapi tiada dalam $fillable
-        $daftar = new Daftar($data);
-        $daftar->year_intake = (string) now()->year;
-        $daftar->enrollment_start = now()->toDateString();
-        $daftar->save();
+        Daftar::create($data);
 
         return back()->with('success', 'Pendaftaran ditambah.');
     }

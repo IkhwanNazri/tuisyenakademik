@@ -95,6 +95,23 @@ class PeringatanDanPendaftaranTest extends TestCase
         $this->actingAs($this->pengguna('user'))->post('/daftar', $this->borang(['mykid' => '', 'guardian_ic' => '']))->assertRedirect('https://bayar.test/BIL1');
     }
 
+    public function test_admin_tambah_anak_ke_akaun_lama_tanpa_bayaran(): void
+    {
+        // Database live tiada dua lajur lama ini
+        \Schema::table('daftars', fn ($jadual) => $jadual->dropColumn(['year_intake', 'enrollment_start']));
+        $ibu = $this->pengguna('user');
+
+        $this->actingAs($this->admin())->post('/panel/pendaftaran', [
+            'student_name' => 'Ali', 'mykid' => '', 'gender' => 'Lelaki', 'kelas' => 'Tahun 5 & 6', 'harga_kelas' => 120, 'alamat' => 'Jalan 1',
+            'guardian_first_name' => 'Ibu', 'guardian_email' => $ibu->email, 'guardian_mobile' => '0123456789', 'status' => 'pending',
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->post('/panel/pendaftaran/'.Daftar::first()->id.'/akaun')->assertSessionHas('success');
+
+        $this->assertSame('Ali', $ibu->transactions()->first()->daftar->student_name);
+        $this->assertEquals(0, $ibu->transactions()->first()->jumlah);
+        $this->assertSame(1, Pelajar::count());
+    }
+
     public function test_admin_mengisi_ic_penjaga_untuk_akaun_lama(): void
     {
         $ibu = $this->pengguna('user');
