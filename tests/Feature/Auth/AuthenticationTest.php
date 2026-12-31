@@ -4,6 +4,8 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -83,6 +85,17 @@ class AuthenticationTest extends TestCase
 
         $this->post('/login', ['ic' => '850102101234', 'password' => 'password']);
         $this->assertGuest();
+    }
+
+    public function test_halaman_tamat_tempoh_kembali_dengan_mesej_dan_buang_cookie_lama(): void
+    {
+        Route::post('/ujian-419', fn () => throw new TokenMismatchException)->middleware('web');
+
+        $jawapan = $this->from('/login')->post('/ujian-419')->assertRedirect('/login')->assertSessionHas('error');
+        $dibuang = collect($jawapan->headers->getCookies())->filter(fn ($c) => $c->getDomain() === 'localhost' && $c->isCleared());
+        $this->assertCount(2, $dibuang);
+
+        $this->postJson('/ujian-419')->assertStatus(419);
     }
 
     public function test_users_can_logout(): void
