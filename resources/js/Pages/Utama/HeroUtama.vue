@@ -43,7 +43,7 @@ onBeforeUnmount(() => buang())
                 <p class="masuk-1">Sertai komuniti pelajar cemerlang kami. Dapatkan bimbingan eksklusif dengan teknik pembelajaran abad ke-21.</p>
                 <div class="tindakan masuk-2">
                     <Magnet :padding="50" :magnet-strength="5"><a href="/daftar" class="btn putih besar">Daftar sekarang<Ikon nama="kanan" /></a></Magnet>
-                    <span class="sesi">Sesi baru Mac {{ sesi }}<b>Yuran dari RM{{ yuran }} sebulan</b></span>
+                    <span class="sesi">Sesi baru Jan {{ sesi }}<b>Yuran dari RM{{ yuran }} sebulan</b></span>
                 </div>
                 <div class="ramai masuk-3">
                     <span class="potret"><img :src="'/images/utama/graduasi.webp'" alt="" style="width:330px;transform:translate(-8.5%,-57%)"></span>

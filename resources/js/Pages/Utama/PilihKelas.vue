@@ -48,7 +48,7 @@ onBeforeUnmount(() => pemerhati?.disconnect())
 <template>
     <section id="kelas" class="menu"><div class="lebar">
         <AnimatedContent class-name="tajuk" :distance="36" :duration=".8">
-            <div><h2>Pilih ikut subjek</h2><p>Pengambilan sesi Mac {{ sesi }}. Tempat terhad.</p></div>
+            <div><h2>Pilih ikut subjek</h2><p>Pengambilan sesi Jan {{ sesi }}. Tempat terhad.</p></div>
             <div class="anak">
                 <button type="button" aria-label="Kelas sebelumnya" :disabled="kemajuan.kiri < .01" @click="gerak(-1)"><Ikon nama="kanan" /></button>
                 <button type="button" aria-label="Kelas seterusnya" :disabled="kemajuan.kiri + kemajuan.lebar > .99" @click="gerak(1)"><Ikon nama="kanan" /></button>
