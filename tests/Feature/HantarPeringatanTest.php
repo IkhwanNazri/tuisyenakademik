@@ -165,6 +165,42 @@ class HantarPeringatanTest extends TestCase
         $this->get('/panel/pelajar')->assertInertia(fn ($page) => $page->has('yuran.hariIni', 1)->where('yuran.hariIni.0.nama', 'Siti'));
     }
 
+    public function test_ingatkan_seorang_boleh_dihantar_semula_selepas_seminit(): void
+    {
+        Mail::fake();
+        $siti = $this->pelajar('Siti', 'siti@example.test');
+        $tekan = fn () => $this->post('/panel/pelajar/ingatkan', ['daftar_id' => $siti->id]);
+
+        $tekan();
+        $tekan(); // tertekan dua kali
+        Mail::assertSent(Peringatan::class, 1);
+
+        $this->travel(2)->minutes();
+        $tekan();
+        Mail::assertSent(Peringatan::class, 2);
+
+        $this->travel(2)->minutes();
+        $this->post('/panel/pelajar/ingatkan'); // semua: kekal sekali sehari
+        Mail::assertSent(Peringatan::class, 2);
+    }
+
+    public function test_peringatan_ikut_emel_baru_di_profil(): void
+    {
+        Mail::fake();
+        $ibu = User::factory()->create(['email' => 'lama@example.test', 'role' => 'user']);
+        $siti = $this->pelajar('Siti', 'lama@example.test');
+        $abu = $this->pelajar('Abu', 'lain-sikit@example.test'); // akaun sama, emel pendaftaran tersasar
+        $orangLain = $this->pelajar('Ali', 'ali@example.test');
+        Transaction::where('daftar_id', $abu->id)->update(['user_id' => $ibu->id]);
+        $admin = auth()->user();
+
+        $this->actingAs($ibu)->patch('/profile', ['name' => 'Ibu', 'email' => 'baru@example.test'])->assertSessionHasNoErrors();
+
+        $this->assertSame(['baru@example.test', 'baru@example.test', 'ali@example.test'], [$siti->fresh()->guardian_email, $abu->fresh()->guardian_email, $orangLain->fresh()->guardian_email]);
+        $this->actingAs($admin)->post('/panel/pelajar/ingatkan', ['daftar_id' => $siti->id]);
+        Mail::assertSent(Peringatan::class, fn ($m) => $m->hasTo('baru@example.test'));
+    }
+
     public function test_di_laptop_email_tidak_pergi_kepada_ibu_bapa(): void
     {
         Mail::fake();

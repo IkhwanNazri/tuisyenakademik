@@ -72,9 +72,18 @@ class PelajarController extends Controller
             ? collect([$yuran->semakBulanIni($data['daftar_id'])])->filter()
             : $yuran->semuaBulanIni();
 
+        // Tekan pada seorang = memang mahu hantar lagi. Seminit: elak tertekan dua kali. "Semua" kekal sekali sehari
+        if (isset($data['daftar_id'])) {
+            Hantaran::untuk('yuran', HantarPeringatan::rujukanYuran())
+                ->where('daftar_id', $data['daftar_id'])
+                ->where('status', Hantaran::DIHANTAR)
+                ->where('updated_at', '<=', now()->subMinute())
+                ->delete();
+        }
+
         $bil = $penghantar->yuran($status);
 
-        return back()->with('success', $bil > 0 ? "{$bil} peringatan yuran sedang dihantar." : 'Tiada mesej baru. Peringatan hari ini sudah dihantar.');
+        return back()->with('success', $bil > 0 ? "{$bil} peringatan yuran sedang dihantar." : 'Tiada mesej baru. Peringatan baru sahaja dihantar, atau yuran sudah dibayar.');
     }
 
     public function store(Request $request): RedirectResponse
