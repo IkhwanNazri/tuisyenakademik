@@ -1,51 +1,60 @@
 <script setup>
-import ClickSpark from '../../Components/VueBits/ClickSpark.vue'
-import KadPilihan from './KadPilihan.vue'
+import { nextTick, ref } from 'vue'
+import InfoKelas from './InfoKelas.vue'
 import JalurMinggu from './JalurMinggu.vue'
 
-// Langkah 1: pilih kelas
-defineProps({
+// Langkah 1: pilih kelas. Selepas dipilih (atau dari link satu kelas), kelas lain tidak dipaparkan.
+const props = defineProps({
     form: { type: Object, required: true },
     ralat: { type: Object, required: true },
     senaraiKelas: { type: Array, required: true },
+    kelas: { type: Object, default: null },
+    lokasi: { type: Array, required: true },
     sesi: { type: Number, required: true },
     sudahLogin: { type: Boolean, default: false },
 })
+
+const akar = ref(null)
+const pilih = async (nama) => {
+    props.form.kelas = nama
+    props.form.subjek = []
+    props.form.bayaran = 'penuh'
+    await nextTick()
+    akar.value.querySelector(nama ? '.tajuk-kelas' : '.kad-kelas')?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0 })
+}
 </script>
 
 <template>
-    <!-- Vue Bits ClickSpark: percikan bintang di tempat kad ditekan -->
-    <ClickSpark :spark-color="['#FFD84D', '#373A96']" shape="star" :spark-size="12" :spark-radius="34" :spark-count="8">
+    <div ref="akar">
         <p v-if="!sudahLogin" class="squircle [--jejari:18px] bg-[#FFF3C4] p-4 text-sm">
             Borang ini untuk pelajar baru. Sudah belajar di sini?
             <a href="/login" class="font-semibold underline underline-offset-4">Log masuk</a>,
             atau minta link akaun daripada admin.
         </p>
 
-        <fieldset class="mt-8">
-            <legend class="mb-3 text-sm font-medium">Pilih Kelas</legend>
-            <p v-if="ralat.kelas" role="alert" class="mb-3 text-sm text-[#B3243F]">{{ ralat.kelas }}</p>
+        <InfoKelas v-if="kelas" :kelas="kelas" :form="form" :ralat="ralat" :lokasi="lokasi" class="mt-6" @tukar="pilih('')" />
+
+        <section v-else class="mt-8" aria-label="Pilih kelas">
+            <p v-if="ralat.kelas" role="alert" tabindex="-1" class="mb-3 text-sm text-[#B3243F]">{{ ralat.kelas }}</p>
 
             <div class="grid gap-3 sm:grid-cols-2">
-                <KadPilihan v-for="k in senaraiKelas" :key="k.nama" v-model="form.kelas" nama="kelas" :nilai="k.nama">
-                    <div class="flex items-start justify-between gap-3">
-                        <div>
-                            <h3 class="text-xl font-semibold tracking-[-.015em]">{{ k.nama }}</h3>
-                            <p class="text-sm text-[#55588A]">Sesi {{ sesi }}</p>
-                        </div>
-                        <p class="text-xl font-semibold tabular-nums">RM{{ k.jumlah }}</p>
-                    </div>
-
+                <button
+                    v-for="k in senaraiKelas" :key="k.nama" type="button"
+                    class="kad-kelas squircle [--jejari:24px] border-2 border-transparent bg-[#F3F4FC] p-5 text-left transition-[border-color,transform] duration-150 hover:border-[#C5C9E8] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#373A96]/30 active:scale-[.98]"
+                    @click="pilih(k.nama)"
+                >
+                    <span class="flex items-start justify-between gap-3">
+                        <span>
+                            <span class="block text-xl font-semibold tracking-[-.015em]">{{ k.nama }}</span>
+                            <span class="block text-sm text-[#55588A]">Sesi {{ sesi }}</span>
+                        </span>
+                        <span class="text-right text-xl font-semibold tabular-nums">RM{{ k.yuran }}<span class="block text-xs font-normal text-[#55588A]">sebulan</span></span>
+                    </span>
                     <JalurMinggu :hari="k.hari" class="mt-4" />
-                    <p class="mt-2 text-sm font-medium">{{ k.masa }}</p>
-
-                    <dl class="mt-4 space-y-1 text-sm">
-                        <div class="flex justify-between"><dt class="text-[#55588A]">Pendaftaran</dt><dd class="tabular-nums">RM{{ k.pendaftaran }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-[#55588A]">Buku & Modul</dt><dd class="tabular-nums">RM{{ k.modul }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-[#55588A]">Yuran Bulanan</dt><dd class="tabular-nums">RM{{ k.yuran }}</dd></div>
-                    </dl>
-                </KadPilihan>
+                    <span class="mt-2 block text-sm font-medium">{{ k.masa }}</span>
+                </button>
             </div>
-        </fieldset>
-    </ClickSpark>
+        </section>
+    </div>
 </template>

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import HalamanCrud from '../../Components/HalamanCrud.vue'
+import SalinInfoKelas from './SalinInfoKelas.vue'
 import LencanaStatus from '../../Components/LencanaStatus.vue'
 import { rm } from '../../composables/format.js'
 
@@ -11,6 +12,7 @@ const props = defineProps({
     tapis: Object,
     jumlah: Object,
     senaraiKelas: Array,
+    infoKelas: Array, // [{ nama, teks }]
     ujian: Object, // { jumlah, pautan }
 })
 
@@ -54,6 +56,7 @@ const medan = computed(() => [
         pilihan: props.senaraiKelas.map((k) => ({ nilai: k, label: k })),
     },
     { kunci: 'harga_kelas', label: 'Harga kelas (RM)', jenis: 'number', wajib: true, separuh: true },
+    { kunci: 'subjek', label: 'Subjek dipilih (Tingkatan 4 & 5)' },
     { kunci: 'alamat', label: 'Alamat', wajib: true },
     { kunci: 'guardian_first_name', label: 'Nama penjaga', wajib: true },
     { kunci: 'guardian_ic', label: 'No. IC penjaga (untuk login)', separuh: true },
@@ -72,6 +75,7 @@ const medan = computed(() => [
         :senarai="senarai" :tapis="tapis" :ringkasan="ringkasan" :tab="tab" :lajur="lajur" :medan="medan"
     >
         <template #atas>
+            <SalinInfoKelas :senarai="infoKelas" />
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 dark:bg-[#1A1826]">
                 <div class="min-w-0">
                     <p class="text-sm font-semibold">Ujian bayaran RM{{ ujian.jumlah }}</p>
@@ -92,7 +96,8 @@ const medan = computed(() => [
         </template>
         <template #sel-kelas="{ baris }">
             <p>{{ baris.kelas }}</p>
-            <p class="text-xs text-gray-500">{{ rm(baris.harga_kelas) }}</p>
+            <p class="text-xs text-gray-500">{{ rm(baris.harga_kelas) }}<template v-if="baris.pendaftaranSahaja">, pendaftaran sahaja</template></p>
+            <p v-if="baris.subjek" class="text-xs text-gray-500">{{ baris.subjek }}</p>
         </template>
         <template #sel-status="{ baris }"><LencanaStatus :status="baris.status" /></template>
         <template #tindakan="{ baris }">

@@ -27,6 +27,7 @@ class PendaftaranController extends Controller
     {
         $cari = trim((string) $request->query('cari', ''));
         $status = $request->query('status', 'semua');
+        $yuranDaftar = collect(config('pakej.kelas'))->pluck('pendaftaran', 'nama')->map(fn ($rm) => (float) $rm);
 
         $senarai = Daftar::query()
             ->when($cari !== '', fn ($q) => $q->where(function ($q) use ($cari) {
@@ -43,11 +44,12 @@ class PendaftaranController extends Controller
             ->withQueryString()
             ->through(fn (Daftar $d) => [
                 ...$d->only([
-                    'id', 'student_name', 'mykid', 'gender', 'kelas', 'harga_kelas', 'alamat',
+                    'id', 'student_name', 'mykid', 'gender', 'kelas', 'subjek', 'harga_kelas', 'alamat',
                     'guardian_first_name', 'guardian_email', 'guardian_mobile', 'status',
                 ]),
                 // IC akaun ialah yang dipakai untuk login. Ibu bapa mungkin mengisinya sendiri di Profil
                 'guardian_ic' => ($akaun = $d->akaunIbuBapa()) ? $akaun->ic : $d->guardian_ic,
+                'pendaftaranSahaja' => (float) $d->harga_kelas === ($yuranDaftar[$d->kelas] ?? null),
                 'adaAkaun' => Transaction::where('daftar_id', $d->id)
                     ->where('type', 'registration')
                     ->where('status', 'success')
@@ -63,6 +65,7 @@ class PendaftaranController extends Controller
                 'paid' => Daftar::where('status', 'paid')->count(),
             ],
             'ujian' => ['jumlah' => config('pakej.ujian.jumlah'), 'pautan' => $wasap->ujianBayaran()],
+            'infoKelas' => collect(config('pakej.kelas'))->map(fn (array $k) => ['nama' => $k['nama'], 'teks' => $wasap->infoKelas($k)]),
             // Senarai Kelas (admin) + kelas pada borang awam
             'senaraiKelas' => Kelas::orderBy('nama')->pluck('nama')
                 ->merge(collect(config('pakej.kelas'))->pluck('nama'))
@@ -177,6 +180,7 @@ class PendaftaranController extends Controller
             'mykid' => ['nullable', 'string', 'max:20'],
             'gender' => ['required', 'string', 'max:20'],
             'kelas' => ['required', 'string', 'max:100'],
+            'subjek' => ['nullable', 'string', 'max:255'],
             'harga_kelas' => ['required', 'numeric', 'min:0'],
             'alamat' => ['required', 'string', 'max:500'],
             'guardian_first_name' => ['required', 'string', 'max:255'],

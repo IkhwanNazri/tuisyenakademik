@@ -11,7 +11,7 @@ class Daftar extends Model
         // 1.0 Enrollment Information
         
         // 2.0 Student Details
-        'student_name', 'mykid', 'gender' ,'kelas','jumlah','harga_kelas','alamat','umur',
+        'student_name', 'mykid', 'gender' ,'kelas','subjek','jumlah','harga_kelas','alamat','umur',
         // 3.0 Guardian Info
         'guardian_first_name', 'guardian_ic', 'guardian_email',  'guardian_mobile',
         // 4.0 Spouse Info

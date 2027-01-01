@@ -180,7 +180,8 @@ class YuranBulanan
             'yuran' => $this->yuranKelas($kelas),
             'telefon' => $daftar->guardian_mobile,
             'tarikh_daftar' => $pendaftaran->tarikh ?? $pendaftaran->created_at,
-            'bayar_pendaftaran' => $pendaftaran->jumlah > 0,
+            // RM30 pendaftaran sahaja tidak termasuk yuran bulan pertama
+            'termasuk_bulan_pertama' => $pendaftaran->jumlah > $this->yuranPendaftaran($pendaftaran->kelas),
         ];
     }
 
@@ -201,11 +202,16 @@ class YuranBulanan
         return (float) ($pakej['yuran'] ?? 0);
     }
 
+    private function yuranPendaftaran(?string $kelas): float
+    {
+        return (float) (collect(config('pakej.kelas'))->firstWhere('nama', $kelas)['pendaftaran'] ?? 0);
+    }
+
     private function termasukDalamPendaftaran(array $anak, string $bulan, int $tahun): bool
     {
         $tarikh = $anak['tarikh_daftar'];
 
-        return $anak['bayar_pendaftaran']
+        return $anak['termasuk_bulan_pertama']
             && $tarikh->year === $tahun
             && self::BULAN[$tarikh->month - 1] === $bulan;
     }

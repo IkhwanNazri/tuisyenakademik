@@ -17,7 +17,8 @@ const props = defineProps({
     senaraiKelas: { type: Array, required: true },
     akaun: { type: Object, default: null }, // ada = ibu bapa sudah login, daftar anak lain
     passwordMinimum: { type: Number, default: 8 },
-    kelasDipilih: { type: String, default: '' }, // dari bot di laman utama
+    kelasDipilih: { type: String, default: '' }, // dari link satu kelas, laman utama atau bot
+    lokasi: { type: Array, required: true },
 })
 
 // Anak kedua: maklumat penjaga sudah ada, jadi langkah Penjaga tidak perlu
@@ -27,6 +28,8 @@ const logo = '/images/logo-pwa.webp'
 
 const form = useForm({
     kelas: props.kelasDipilih,
+    subjek: [], // hanya kelas dengan pilih_subjek
+    bayaran: 'penuh', // penuh | pendaftaran
     student_name: '', mykid: '', tiada_mykid: false, umur: '', gender: '',
     guardian_first_name: props.akaun?.nama ?? '', guardian_mobile: props.akaun?.telefon ?? '',
     alamat: props.akaun?.alamat ?? '', guardian_ic: '', guardian_email: props.akaun?.email ?? '',
@@ -35,7 +38,7 @@ const form = useForm({
 
 // ---------- Kelas & bayaran ----------
 const kelas = computed(() => props.senaraiKelas.find((k) => k.nama === form.kelas) ?? null)
-const bayaran = computed(() => kelas.value?.jumlah ?? 0)
+const bayaran = computed(() => kelas.value?.[form.bayaran === 'pendaftaran' ? 'pendaftaran' : 'jumlah'] ?? 0)
 
 // ---------- Langkah ----------
 const langkah = ref(1)
@@ -45,9 +48,9 @@ const kandungan = ref(null)
 // Ralat dari server + ralat yang disemak di browser
 const ralat = computed(() => ({ ...form.errors, ...ralatSetempat.value }))
 const ralatUmum = computed(() => usePage().props.flash?.error)
-const tajuk = computed(() => [`Pilih Kelas ${props.sesi}`, 'Maklumat Pelajar', 'Maklumat Penjaga'][langkah.value - 1])
+const tajuk = computed(() => [kelas.value ? `Daftar ${kelas.value.nama}` : `Pilih Kelas ${props.sesi}`, 'Maklumat Pelajar', 'Maklumat Penjaga'][langkah.value - 1])
 const nota = computed(() => [
-    'Pilih kelas yang sesuai.',
+    kelas.value ? `Sesi ${props.sesi}` : 'Pilih kelas yang sesuai.',
     'Sila isi maklumat anak/jagaan anda',
     'Maklumat perhubungan kecemasan & urusan rasmi',
 ][langkah.value - 1])
@@ -89,7 +92,7 @@ const pergi = async (sasaran) => {
     if (menyemak.value || form.processing) return
 
     for (let n = 1; n < sasaran; n++) {
-        const jumpa = semakLangkah(n, form, { sudahLogin: props.akaun !== null, passwordMinimum: props.passwordMinimum })
+        const jumpa = semakLangkah(n, form, { sudahLogin: props.akaun !== null, passwordMinimum: props.passwordMinimum, pilihSubjek: kelas.value?.pilih_subjek })
 
         if (Object.keys(jumpa).length) {
             ralatSetempat.value = jumpa
@@ -151,7 +154,7 @@ const hantar = () => {
                         :style="{ '--stepper-ink': '#23256B', '--stepper-muted': '#55588A' }"
                     >
                         <Step title="Kelas">
-                            <LangkahKelas :form="form" :ralat="ralat" :senarai-kelas="senaraiKelas" :sesi="sesi" :sudah-login="akaun !== null" />
+                            <LangkahKelas :form="form" :ralat="ralat" :senarai-kelas="senaraiKelas" :kelas="kelas" :lokasi="lokasi" :sesi="sesi" :sudah-login="akaun !== null" />
                         </Step>
                         <Step title="Pelajar">
                             <LangkahPelajar :form="form" :ralat="ralat" />
@@ -183,7 +186,7 @@ const hantar = () => {
 
         <PanelRingkasan
             class="sticky top-4 hidden h-[calc(100dvh-2rem)] min-h-[760px] lg:flex"
-            :kelas="kelas" :nama-pelajar="form.student_name" :bayaran="bayaran" :putaran="(langkah - 1) * 45" :sesi="sesi"
+            :kelas="kelas" :nama-pelajar="form.student_name" :bayaran="bayaran" :pendaftaran-sahaja="form.bayaran === 'pendaftaran'" :putaran="(langkah - 1) * 45" :sesi="sesi"
         />
 
         <AlertSudahDaftar ref="alert" :sudah-login="akaun !== null" @tutup="tandaPendua" />

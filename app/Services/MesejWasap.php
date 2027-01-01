@@ -8,6 +8,7 @@ use App\Models\PeringatanKelas;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 /**
  * Link wa.me (percuma): admin tekan, WhatsApp terbuka dengan mesej siap ditulis.
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\URL;
 class MesejWasap
 {
     private const NAMA_PUSAT = 'Pusat Tuisyen Akademik Terbilang';
+
+    private const SINGKATAN = ['Bahasa Melayu' => 'BM', 'Bahasa Inggeris' => 'BI', 'Matematik' => 'MT', 'Sains' => 'SN', 'Sejarah' => 'SEJ'];
 
     public function linkPassword(Daftar $daftar, User $user): string
     {
@@ -42,6 +45,24 @@ class MesejWasap
             "Pilih \"".config('pakej.ujian.nama')."\" dan isi borang. Ini bayaran sebenar sebanyak RM{$jumlah}.",
             self::NAMA_PUSAT,
         ]));
+    }
+
+    /** Info satu kelas untuk disalin ke WhatsApp, dengan link borang yang tunjuk kelas itu sahaja. */
+    public function infoKelas(array $kelas): string
+    {
+        $jadual = collect($kelas['jadual'])
+            ->map(fn (array $subjek, string $hari) => "{$hari} : ".implode(' & ', array_map(fn (string $s) => self::SINGKATAN[$s] ?? $s, $subjek)))
+            ->implode("\n");
+        $nota = isset($kelas['pilih_subjek']) ? " ({$kelas['pilih_subjek']} subjek)" : '';
+
+        return implode("\n\n", [
+            '_*'.self::NAMA_PUSAT." Tg Karang Sel*_",
+            'Info Tuisyen Sesi '.config('pakej.sesi')."\n*".mb_strtoupper($kelas['nama']).'*',
+            "📌JADUAL\n{$jadual}\n{$kelas['masa']}",
+            "📌YURAN\na. Pendaftaran : RM{$kelas['pendaftaran']}\nb. Modul/buku : RM{$kelas['modul']}{$nota}\nc. Bulanan : RM{$kelas['yuran']}{$nota}",
+            "📌LOKASI\n".implode("\n", config('pusat.lokasi')),
+            "📌DAFTAR DI SINI\n".route('daftar', ['kelas' => Str::slug($kelas['nama'])]),
+        ]);
     }
 
     /** Resit untuk bayaran yang berjaya. */

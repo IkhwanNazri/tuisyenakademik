@@ -6,7 +6,10 @@ const wajib = (form, medan) => Object.fromEntries(
 
 const cukup12 = (ic) => ic.replace(/\D/g, '').length === 12
 
-const semakKelas = (form) => wajib(form, { kelas: 'Sila pilih satu kelas dahulu.' })
+const semakKelas = (form, { pilihSubjek }) => ({
+    ...wajib(form, { kelas: 'Sila pilih satu kelas dahulu.' }),
+    ...(pilihSubjek && form.subjek.length !== pilihSubjek ? { subjek: `Sila pilih ${pilihSubjek} subjek.` } : {}),
+})
 
 const semakPelajar = (form) => {
     const ralat = wajib(form, {
@@ -56,7 +59,7 @@ export const semakLangkah = (langkah, form, pilihan) => SEMAKAN[langkah](form, p
 
 /** Langkah mana yang mengandungi ralat dari server. */
 export const langkahBagiRalat = (ralat) => {
-    if (ralat.kelas || ralat.harga_kelas) return 1
+    if (ralat.kelas || ralat.harga_kelas || Object.keys(ralat).some((kunci) => kunci.startsWith('subjek'))) return 1
     if (['student_name', 'mykid', 'umur', 'gender'].some((kunci) => ralat[kunci])) return 2
     return 3
 }

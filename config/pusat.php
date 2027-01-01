@@ -2,6 +2,8 @@
 
 /* Maklumat pusat tuisyen yang diguna di laman utama dan mesej WhatsApp. */
 return [
+    'lokasi' => ['Lot 1, Tingkat 1', 'Bangunan Tabung Haji Tg Karang'],
+
     // Nombor WhatsApp admin (format antarabangsa, tanpa +)
     'telefon_admin' => env('TELEFON_ADMIN', '60194974191'),
 

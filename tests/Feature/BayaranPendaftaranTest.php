@@ -137,6 +137,77 @@ class BayaranPendaftaranTest extends TestCase
         $this->get($padanan[0])->assertSessionHas('error');
     }
 
+    private function borang(array $ubah = []): array
+    {
+        return [
+            'kelas' => 'Tingkatan 1', 'student_name' => 'Anak Ujian', 'umur' => '13', 'gender' => 'Lelaki', 'alamat' => 'Jalan 1',
+            'guardian_first_name' => 'Ibu', 'guardian_ic' => '850102101234', 'guardian_email' => 'ibu@example.test',
+            'guardian_mobile' => '0123456789', 'password' => 'rahsia-123', 'password_confirmation' => 'rahsia-123', ...$ubah,
+        ];
+    }
+
+    private function bilDijangka(int $sen): void
+    {
+        \Tarsoft\Toyyibpay\ToyyibpayFacade::shouldReceive('createBill')->once()
+            ->withArgs(fn ($kategori, $bil) => $bil->billAmount === $sen)
+            ->andReturn([(object) ['BillCode' => 'BARU1']]);
+        \Tarsoft\Toyyibpay\ToyyibpayFacade::shouldReceive('billPaymentLink')->andReturn('https://bayar.test/BARU1');
+        Http::fake(['*' => Http::response([['billpaymentStatus' => 1]])]);
+    }
+
+    /** Yuran bulan pertama selepas bayaran pendaftaran disahkan. */
+    private function bakiBulanIni(): float
+    {
+        $this->get('/toyyibpay/callback?status_id=1&billcode=BARU1')->assertRedirectContains('/bayaran-berjaya/');
+
+        return app(\App\Services\YuranBulanan::class)->semakBulanIni(Daftar::first()->id)['baki'];
+    }
+
+    public function test_pendaftaran_sahaja_rm30_dan_yuran_bulan_ini_masih_belum_dibayar(): void
+    {
+        $this->bilDijangka(3000);
+        $this->post('/daftar', $this->borang(['bayaran' => 'pendaftaran']))->assertRedirect('https://bayar.test/BARU1');
+
+        $this->assertEquals(80, $this->bakiBulanIni());
+        $this->assertDatabaseHas('pelajars', ['nama' => 'Anak Ujian']);
+    }
+
+    public function test_bayaran_penuh_termasuk_yuran_bulan_pertama(): void
+    {
+        $this->bilDijangka(19000);
+        $this->post('/daftar', $this->borang())->assertRedirect('https://bayar.test/BARU1');
+
+        $this->assertEquals(0, $this->bakiBulanIni());
+    }
+
+    public function test_tingkatan_4_dan_5_mesti_pilih_dua_subjek(): void
+    {
+        $this->bilDijangka(23000);
+        $borang = $this->borang(['kelas' => 'Tingkatan 4 & 5']);
+
+        $this->post('/daftar', $borang)->assertSessionHasErrors(['subjek' => 'Sila pilih 2 subjek.']);
+        $this->post('/daftar', [...$borang, 'subjek' => ['Sejarah']])->assertSessionHasErrors('subjek');
+        $this->post('/daftar', [...$borang, 'subjek' => ['Sejarah', 'Sains']])->assertSessionHasErrors('subjek.1');
+        $this->post('/daftar', [...$borang, 'subjek' => ['Sejarah', 'Matematik']])->assertRedirect('https://bayar.test/BARU1');
+
+        $this->assertSame('Sejarah, Matematik', Daftar::first()->subjek);
+    }
+
+    public function test_info_kelas_untuk_whatsapp_dan_linknya(): void
+    {
+        $this->withoutVite();
+        foreach (config('pakej.kelas') as $kelas) {
+            $this->assertSame($kelas['hari'], array_keys($kelas['jadual']));
+            $teks = app(\App\Services\MesejWasap::class)->infoKelas($kelas);
+            preg_match('~https?://\S+~', $teks, $pautan);
+            $this->get($pautan[0])->assertInertia(fn ($p) => $p->where('kelasDipilih', $kelas['nama']));
+        }
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get('/panel/pendaftaran')->assertOk()
+            ->assertInertia(fn ($p) => $p->has('infoKelas', 6)->where('infoKelas.2.teks', fn ($t) => str_contains($t, "Khamis : BI & SN\nJumaat : BM & MT")));
+    }
+
     public function test_migration_membersihkan_password_lama(): void
     {
         $this->pendaftaran();

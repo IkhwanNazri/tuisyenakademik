@@ -13,6 +13,7 @@ use Tarsoft\Toyyibpay\ToyyibpayFacade;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -24,8 +25,9 @@ class DaftarController extends Controller
         $senaraiKelas = $this->senaraiKelas($request);
 
         return Inertia::render('Daftar/Index', [
-            // Pilihan daripada bot di laman utama: /daftar?kelas=Tingkatan 1
-            'kelasDipilih' => collect($senaraiKelas)->firstWhere('nama', $request->query('kelas'))['nama'] ?? '',
+            // Link satu kelas: /daftar?kelas=tingkatan-1 (WhatsApp) atau /daftar?kelas=Tingkatan 1 (laman utama, bot)
+            'kelasDipilih' => $this->cariKelas($senaraiKelas, $request->query('kelas'))['nama'] ?? '',
+            'lokasi' => config('pusat.lokasi'),
             'akaun' => $this->akaunSediaAda($request),
             'passwordMinimum' => config('pusat.password_minimum'),
             'sesi' => config('pakej.sesi'),
@@ -52,6 +54,13 @@ class DaftarController extends Controller
         $ujian = $request->session()->get('ujian_sehingga', 0) > now()->timestamp;
 
         return $ujian ? [config('pakej.ujian'), ...config('pakej.kelas')] : config('pakej.kelas');
+    }
+
+    private function cariKelas(array $senaraiKelas, mixed $kelas): ?array
+    {
+        return is_string($kelas)
+            ? collect($senaraiKelas)->first(fn (array $k) => $k['nama'] === $kelas || Str::slug($k['nama']) === $kelas)
+            : null;
     }
 
     /**
@@ -112,13 +121,18 @@ class DaftarController extends Controller
 
             // Harga diambil dari config/pakej.php, bukan dari browser, supaya tidak boleh diubah
             $pakej = collect($this->senaraiKelas($request))->firstWhere('nama', $request->kelas);
-            $request->merge(['harga_kelas' => $pakej['jumlah'] ?? null]);
+            // 'pendaftaran' = yuran pendaftaran sahaja. Modul dan yuran bulanan dibayar kemudian.
+            $pendaftaranSahaja = $request->bayaran === 'pendaftaran' && ($pakej['pendaftaran'] ?? 0) > 0;
+            $request->merge(['harga_kelas' => $pakej[$pendaftaranSahaja ? 'pendaftaran' : 'jumlah'] ?? null]);
+            $pilihSubjek = $pakej['pilih_subjek'] ?? 0;
 
             $request->validate([
                 // 1.0 Enrollment Information
                
                 'kelas' => 'required|string',
                 'harga_kelas' => 'required|numeric|min:0',
+                'subjek' => $pilihSubjek ? ['required', 'array', 'size:'.$pilihSubjek] : ['exclude'],
+                'subjek.*' => $pilihSubjek ? ['distinct', Rule::in(array_merge(...array_values($pakej['jadual'])))] : ['exclude'],
                 
                 // 2.0 Student Details
                 'student_name' => 'required|string|min:2',
@@ -145,6 +159,8 @@ class DaftarController extends Controller
                 // Custom error messages dalam Bahasa Melayu
              
                 'kelas.required' => 'Sila pilih kelas.',
+                'subjek.*' => "Sila pilih {$pilihSubjek} subjek.",
+                'subjek.*.*' => "Sila pilih {$pilihSubjek} subjek.",
                 'harga_kelas.required' => 'Harga kelas diperlukan.',
                 'harga_kelas.numeric' => 'Harga kelas mestilah nombor.',
                 'harga_kelas.min' => 'Harga kelas tidak sah.',
@@ -201,6 +217,7 @@ class DaftarController extends Controller
                
                 'kelas' => $request->kelas,
                 'harga_kelas' => $request->harga_kelas,
+                'subjek' => $pilihSubjek ? implode(', ', $request->subjek) : null,
                 
                 // 2.0 Student Details
                 'student_name' => $request->student_name,
@@ -308,7 +325,7 @@ class DaftarController extends Controller
                 $cleanPhone = preg_replace('/[^0-9+\-\s()]/', '', $request->guardian_mobile);
                 $cleanName = trim($request->guardian_first_name);
                 
-                // Pelajar Baru bayar harga penuh (Pendaftaran + Modul + Bulan Pertama)
+                // Harga penuh (Pendaftaran + Modul + Bulan Pertama), atau pendaftaran sahaja
                 $cleanAmount = (int)($request->harga_kelas * 100); // Convert to cents
                 
                 // Debug: Log data yang telah dibersihkan
@@ -340,7 +357,7 @@ class DaftarController extends Controller
                     'userSecretKey' => config('toyyibpay.client_secret'),
                     'categoryCode' => config('toyyibpay.category_code'),
                     'billName' => 'Pendaftaran Kelas',
-                    'billDescription' => 'Bayaran kelas: ' . $request->kelas,
+                    'billDescription' => ($pendaftaranSahaja ? 'Pendaftaran sahaja: ' : 'Bayaran kelas: ') . $request->kelas,
                     'billPriceSetting' => 1,
                     'billPayorInfo' => 1,
                     'billExternalReferenceNo' => 'PTAT2026',
