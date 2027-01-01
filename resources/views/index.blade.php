@@ -270,7 +270,7 @@
         <section id="kelas" class="kelas" data-bahagian>
             <div class="lebar">
                 <h2>Kelas &amp; yuran</h2>
-                <p class="malap">Pengambilan sesi Mac {{ $sesi }}. Tempat terhad.</p>
+                <p class="malap">Pengambilan sesi Jan {{ $sesi }}. Tempat terhad.</p>
                 <table role="table">
                     <thead role="rowgroup"><tr role="row"><th role="columnheader">Kelas</th><th role="columnheader">Jadual</th><th role="columnheader">Bulanan</th><th role="columnheader">Buku &amp; modul</th><th role="columnheader">Daftar</th><th role="columnheader" aria-label="Tindakan"></th></tr></thead>
                     <tbody role="rowgroup">
