@@ -21,14 +21,37 @@ class DaftarController extends Controller
     /** Borang pendaftaran awam (Vue). */
     public function create(Request $request)
     {
+        $senaraiKelas = $this->senaraiKelas($request);
+
         return Inertia::render('Daftar/Index', [
             // Pilihan daripada bot di laman utama: /daftar?kelas=Tingkatan 1
-            'kelasDipilih' => collect(config('pakej.kelas'))->firstWhere('nama', $request->query('kelas'))['nama'] ?? '',
+            'kelasDipilih' => collect($senaraiKelas)->firstWhere('nama', $request->query('kelas'))['nama'] ?? '',
             'akaun' => $this->akaunSediaAda($request),
             'passwordMinimum' => config('pusat.password_minimum'),
             'sesi' => config('pakej.sesi'),
-            'senaraiKelas' => config('pakej.kelas'),
+            'senaraiKelas' => $senaraiKelas,
         ]);
+    }
+
+    /** Link ujian daripada admin: buka kad Kelas Ujian untuk browser ini sahaja, sehingga link tamat. */
+    public function ujian(Request $request)
+    {
+        // Tanpa domain dalam tandatangan, supaya jalan dengan www dan tanpa www
+        if (! $request->hasValidSignature(false)) {
+            return redirect('/daftar')->with('error', 'Link ujian ini sudah tamat. Minta link baru daripada admin.');
+        }
+
+        $request->session()->put('ujian_sehingga', (int) $request->query('expires'));
+
+        return redirect()->route('daftar', ['kelas' => config('pakej.ujian.nama')]);
+    }
+
+    /** Kelas yang boleh dipilih. Kelas Ujian hanya untuk yang membuka link ujian. */
+    private function senaraiKelas(Request $request): array
+    {
+        $ujian = $request->session()->get('ujian_sehingga', 0) > now()->timestamp;
+
+        return $ujian ? [config('pakej.ujian'), ...config('pakej.kelas')] : config('pakej.kelas');
     }
 
     /**
@@ -88,7 +111,7 @@ class DaftarController extends Controller
             $request->merge(['guardian_ic' => User::bersihIc($request->guardian_ic)]);
 
             // Harga diambil dari config/pakej.php, bukan dari browser, supaya tidak boleh diubah
-            $pakej = collect(config('pakej.kelas'))->firstWhere('nama', $request->kelas);
+            $pakej = collect($this->senaraiKelas($request))->firstWhere('nama', $request->kelas);
             $request->merge(['harga_kelas' => $pakej['jumlah'] ?? null]);
 
             $request->validate([

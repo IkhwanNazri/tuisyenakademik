@@ -23,7 +23,7 @@ use Inertia\Response;
  */
 class PendaftaranController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, MesejWasap $wasap): Response
     {
         $cari = trim((string) $request->query('cari', ''));
         $status = $request->query('status', 'semua');
@@ -62,9 +62,11 @@ class PendaftaranController extends Controller
                 'semua' => Daftar::count(),
                 'paid' => Daftar::where('status', 'paid')->count(),
             ],
+            'ujian' => ['jumlah' => config('pakej.ujian.jumlah'), 'pautan' => $wasap->ujianBayaran()],
             // Senarai Kelas (admin) + kelas pada borang awam
             'senaraiKelas' => Kelas::orderBy('nama')->pluck('nama')
                 ->merge(collect(config('pakej.kelas'))->pluck('nama'))
+                ->push(config('pakej.ujian.nama'))
                 ->unique()
                 ->values(),
         ]);

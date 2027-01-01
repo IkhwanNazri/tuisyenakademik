@@ -24,6 +24,7 @@ Route::view('/homepage-baru', 'rumah');
 
 // Tukar nama route 'GET' supaya tak clash dengan POST pendaftaran
 Route::get('/daftar', [DaftarController::class, 'create'])->name('daftar');
+Route::get('/daftar/ujian', [DaftarController::class, 'ujian'])->name('daftar.ujian');
 
 // 2. LOGIC PENDAFTARAN
 // Alert MyKid / email yang sudah didaftarkan. Ada had supaya tidak boleh diguna untuk meneka nombor.

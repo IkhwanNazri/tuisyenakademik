@@ -11,6 +11,17 @@
 return [
     'sesi' => 2027,
 
+    /*
+     * Kad ujian bayaran pada borang /daftar. Duit sebenar, tetapi kecil.
+     * Hanya keluar melalui link daripada admin (/panel/pendaftaran), tidak pernah pada borang awam.
+     */
+    'ujian' => [
+        'nama' => 'Kelas Ujian',
+        'subjek' => 'Ujian bayaran sahaja',
+        'pendaftaran' => 0, 'modul' => 0, 'yuran' => 1, 'jumlah' => 1,
+        'hari' => [], 'masa' => 'Ujian bayaran sahaja',
+    ],
+
     'kelas' => [
         [
             'nama' => 'Kelas Membaca',

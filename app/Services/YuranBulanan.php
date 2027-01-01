@@ -196,7 +196,7 @@ class YuranBulanan
             return $yuran;
         }
 
-        $pakej = collect(config('pakej.kelas'))->firstWhere('nama', $kelas);
+        $pakej = collect([...config('pakej.kelas'), config('pakej.ujian')])->firstWhere('nama', $kelas);
 
         return (float) ($pakej['yuran'] ?? 0);
     }

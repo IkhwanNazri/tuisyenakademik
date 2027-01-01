@@ -31,6 +31,19 @@ class MesejWasap
         ]);
     }
 
+    /** Link borang daftar dengan kad ujian RM1. Admin pilih sendiri penerima di WhatsApp. */
+    public function ujianBayaran(): string
+    {
+        $pautan = url(URL::temporarySignedRoute('daftar.ujian', now()->addDays(7), absolute: false));
+        $jumlah = config('pakej.ujian.jumlah');
+
+        return 'https://wa.me/?text='.rawurlencode(implode("\n\n", [
+            "Link ujian pendaftaran dan bayaran RM{$jumlah} (sah 7 hari):\n{$pautan}",
+            "Pilih \"".config('pakej.ujian.nama')."\" dan isi borang. Ini bayaran sebenar sebanyak RM{$jumlah}.",
+            self::NAMA_PUSAT,
+        ]));
+    }
+
     /** Resit untuk bayaran yang berjaya. */
     public function resit(Transaction $transaksi): ?string
     {

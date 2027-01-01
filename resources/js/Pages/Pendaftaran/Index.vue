@@ -11,6 +11,7 @@ const props = defineProps({
     tapis: Object,
     jumlah: Object,
     senaraiKelas: Array,
+    ujian: Object, // { jumlah, pautan }
 })
 
 // Link WhatsApp selepas akaun ibu bapa dibuka
@@ -70,6 +71,17 @@ const medan = computed(() => [
         tajuk="Pendaftaran" url="/panel/pendaftaran" petunjuk-cari="Cari pelajar, penjaga, emel atau No. IC..."
         :senarai="senarai" :tapis="tapis" :ringkasan="ringkasan" :tab="tab" :lajur="lajur" :medan="medan"
     >
+        <template #atas>
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 dark:bg-[#1A1826]">
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold">Ujian bayaran RM{{ ujian.jumlah }}</p>
+                    <p class="text-sm text-[#6B6680] dark:text-[#A9A4C0]">Kad Kelas Ujian keluar pada orang yang buka link ini sahaja. Bayaran sebenar.</p>
+                </div>
+                <a :href="ujian.pautan" target="_blank" rel="noopener" class="grid min-h-11 place-items-center rounded-full bg-green-700 px-5 text-sm font-semibold text-white hover:bg-green-800">
+                    Hantar link ujian
+                </a>
+            </div>
+        </template>
         <template #sel-student_name="{ baris }">
             <p class="font-semibold text-purple-800 dark:text-purple-300">{{ baris.student_name }}</p>
             <p class="text-xs text-gray-500">{{ baris.mykid }}</p>

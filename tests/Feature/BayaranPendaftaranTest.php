@@ -94,6 +94,49 @@ class BayaranPendaftaranTest extends TestCase
         $this->get('/daftar?kelas=TiadaKelas')->assertInertia(fn ($p) => $p->where('kelasDipilih', ''));
     }
 
+    public function test_kelas_ujian_hanya_melalui_link_admin(): void
+    {
+        $this->withoutVite();
+        \Tarsoft\Toyyibpay\ToyyibpayFacade::shouldReceive('createBill')->once()
+            ->withArgs(fn ($kategori, $bil) => $bil->billAmount === 100)
+            ->andReturn([(object) ['BillCode' => 'UJI1']]);
+        \Tarsoft\Toyyibpay\ToyyibpayFacade::shouldReceive('billPaymentLink')->andReturn('https://bayar.test/UJI1');
+        Http::fake(['*' => Http::response([['billpaymentStatus' => 1]])]);
+        $borang = [
+            'kelas' => 'Kelas Ujian', 'student_name' => 'Anak Ujian', 'umur' => '10', 'gender' => 'Lelaki', 'alamat' => 'Jalan 1',
+            'guardian_first_name' => 'Client', 'guardian_ic' => '850102101234', 'guardian_email' => 'client@example.test',
+            'guardian_mobile' => '0123456789', 'password' => 'rahsia-123', 'password_confirmation' => 'rahsia-123',
+        ];
+        $biasa = count(config('pakej.kelas'));
+
+        // Orang awam: tiada kad, dan tidak boleh dipaksa melalui borang atau link palsu
+        $this->get('/daftar?kelas=Kelas+Ujian')->assertInertia(fn ($p) => $p->has('senaraiKelas', $biasa)->where('kelasDipilih', ''));
+        $this->post('/daftar', $borang)->assertSessionHasErrors('harga_kelas');
+        $this->get('/daftar/ujian?expires=9999999999&signature=palsu')->assertRedirect('/daftar')->assertSessionHas('error');
+        $this->get('/daftar')->assertInertia(fn ($p) => $p->has('senaraiKelas', $biasa));
+
+        // Link daripada mesej admin, dibuka dengan www
+        preg_match('~/daftar/ujian\S+~', rawurldecode(app(\App\Services\MesejWasap::class)->ujianBayaran()), $padanan);
+        $this->get('http://www.contoh.test'.$padanan[0])->assertRedirect();
+        $this->get('/daftar?kelas=Kelas+Ujian')->assertInertia(fn ($p) => $p->has('senaraiKelas', $biasa + 1)->where('kelasDipilih', 'Kelas Ujian'));
+        $this->post('/daftar', $borang)->assertRedirect('https://bayar.test/UJI1');
+        $this->get('/toyyibpay/callback?status_id=1&billcode=UJI1')->assertRedirectContains('/bayaran-berjaya/');
+
+        // Akaun terbuka, dan yuran bulan lain juga RM1
+        $user = User::firstWhere('email', 'client@example.test');
+        $anak = app(\App\Services\YuranBulanan::class)->senaraiAnak($user)->first();
+        $this->assertEquals(1, $anak['yuran']);
+        $this->actingAs($user)->get('/dashboard')->assertOk();
+        $this->get('/user/bayaran')->assertOk();
+        $this->get('/user/jadual')->assertOk();
+        $this->get('/user/prestasi')->assertOk();
+
+        // Link mati selepas 7 hari
+        $this->travel(8)->days();
+        $this->get('/daftar')->assertInertia(fn ($p) => $p->has('senaraiKelas', $biasa));
+        $this->get($padanan[0])->assertSessionHas('error');
+    }
+
     public function test_migration_membersihkan_password_lama(): void
     {
         $this->pendaftaran();
