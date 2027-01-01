@@ -17,7 +17,7 @@ defineProps({
         <div class="sm:col-span-2">
             <MedanInput v-model="form.alamat" label="Alamat / Kediaman Pelajar" jenis="teks-panjang" autocomplete="street-address" placeholder="Alamat lengkap" :ralat="ralat.alamat" />
         </div>
-        <p v-if="akaun" class="squircle [--jejari:18px] bg-[#E6E9F8] p-4 sm:col-span-2">
+        <p v-if="akaun" class="squircle [--jejari:18px] bg-[#EDE7FB] p-4 sm:col-span-2">
             Anak ini akan masuk ke akaun <strong class="break-words font-semibold">{{ akaun.email }}</strong>.
         </p>
         <template v-else>

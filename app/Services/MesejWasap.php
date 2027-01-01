@@ -53,15 +53,16 @@ class MesejWasap
         $jadual = collect($kelas['jadual'])
             ->map(fn (array $subjek, string $hari) => "{$hari} : ".implode(' & ', array_map(fn (string $s) => self::SINGKATAN[$s] ?? $s, $subjek)))
             ->implode("\n");
-        $nota = isset($kelas['pilih_subjek']) ? " ({$kelas['pilih_subjek']} subjek)" : '';
+        $nota = isset($kelas['nota_yuran']) ? " ({$kelas['nota_yuran']})" : '';
 
         return implode("\n\n", [
             '_*'.self::NAMA_PUSAT." Tg Karang Sel*_",
             'Info Tuisyen Sesi '.config('pakej.sesi')."\n*".mb_strtoupper($kelas['nama']).'*',
-            "📌JADUAL\n{$jadual}\n{$kelas['masa']}",
+            "📌JADUAL\n{$jadual}\n{$kelas['masa_wasap']}",
             "📌YURAN\na. Pendaftaran : RM{$kelas['pendaftaran']}\nb. Modul/buku : RM{$kelas['modul']}{$nota}\nc. Bulanan : RM{$kelas['yuran']}{$nota}",
             "📌LOKASI\n".implode("\n", config('pusat.lokasi')),
             "📌DAFTAR DI SINI\n".route('daftar', ['kelas' => Str::slug($kelas['nama'])]),
+            'Terima kasih kerana memilih pusat tuisyen kami untuk anak anda👍🏻',
         ]);
     }
 

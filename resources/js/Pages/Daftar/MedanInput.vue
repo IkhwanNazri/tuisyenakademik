@@ -19,9 +19,9 @@ const komponen = computed(() => {
 })
 
 const gaya = computed(() => [
-    'squircle [--jejari:16px] w-full border-2 bg-[#F3F4FC] px-4 py-3 text-base text-[#23256B] outline-none transition-colors',
-    'placeholder:text-[#74779C] focus:border-[#373A96] focus:bg-white focus:ring-4 focus:ring-[#373A96]/15',
-    props.ralat ? 'border-[#C62F4B]' : 'border-transparent hover:border-[#C5C9E8]',
+    'kaca squircle [--jejari:18px] w-full min-h-[3.25rem] appearance-none border-0 px-4 py-3 text-base text-[#24124F] outline-none transition-shadow disabled:opacity-70',
+    'placeholder:text-[#655B87]',
+    props.ralat && 'kaca--ralat',
 ])
 
 const atribut = computed(() => ({
@@ -34,12 +34,15 @@ const atribut = computed(() => ({
 
 <template>
     <div>
-        <label :for="id" class="mb-2 block text-sm font-medium text-[#23256B]">{{ label }}</label>
+        <label :for="id" class="mb-1.5 block text-[.9375rem] font-semibold text-[#24124F]">{{ label }}</label>
 
-        <select v-if="komponen === 'select'" v-model="nilai" v-bind="{ ...$attrs, ...atribut }">
-            <option value="">Pilih</option>
-            <option v-for="p in pilihan" :key="p.nilai" :value="p.nilai">{{ p.label }}</option>
-        </select>
+        <div v-if="komponen === 'select'" class="relative">
+            <select v-model="nilai" v-bind="{ ...$attrs, ...atribut }">
+                <option value="">Pilih</option>
+                <option v-for="p in pilihan" :key="p.nilai" :value="p.nilai">{{ p.label }}</option>
+            </select>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#43209C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </div>
         <textarea v-else-if="komponen === 'textarea'" v-model="nilai" rows="3" v-bind="{ ...$attrs, ...atribut }"></textarea>
         <div v-else class="relative">
             <input v-model="nilai" :type="jenis" v-bind="{ ...$attrs, ...atribut }" :class="$slots.butang && 'pr-28'" />

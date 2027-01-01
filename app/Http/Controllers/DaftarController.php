@@ -39,7 +39,7 @@ class DaftarController extends Controller
     public function ujian(Request $request)
     {
         // Tanpa domain dalam tandatangan, supaya jalan dengan www dan tanpa www
-        if (! $request->hasValidSignature(false)) {
+        if (! config('pakej.ujian.aktif') || ! $request->hasValidSignature(false)) {
             return redirect('/daftar')->with('error', 'Link ujian ini sudah tamat. Minta link baru daripada admin.');
         }
 
@@ -51,9 +51,15 @@ class DaftarController extends Controller
     /** Kelas yang boleh dipilih. Kelas Ujian hanya untuk yang membuka link ujian. */
     private function senaraiKelas(Request $request): array
     {
-        $ujian = $request->session()->get('ujian_sehingga', 0) > now()->timestamp;
+        $ujian = config('pakej.ujian.aktif') && $request->session()->get('ujian_sehingga', 0) > now()->timestamp;
 
-        return $ujian ? [config('pakej.ujian'), ...config('pakej.kelas')] : config('pakej.kelas');
+        $kelas = array_map(fn (array $k) => [
+            ...$k,
+            // Kelas satu subjek tiada pilihan. Tingkatan 4 & 5 kekal ikut pilih_subjek
+            'subjek_bebas' => config('pakej.pilih_bebas') && ! isset($k['pilih_subjek']) && count(array_merge(...array_values($k['jadual']))) > 1,
+        ], config('pakej.kelas'));
+
+        return $ujian ? [config('pakej.ujian'), ...$kelas] : $kelas;
     }
 
     private function cariKelas(array $senaraiKelas, mixed $kelas): ?array
@@ -121,18 +127,22 @@ class DaftarController extends Controller
 
             // Harga diambil dari config/pakej.php, bukan dari browser, supaya tidak boleh diubah
             $pakej = collect($this->senaraiKelas($request))->firstWhere('nama', $request->kelas);
-            // 'pendaftaran' = yuran pendaftaran sahaja. Modul dan yuran bulanan dibayar kemudian.
+            // Pelajar lama pilih 'pendaftaran': bayar pendaftaran sahaja. Modul dan yuran bulanan dibayar kemudian.
             $pendaftaranSahaja = $request->bayaran === 'pendaftaran' && ($pakej['pendaftaran'] ?? 0) > 0;
             $request->merge(['harga_kelas' => $pakej[$pendaftaranSahaja ? 'pendaftaran' : 'jumlah'] ?? null]);
-            $pilihSubjek = $pakej['pilih_subjek'] ?? 0;
+            // Subjek pelajar lama diisi oleh admin di /panel/pendaftaran
+            $pilihSubjek = $pendaftaranSahaja ? 0 : ($pakej['pilih_subjek'] ?? 0);
+            $subjekBebas = ! $pendaftaranSahaja && ($pakej['subjek_bebas'] ?? false);
+            $adaSubjek = $pilihSubjek || $subjekBebas;
+            $mesejSubjek = $subjekBebas ? 'Sila pilih sekurang-kurangnya 1 subjek.' : "Sila pilih {$pilihSubjek} subjek.";
 
             $request->validate([
                 // 1.0 Enrollment Information
                
                 'kelas' => 'required|string',
                 'harga_kelas' => 'required|numeric|min:0',
-                'subjek' => $pilihSubjek ? ['required', 'array', 'size:'.$pilihSubjek] : ['exclude'],
-                'subjek.*' => $pilihSubjek ? ['distinct', Rule::in(array_merge(...array_values($pakej['jadual'])))] : ['exclude'],
+                'subjek' => $adaSubjek ? ['required', 'array', $subjekBebas ? 'min:1' : 'size:'.$pilihSubjek] : ['exclude'],
+                'subjek.*' => $adaSubjek ? ['distinct', Rule::in(array_merge(...array_values($pakej['jadual'])))] : ['exclude'],
                 
                 // 2.0 Student Details
                 'student_name' => 'required|string|min:2',
@@ -159,8 +169,8 @@ class DaftarController extends Controller
                 // Custom error messages dalam Bahasa Melayu
              
                 'kelas.required' => 'Sila pilih kelas.',
-                'subjek.*' => "Sila pilih {$pilihSubjek} subjek.",
-                'subjek.*.*' => "Sila pilih {$pilihSubjek} subjek.",
+                'subjek.*' => $mesejSubjek,
+                'subjek.*.*' => $mesejSubjek,
                 'harga_kelas.required' => 'Harga kelas diperlukan.',
                 'harga_kelas.numeric' => 'Harga kelas mestilah nombor.',
                 'harga_kelas.min' => 'Harga kelas tidak sah.',
@@ -217,7 +227,7 @@ class DaftarController extends Controller
                
                 'kelas' => $request->kelas,
                 'harga_kelas' => $request->harga_kelas,
-                'subjek' => $pilihSubjek ? implode(', ', $request->subjek) : null,
+                'subjek' => $adaSubjek ? implode(', ', $request->subjek) : null,
                 
                 // 2.0 Student Details
                 'student_name' => $request->student_name,

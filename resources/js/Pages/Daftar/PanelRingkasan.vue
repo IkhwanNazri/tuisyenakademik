@@ -24,10 +24,10 @@ const pecahan = computed(() => [
 </script>
 
 <template>
-    <aside class="squircle [--jejari:36px] relative isolate flex flex-col justify-between overflow-hidden bg-[#373A96] p-8 text-white">
+    <aside class="squircle [--jejari:36px] relative isolate flex flex-col justify-between kilat-ungu overflow-hidden p-8 text-white">
         <!-- Bintang logo sebagai hiasan: berpusing setiap kali langkah bertukar -->
         <div class="pointer-events-none absolute -right-[220px] top-44 -z-10 size-[440px]" aria-hidden="true">
-            <div class="absolute inset-0"><BintangLapan :putaran="putaran" class="size-full text-[#FFD84D]" /></div>
+            <div class="absolute inset-0"><BintangLapan :putaran="putaran" class="size-full text-[#FFD328]" /></div>
             <div class="absolute inset-[14%]"><BintangLapan :putaran="-putaran" class="size-full text-white/40" /></div>
             <div class="absolute inset-[28%]"><BintangLapan :putaran="putaran" class="size-full text-white/25" /></div>
         </div>
@@ -38,12 +38,12 @@ const pecahan = computed(() => [
         </div>
 
         <!-- KAD PELAJAR -->
-        <div class="kad-pelajar squircle [--jejari:28px] mt-8 bg-white text-[#23256B]">
+        <div class="kad-pelajar squircle [--jejari:28px] mt-8 bg-white text-[#24124F]">
             <div class="p-6">
-                <p class="line-clamp-2 break-words text-2xl font-semibold leading-tight tracking-[-.02em]" :class="{ 'text-[#74779C]': !namaPelajar }">
+                <p class="line-clamp-2 break-words text-2xl font-semibold leading-tight tracking-[-.02em]" :class="{ 'text-[#6F668F]': !namaPelajar }">
                     {{ namaPelajar || 'Nama pelajar' }}
                 </p>
-                <p class="mt-1 text-[#55588A]">{{ kelas ? `${kelas.nama}, sesi ${sesi}` : 'Belum pilih kelas' }}</p>
+                <p class="mt-1 text-[#5C5280]">{{ kelas ? `${kelas.nama}, sesi ${sesi}` : 'Belum pilih kelas' }}</p>
 
                 <JalurMinggu :hari="kelas?.hari ?? []" class="mt-5" />
                 <p class="mt-2 min-h-5 text-sm font-medium">{{ kelas?.masa }}</p>
@@ -54,7 +54,7 @@ const pecahan = computed(() => [
             <div class="p-6">
                 <dl class="space-y-1.5 text-sm">
                     <div v-for="p in pecahan" :key="p.label" class="flex justify-between">
-                        <dt class="text-[#55588A]">{{ p.label }}</dt>
+                        <dt class="text-[#5C5280]">{{ p.label }}</dt>
                         <dd>RM<CountUp :ke="p.nilai" :tempoh="500" /></dd>
                     </div>
                 </dl>
@@ -74,7 +74,7 @@ const pecahan = computed(() => [
 .garis-koyak {
     position: relative;
     margin: 0 22px;
-    border-top: 2px dashed #C5C9E8;
+    border-top: 2px dashed #D2C7EE;
 }
 .garis-koyak::before,
 .garis-koyak::after {
@@ -84,7 +84,7 @@ const pecahan = computed(() => [
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: #373A96;
+    background: #43209C;
 }
 .garis-koyak::before { left: -34px; }
 .garis-koyak::after { right: -34px; }

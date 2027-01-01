@@ -64,12 +64,12 @@ class PendaftaranController extends Controller
                 'semua' => Daftar::count(),
                 'paid' => Daftar::where('status', 'paid')->count(),
             ],
-            'ujian' => ['jumlah' => config('pakej.ujian.jumlah'), 'pautan' => $wasap->ujianBayaran()],
+            'ujian' => config('pakej.ujian.aktif') ? ['jumlah' => config('pakej.ujian.jumlah'), 'pautan' => $wasap->ujianBayaran()] : null,
             'infoKelas' => collect(config('pakej.kelas'))->map(fn (array $k) => ['nama' => $k['nama'], 'teks' => $wasap->infoKelas($k)]),
             // Senarai Kelas (admin) + kelas pada borang awam
             'senaraiKelas' => Kelas::orderBy('nama')->pluck('nama')
                 ->merge(collect(config('pakej.kelas'))->pluck('nama'))
-                ->push(config('pakej.ujian.nama'))
+                ->when(config('pakej.ujian.aktif'), fn ($senarai) => $senarai->push(config('pakej.ujian.nama')))
                 ->unique()
                 ->values(),
         ]);

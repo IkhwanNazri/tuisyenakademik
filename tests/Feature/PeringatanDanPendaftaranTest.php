@@ -19,6 +19,12 @@ class PeringatanDanPendaftaranTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['pakej.pilih_bebas' => false]);
+    }
+
     private function pengguna(string $role): User
     {
         $user = User::factory()->create();

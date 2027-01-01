@@ -14,6 +14,12 @@ class BayaranPendaftaranTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['pakej.pilih_bebas' => false]);
+    }
+
     private function pendaftaran(): Daftar
     {
         $wajib = [];
@@ -94,8 +100,18 @@ class BayaranPendaftaranTest extends TestCase
         $this->get('/daftar?kelas=TiadaKelas')->assertInertia(fn ($p) => $p->where('kelasDipilih', ''));
     }
 
+    public function test_kelas_ujian_dimatikan_semasa_live(): void
+    {
+        $this->withoutVite();
+        preg_match('~/daftar/ujian\S+~', rawurldecode(app(\App\Services\MesejWasap::class)->ujianBayaran()), $padanan);
+        $this->get($padanan[0])->assertRedirect('/daftar')->assertSessionHas('error');
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/panel/pendaftaran')
+            ->assertInertia(fn ($p) => $p->where('ujian', null));
+    }
+
     public function test_kelas_ujian_hanya_melalui_link_admin(): void
     {
+        config(['pakej.ujian.aktif' => true]);
         $this->withoutVite();
         \Tarsoft\Toyyibpay\ToyyibpayFacade::shouldReceive('createBill')->once()
             ->withArgs(fn ($kategori, $bil) => $bil->billAmount === 100)
@@ -178,6 +194,28 @@ class BayaranPendaftaranTest extends TestCase
         $this->post('/daftar', $this->borang())->assertRedirect('https://bayar.test/BARU1');
 
         $this->assertEquals(0, $this->bakiBulanIni());
+    }
+
+    public function test_pilih_bebas_simpan_subjek_yang_dipilih_sahaja(): void
+    {
+        config(['pakej.pilih_bebas' => true]);
+        $this->bilDijangka(25000);
+        $borang = $this->borang(['kelas' => 'Tahun 5 & 6']);
+
+        $this->post('/daftar', $borang)->assertSessionHasErrors(['subjek' => 'Sila pilih sekurang-kurangnya 1 subjek.']);
+        $this->post('/daftar', [...$borang, 'subjek' => ['Sejarah']])->assertSessionHasErrors('subjek.0');
+        $this->post('/daftar', [...$borang, 'subjek' => ['Matematik']])->assertRedirect('https://bayar.test/BARU1');
+
+        $this->assertSame('Matematik', Daftar::first()->subjek);
+    }
+
+    public function test_pelajar_lama_tidak_perlu_pilih_subjek(): void
+    {
+        $this->bilDijangka(3000);
+        $this->post('/daftar', $this->borang(['kelas' => 'Tingkatan 4 & 5', 'bayaran' => 'pendaftaran']))->assertRedirect('https://bayar.test/BARU1');
+
+        $this->assertNull(Daftar::first()->subjek);
+        $this->assertEquals(100, $this->bakiBulanIni());
     }
 
     public function test_tingkatan_4_dan_5_mesti_pilih_dua_subjek(): void

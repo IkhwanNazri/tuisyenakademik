@@ -22,8 +22,8 @@ const MINGGU = [
                 v-for="h in MINGGU" :key="h.nama"
                 class="rounded-lg py-1.5 text-center text-xs transition-colors duration-300"
                 :class="hari.includes(h.nama)
-                    ? 'bg-[#FFD84D] font-semibold text-[#23256B]'
-                    : 'bg-[#DFE2F3] text-[#55588A]'"
+                    ? 'bg-[#FFD328] font-semibold text-[#24124F]'
+                    : 'bg-[#EAE4F8] text-[#5C5280]'"
             >
                 {{ h.ringkas }}
             </span>

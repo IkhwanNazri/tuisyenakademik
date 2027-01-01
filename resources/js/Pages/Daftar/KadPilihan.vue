@@ -1,21 +1,32 @@
 <script setup>
-// Kad radio squircle. Dipakai untuk pilihan kelas.
-defineProps({
-    nama: { type: String, required: true },  // nama kumpulan radio
+import { computed } from 'vue'
+
+// Kad pilihan kaca yang menjadi kuning apabila dipilih. Model array = boleh pilih lebih daripada satu.
+const props = defineProps({
+    nama: { type: String, required: true }, // nama kumpulan
     nilai: { type: String, required: true },
 })
-const dipilih = defineModel({ type: String })
+defineOptions({ inheritAttrs: false })
+const dipilih = defineModel({ type: [String, Array] })
+
+const banyak = computed(() => Array.isArray(dipilih.value))
+const aktif = computed(() => banyak.value ? dipilih.value.includes(props.nilai) : dipilih.value === props.nilai)
 </script>
 
 <template>
-    <label class="group relative block h-full cursor-pointer">
-        <input v-model="dipilih" type="radio" :name="nama" :value="nilai" class="peer sr-only" />
+    <label class="kad relative block h-full cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-45">
+        <input v-model="dipilih" :type="banyak ? 'checkbox' : 'radio'" :name="nama" :value="nilai" v-bind="$attrs" class="peer sr-only" />
         <div
-            class="squircle [--jejari:24px] flex h-full flex-col border-2 p-5 transition-[border-color,background-color,transform] duration-150 group-active:scale-[.98]
-                peer-focus-visible:ring-4 peer-focus-visible:ring-[#373A96]/30"
-            :class="dipilih === nilai ? 'border-[#373A96] bg-[#E6E9F8]' : 'border-transparent bg-[#F3F4FC] hover:border-[#C5C9E8]'"
+            class="isi squircle [--jejari:20px] flex h-full min-h-[3.25rem] items-center gap-3 px-3.5 py-3 peer-focus-visible:ring-4 peer-focus-visible:ring-[#43209C]/35"
+            :class="aktif ? 'kilat-kuning' : 'kaca'"
         >
-            <slot :aktif="dipilih === nilai" />
+            <slot :aktif="aktif" />
         </div>
     </label>
 </template>
+
+<style scoped>
+.isi { transition: transform .12s ease-out; }
+.kad:active .isi { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) { .kad:active .isi { transform: none; } }
+</style>

@@ -6,9 +6,10 @@ const wajib = (form, medan) => Object.fromEntries(
 
 const cukup12 = (ic) => ic.replace(/\D/g, '').length === 12
 
-const semakKelas = (form, { pilihSubjek }) => ({
+const semakKelas = (form, { pilihSubjek, subjekBebas }) => ({
     ...wajib(form, { kelas: 'Sila pilih satu kelas dahulu.' }),
     ...(pilihSubjek && form.subjek.length !== pilihSubjek ? { subjek: `Sila pilih ${pilihSubjek} subjek.` } : {}),
+    ...(subjekBebas && !form.subjek.length ? { subjek: 'Sila pilih sekurang-kurangnya 1 subjek.' } : {}),
 })
 
 const semakPelajar = (form) => {

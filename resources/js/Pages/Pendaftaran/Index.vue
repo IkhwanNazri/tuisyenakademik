@@ -13,7 +13,7 @@ const props = defineProps({
     jumlah: Object,
     senaraiKelas: Array,
     infoKelas: Array, // [{ nama, teks }]
-    ujian: Object, // { jumlah, pautan }
+    ujian: Object, // { jumlah, pautan }, null = dimatikan
 })
 
 // Link WhatsApp selepas akaun ibu bapa dibuka
@@ -76,7 +76,7 @@ const medan = computed(() => [
     >
         <template #atas>
             <SalinInfoKelas :senarai="infoKelas" />
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 dark:bg-[#1A1826]">
+            <div v-if="ujian" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 dark:bg-[#1A1826]">
                 <div class="min-w-0">
                     <p class="text-sm font-semibold">Ujian bayaran RM{{ ujian.jumlah }}</p>
                     <p class="text-sm text-[#6B6680] dark:text-[#A9A4C0]">Kad Kelas Ujian keluar pada orang yang buka link ini sahaja. Bayaran sebenar.</p>
@@ -97,6 +97,7 @@ const medan = computed(() => [
         <template #sel-kelas="{ baris }">
             <p>{{ baris.kelas }}</p>
             <p class="text-xs text-gray-500">{{ rm(baris.harga_kelas) }}<template v-if="baris.pendaftaranSahaja">, pendaftaran sahaja</template></p>
+            <span v-if="baris.pendaftaranSahaja" class="inline-block rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Pelajar lama</span>
             <p v-if="baris.subjek" class="text-xs text-gray-500">{{ baris.subjek }}</p>
         </template>
         <template #sel-status="{ baris }"><LencanaStatus :status="baris.status" /></template>
