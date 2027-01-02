@@ -47,6 +47,9 @@ const lajur = [
     { kunci: 'status', label: 'Status' },
 ]
 
+// Kad di telefon
+const kad = (b) => ({ tajuk: b.student_name, sub: b.kelas, kanan: rm(b.harga_kelas), butir: [['MyKid', b.mykid], ['Telefon', b.guardian_mobile]] })
+
 const medan = computed(() => [
     { kunci: 'student_name', label: 'Nama pelajar', wajib: true },
     { kunci: 'mykid', label: 'MyKid / IC anak (jika ada)', separuh: true },
@@ -75,7 +78,7 @@ const medan = computed(() => [
 <template>
     <HalamanCrud
         tajuk="Pendaftaran" url="/panel/pendaftaran" petunjuk-cari="Cari pelajar, penjaga, emel atau No. IC..."
-        :senarai="senarai" :tapis="tapis" :ringkasan="ringkasan" :tab="tab" :lajur="lajur" :medan="medan"
+        :senarai="senarai" :tapis="tapis" :ringkasan="ringkasan" :tab="tab" :lajur="lajur" :medan="medan" :kad="kad"
     >
         <template #atas>
             <SalinInfoKelas :senarai="infoKelas" />
@@ -104,6 +107,7 @@ const medan = computed(() => [
             <p v-if="baris.subjek" class="text-xs text-gray-500">{{ [baris.tingkatan, baris.subjek].filter(Boolean).join(': ') }}</p>
         </template>
         <template #sel-status="{ baris }"><LencanaStatus :status="baris.status" /></template>
+        <template #lencana="{ baris }"><LencanaStatus :status="baris.status" /><LencanaJenis :jenis="baris.jenis" /></template>
         <template #tindakan="{ baris }">
             <button type="button" class="rounded-lg px-2.5 py-2 text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:bg-white/5" @click="bukaAkaun(baris)">
                 {{ baris.adaAkaun ? 'Link password' : 'Buka akaun' }}
@@ -114,8 +118,13 @@ const medan = computed(() => [
     <!-- Muncul selepas "Buka akaun" -->
     <a
         v-if="pautanAkaun" :href="pautanAkaun" target="_blank" rel="noopener"
-        class="fixed bottom-28 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-green-700 px-6 py-3.5 text-sm font-semibold text-white shadow-lg md:bottom-8"
+        class="pautan-akaun fixed bottom-[calc(max(env(safe-area-inset-bottom),14px)+162px)] left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-green-700 px-6 py-3.5 text-sm font-semibold text-white shadow-lg md:bottom-8"
     >
         Hantar link di WhatsApp
     </a>
 </template>
+
+<style>
+/* Borang telefon sedang dibuka: jangan tutup medan */
+body:has(.bar-simpan) .pautan-akaun { display: none; }
+</style>

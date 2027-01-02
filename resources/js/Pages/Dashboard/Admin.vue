@@ -1,6 +1,6 @@
 <script setup>
 /**
- * Dashboard admin. Susunan dan kad sama dengan sistem laporan pegawai bertugas.
+ * Dashboard admin. Telefon: Admin/PaparTelefon.vue, sama gaya dengan ibu bapa. Desktop: susunan dan kad sama dengan sistem laporan pegawai bertugas.
  * Data: DashboardController@admin -> App\Services\PapanAdmin
  *
  *  | Salam + jam + butang                         | | Kalendar          |
@@ -12,6 +12,8 @@ import { computed } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import { ikonDuit, ikonQr, ikonTambahOrang } from '../../ikon/biskit.js'
 import AppLayout from '../../Layouts/AppLayout.vue'
+import HeroAdmin from './Admin/HeroAdmin.vue'
+import PaparTelefon from './Admin/PaparTelefon.vue'
 import KepalaPapan from './Papan/KepalaPapan.vue'
 import KadStatistik from './Papan/KadStatistik.vue'
 import KadKapsul from './Papan/KadKapsul.vue'
@@ -22,8 +24,11 @@ import KalenderMini from './Papan/KalenderMini.vue'
 import PanelSenarai from './Papan/PanelSenarai.vue'
 import KadPeringatan from './Papan/KadPeringatan.vue'
 import './Papan/papan-pemuka.css'
+import { useIsMobile } from '../../composables/useIsMobile.js'
 
 const props = defineProps({ papan: { type: Object, required: true } })
+
+const telefon = useIsMobile()
 
 const TINDAKAN = [
     { label: 'Tambah pendaftaran', href: '/panel/pendaftaran', ikon: ikonTambahOrang, gaya: 'butang-ungu' },
@@ -42,8 +47,12 @@ const tolok = computed(() => ({
 <template>
     <Head title="Dashboard Admin" />
 
-    <AppLayout title="Dashboard">
-        <div class="papan-pemuka pb-2 text-[#1E1B3A] dark:text-[#EEEBFA]">
+    <AppLayout title="Dashboard" :penuh="telefon">
+        <template v-if="telefon">
+            <HeroAdmin :kalendar="papan.kalendar" />
+            <PaparTelefon :papan="papan" :tolok="tolok" class="lembaran relative z-10 -mt-6 min-h-full px-4 pb-32 pt-4" />
+        </template>
+        <div v-else class="papan-pemuka pb-2 text-[#1E1B3A] dark:text-[#EEEBFA]">
             <div class="bentuk-bekas grid gap-5 bg-white/40 p-3 ring-1 ring-white/70 dark:bg-white/[.02] dark:ring-white/[.06] sm:p-5 lg:p-6 2xl:grid-cols-[minmax(0,1fr)_340px]">
                 <div class="min-w-0 space-y-5">
                     <KepalaPapan :tindakan="TINDAKAN" />
@@ -72,3 +81,9 @@ const tolok = computed(() => ({
         </div>
     </AppLayout>
 </template>
+
+<style scoped>
+/* Lembaran putih naik menutup hero */
+.lembaran { border-radius: 30px 30px 0 0; background: #F8F5FD; }
+.dark .lembaran { background: #0F0E17; }
+</style>

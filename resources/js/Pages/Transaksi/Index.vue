@@ -39,6 +39,14 @@ const lajur = [
     { kunci: 'status', label: 'Status' },
 ]
 
+// Kad di telefon
+const kad = (b) => ({
+    tajuk: b.pelajar,
+    sub: [JENIS[b.type] ?? b.type, b.bulan].filter(Boolean).join(', '),
+    kanan: rm(b.jumlah),
+    butir: [['Kod bil', b.bill_code]],
+})
+
 const medan = computed(() => [
     { kunci: 'daftar_id', label: 'Pelajar (pendaftaran)', wajib: true, pilihan: jadiPilihan(props.senaraiDaftar, 'student_name') },
     {
@@ -63,7 +71,7 @@ const medan = computed(() => [
 <template>
     <HalamanCrud
         tajuk="Transaksi" url="/panel/transaksi" petunjuk-cari="Cari nama pelajar atau kod bil..."
-        :senarai="senarai" :tapis="tapis" :ringkasan="ringkasan" :tab="tab" :lajur="lajur" :medan="medan"
+        :senarai="senarai" :tapis="tapis" :ringkasan="ringkasan" :tab="tab" :lajur="lajur" :medan="medan" :kad="kad"
     >
         <template #sel-pelajar="{ baris }">
             <p class="font-semibold text-purple-800 dark:text-purple-300">{{ baris.pelajar ?? '-' }}</p>
@@ -75,6 +83,7 @@ const medan = computed(() => [
         </template>
         <template #sel-jumlah="{ baris }">{{ rm(baris.jumlah) }}</template>
         <template #sel-status="{ baris }"><LencanaStatus :status="baris.status" /></template>
+        <template #lencana="{ baris }"><LencanaStatus :status="baris.status" /></template>
         <template #tindakan="{ baris }"><PautanWasap :href="baris.wasap" label="Hantar resit" /></template>
     </HalamanCrud>
 </template>

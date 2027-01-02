@@ -48,6 +48,9 @@ const bukaPelajar = async (kelas) => {
     helaian.value.buka()
 }
 
+// Kad di telefon
+const kad = (b) => ({ tajuk: b.nama, sub: b.guru ?? 'Belum ada guru', kanan: `${b.pelajar.length} pelajar` })
+
 // Guru dipilih di /panel/guru
 const medan = [
     { kunci: 'nama', label: 'Nama kelas', wajib: true },
@@ -60,7 +63,7 @@ const medan = [
 <template>
     <HalamanCrud
         tajuk="Senarai Kelas" url="/panel/kelas" petunjuk-cari="Cari nama kelas atau tingkatan..."
-        :senarai="senarai" :tapis="tapis" :ringkasan="ringkasan" :lajur="lajur" :medan="medan"
+        :senarai="senarai" :tapis="tapis" :ringkasan="ringkasan" :lajur="lajur" :medan="medan" :kad="kad"
     >
         <template #sel-nama="{ baris }">
             <p class="font-semibold text-purple-800 dark:text-purple-300">{{ baris.nama }}</p>

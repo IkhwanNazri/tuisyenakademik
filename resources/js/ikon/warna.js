@@ -1,6 +1,6 @@
 // Ikon penuh warna untuk pintasan Home telefon: garisan Biskit + isian rata di belakangnya.
 // isian: [bentuk, warna]. Bentuk = nombor laluan dalam ikon Biskit (mula 0), atau laluan SVG sendiri.
-import { ikonBuku, ikonDompet, ikonHadir, ikonKadBank, ikonKalendar, ikonLagi, ikonLoceng, ikonPelajar, ikonQr, ikonSejarah } from './biskit.js'
+import { ikonBuku, ikonCarta, ikonDompet, ikonHadir, ikonKadBank, ikonKalendar, ikonKelas, ikonLagi, ikonLoceng, ikonPelajar, ikonQr, ikonSejarah, ikonTambahOrang } from './biskit.js'
 
 const HIJAU = '#3DD598'
 const BIRU = '#5AB2FF'
@@ -26,3 +26,6 @@ export const warnaNotis = { garis: ikonLoceng, isian: [[0, MERAH], [1, KUNING]] 
 export const warnaLagi = { garis: ikonLagi, isian: [[0, MERAH], [1, KUNING], [2, BIRU], [3, HIJAU]] }
 export const warnaPelajar = { garis: ikonPelajar, isian: [[0, KUNING], [1, UNGU]] }
 export const warnaJadual = { garis: ikonKalendar, isian: [[7, PUTIH], [KEPALA_KALENDAR, MERAH]] }
+export const warnaDaftar = { garis: ikonTambahOrang, isian: [[0, KUNING], [1, JAMBU]] }
+export const warnaKelas = { garis: ikonKelas, isian: [[4, HIJAU]] }
+export const warnaMarkah = { garis: ikonCarta, isian: [[1, BIRU], [2, KUNING], [3, MERAH]] }

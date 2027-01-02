@@ -3,13 +3,17 @@
  * Halaman CRUD kongsi: ringkasan, borang tambah/edit, carian, tab, jadual, pagination.
  * Setiap halaman hanya beri `medan` (borang) dan `lajur` (jadual).
  *
+ * Beri `kad` = senarai jadi kad di telefon (SenaraiTelefon.vue). Tanpa `kad`, telefon guna jadual yang sama dengan desktop.
+ *
  * Slot `atas` = kandungan di atas borang. Ubah rupa satu sel jadual dengan slot: <template #sel-status="{ baris }">...</template>
  */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { Head, router, useForm } from '@inertiajs/vue3'
 import AppLayout from '../Layouts/AppLayout.vue'
 import CountUp from './CountUp.vue'
 import Pagination from './Pagination.vue'
+import SenaraiTelefon from './SenaraiTelefon.vue'
+import { useIsMobile } from '../composables/useIsMobile.js'
 
 const props = defineProps({
     tajuk: { type: String, required: true },
@@ -23,11 +27,17 @@ const props = defineProps({
     // [{ kunci, label, jenis, pilihan: [{ nilai, label }], wajib, separuh, asal, bantuan }]
     medan: { type: Array, required: true },
     petunjukCari: { type: String, default: 'Cari...' },
+    kad: { type: Function, default: null },        // baris -> { tajuk, sub, kanan, butir }
 })
+
+const telefon = useIsMobile()
+const gayaTelefon = computed(() => telefon.value && !!props.kad)
 
 // ---------- Gaya (sama dengan sistem laporan pegawai bertugas) ----------
 const kadClass = 'rounded-2xl bg-white ring-1 ring-[#EEEAF6] dark:bg-[#1A1826] dark:ring-white/[.06]'
-const inputClass = 'w-full rounded-xl border border-[#E4DCF7] bg-white/70 px-4 py-2.5 text-sm text-[#29233F] shadow-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-200 dark:border-white/10 dark:bg-[#232033] dark:text-[#EEEBFA]'
+const inputAsas = 'w-full rounded-xl border border-[#E4DCF7] bg-white/70 px-4 text-[#29233F] shadow-sm outline-none transition focus:border-purple-400 focus:ring-2 focus:ring-purple-200 dark:border-white/10 dark:bg-[#232033] dark:text-[#EEEBFA]'
+// 16px di telefon: iPhone zum masuk jika tulisan lebih kecil
+const inputClass = computed(() => `${inputAsas} ${gayaTelefon.value ? 'min-h-[52px] !px-3 py-3 text-base' : 'py-2.5 text-sm'}`)
 const tabAktif = 'border-purple-800 bg-purple-800 text-white shadow-md shadow-purple-900/20'
 const tabBiasa = 'border-[#E4DCF7] bg-white/70 text-gray-600 hover:border-purple-300 hover:text-purple-700 dark:border-white/10 dark:bg-white/5 dark:text-[#C9C4DE]'
 
@@ -65,21 +75,33 @@ const isiBorang = (nilai) => {
     props.medan.forEach((m) => { form[m.kunci] = nilai[m.kunci] ?? '' })
 }
 
-const bukaBorang = (id, nilai) => {
+// Yang skrol ialah kandungan AppLayout, bukan window. Balik dari borang = balik ke kad yang sama
+const akar = ref(null)
+const ruangSkrol = () => akar.value?.closest('.overflow-y-auto')
+let kedudukan = 0
+
+const bukaBorang = async (id, nilai) => {
+    kedudukan = ruangSkrol()?.scrollTop ?? 0
     idEdit.value = id
     isiBorang(nilai)
     terbuka.value = true
     window.scrollTo({ top: 0 })
+    if (!gayaTelefon.value) return
+    await nextTick()
+    ruangSkrol()?.scrollTo({ top: 0 })
 }
 
 const mulaTambah = () => bukaBorang(null, nilaiKosong())
 const mulaEdit = (baris) => bukaBorang(baris.id, baris)
 
-const batal = () => {
+const batal = async () => {
     terbuka.value = false
     idEdit.value = null
     isiBorang(nilaiKosong())
     window.scrollTo({ top: 0 })
+    if (!gayaTelefon.value) return
+    await nextTick()
+    ruangSkrol()?.scrollTo({ top: kedudukan })
 }
 
 // Fail tidak boleh dihantar dengan PUT, jadi guna POST + _method
@@ -121,8 +143,16 @@ const teksButang = computed(() => {
 <template>
     <Head :title="tajuk" />
 
-    <AppLayout :title="tajuk">
-        <div class="space-y-5 text-[#29233F] dark:text-[#EEEBFA]">
+    <AppLayout :title="tajuk" :penuh="gayaTelefon && !terbuka" :fokus="gayaTelefon && terbuka">
+        <div v-if="gayaTelefon && !terbuka" ref="akar" class="min-h-full">
+            <SenaraiTelefon
+                v-model:cari="cari" :tajuk="tajuk" :senarai="senarai" :ringkasan="ringkasan" :tab="tab" :status="status" :lajur="lajur" :kad="kad" :petunjuk-cari="petunjukCari"
+                @tab="pilihTab" @tambah="mulaTambah" @edit="mulaEdit" @padam="padam"
+            >
+                <template v-for="(_, nama) in $slots" :key="nama" #[nama]="data"><slot :name="nama" v-bind="data ?? {}" /></template>
+            </SenaraiTelefon>
+        </div>
+        <div v-else ref="akar" class="space-y-5 text-[#29233F] dark:text-[#EEEBFA]">
             <!-- RINGKASAN -->
             <dl v-show="!terbuka" class="flex flex-wrap items-baseline gap-x-8 gap-y-2 px-1 text-[13px]">
                 <div v-for="r in ringkasan" :key="r.label" class="flex items-baseline gap-2">
@@ -137,8 +167,8 @@ const teksButang = computed(() => {
 
             <div>
                 <!-- HALAMAN TAMBAH / EDIT -->
-                <section v-if="terbuka" :class="kadClass" class="mx-auto w-full max-w-2xl p-6">
-                    <button type="button" class="-ml-2 mb-3 flex h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-purple-800 hover:bg-[#F3EFFA] dark:text-purple-300 dark:hover:bg-white/5" @click="batal">
+                <section v-if="terbuka" :class="gayaTelefon ? 'kad-kilat mb-28 p-4' : [kadClass, 'p-6']" class="mx-auto w-full max-w-2xl">
+                    <button v-if="!gayaTelefon" type="button" class="-ml-2 mb-3 flex h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-purple-800 hover:bg-[#F3EFFA] dark:text-purple-300 dark:hover:bg-white/5" @click="batal">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
                         Kembali ke senarai
                     </button>
@@ -175,16 +205,17 @@ const teksButang = computed(() => {
                             <p v-if="form.errors[m.kunci]" class="mt-1 text-xs text-red-600">{{ form.errors[m.kunci] }}</p>
                         </div>
 
-                        <div class="col-span-2 flex gap-2 pt-1">
+                        <!-- Telefon: melekat di bawah skrin, dalam zon ibu jari -->
+                        <div :class="gayaTelefon ? 'bar-simpan fixed inset-x-0 bottom-0 z-40 flex-row-reverse bg-white px-4 pt-3 dark:bg-[#232033]' : 'col-span-2 pt-1'" class="flex gap-2">
                             <button
                                 type="submit" :disabled="form.processing"
-                                class="h-11 flex-1 rounded-full bg-purple-900 px-5 text-sm font-medium text-white transition hover:bg-purple-800 disabled:opacity-50"
+                                :class="gayaTelefon ? 'h-[52px] text-base' : 'h-11 text-sm'" class="flex-1 rounded-full bg-purple-900 px-5 font-medium text-white transition hover:bg-purple-800 disabled:opacity-50"
                             >
                                 {{ teksButang }}
                             </button>
                             <button
                                 type="button"
-                                class="h-11 rounded-full px-5 text-sm font-medium text-[#6B6680] ring-1 ring-[#E4DCF7] hover:bg-[#F3EFFA] dark:text-[#C9C4DE] dark:ring-white/10 dark:hover:bg-white/5"
+                                :class="gayaTelefon ? 'h-[52px] text-base' : 'h-11 text-sm'" class="rounded-full px-5 font-medium text-[#6B6680] ring-1 ring-[#E4DCF7] hover:bg-[#F3EFFA] dark:text-[#C9C4DE] dark:ring-white/10 dark:hover:bg-white/5"
                                 @click="batal"
                             >
                                 Batal
@@ -254,3 +285,7 @@ const teksButang = computed(() => {
         </div>
     </AppLayout>
 </template>
+
+<style scoped>
+.bar-simpan { padding-bottom: max(env(safe-area-inset-bottom), 14px); border-radius: 26px 26px 0 0; box-shadow: 0 -10px 26px -18px rgba(60, 35, 130, .5); }
+</style>

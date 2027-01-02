@@ -45,6 +45,9 @@ const lajur = [
     { kunci: 'baki', label: 'Yuran bulan ini' },
 ]
 
+// Kad di telefon
+const kad = (b) => ({ tajuk: b.nama, sub: b.kelas ?? 'Belum ada kelas' })
+
 const medan = computed(() => [
     { kunci: 'nama', label: 'Nama pelajar', wajib: true },
     { kunci: 'kelas_id', label: 'Kelas', wajib: true, pilihan: jadiPilihan(props.senaraiKelas) },
@@ -55,7 +58,7 @@ const medan = computed(() => [
 <template>
     <HalamanCrud
         tajuk="Senarai Pelajar" url="/panel/pelajar" petunjuk-cari="Cari nama atau kelas..."
-        :senarai="senarai" :tapis="tapis" :ringkasan="ringkasan" :lajur="lajur" :medan="medan"
+        :senarai="senarai" :tapis="tapis" :ringkasan="ringkasan" :lajur="lajur" :medan="medan" :kad="kad"
     >
         <template v-if="yuran.belum" #atas>
             <section class="rounded-2xl bg-white p-5 ring-1 ring-[#EEEAF6] dark:bg-[#1A1826] dark:ring-white/[.06]">
@@ -83,6 +86,10 @@ const medan = computed(() => [
             <span v-else-if="baris.baki > 0" class="whitespace-nowrap font-medium text-amber-700 dark:text-amber-400">Baki {{ rm(baris.baki) }}</span>
             <span v-else class="font-medium text-green-700 dark:text-green-400">Selesai</span>
             <StatusHantar :hantaran="statusHariIni(baris)" />
+        </template>
+        <template #lencana="{ baris }">
+            <span v-if="baris.baki > 0" class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Baki {{ rm(baris.baki) }}</span>
+            <span v-else-if="baris.baki !== null" class="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-700">Yuran selesai</span>
         </template>
         <template #tindakan="{ baris }">
             <button v-if="baris.baki > 0" type="button" :disabled="menghantar" class="rounded-lg px-2.5 py-2 text-green-700 hover:bg-green-50 disabled:opacity-50 dark:text-green-400 dark:hover:bg-white/5" @click="ingatkan(baris.daftar_id)">Ingatkan</button>
