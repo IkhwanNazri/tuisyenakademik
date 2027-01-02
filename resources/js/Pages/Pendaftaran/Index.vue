@@ -85,6 +85,15 @@ const medan = computed(() => [
         kunci: 'status', label: 'Status', wajib: true, separuh: true, asal: 'pending',
         pilihan: [{ nilai: 'pending', label: 'Belum bayar' }, { nilai: 'paid', label: 'Sudah bayar' }],
     },
+    {
+        kunci: 'bayar_jumlah', label: 'Dah bayar di kaunter (RM)', jenis: 'number', tambahSahaja: true,
+        bantuan: 'Kosongkan jika belum bayar apa-apa.',
+    },
+    {
+        kunci: 'bayar_untuk', label: 'Bayaran untuk', jenis: 'pil', tambahSahaja: true, asal: 'registration',
+        pilihan: [{ nilai: 'registration', label: 'Daftar' }, { nilai: 'monthly', label: 'Yuran' }, { nilai: 'module', label: 'Modul' }, { nilai: 'semua', label: 'Bayar semua' }],
+        bantuan: 'Bayar semua = harga penuh, jumlah tak perlu ditaip. Bayar separuh pendaftaran: pilih Daftar. Yuran = bulan ini.',
+    },
 ])
 </script>
 

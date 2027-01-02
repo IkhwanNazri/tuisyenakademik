@@ -327,6 +327,50 @@ class BayaranPendaftaranTest extends TestCase
         $this->assertSame('paid', $daftar->fresh()->status);
     }
 
+    public function test_walk_in_bayar_di_kaunter_kemudian_tetapkan_password(): void
+    {
+        $this->withoutVite();
+        $this->actingAs($admin = User::factory()->create(['role' => 'admin']));
+
+        $this->post('/panel/pendaftaran', [
+            'student_name' => 'Walk In', 'gender' => 'Lelaki', 'kelas' => 'Tahun 5 & 6', 'tingkatan' => 'Tahun 6', 'harga_kelas' => 250,
+            'alamat' => 'Jalan 1', 'guardian_first_name' => 'Ayah', 'guardian_ic' => '800101105555', 'guardian_email' => 'ayah@example.test',
+            'guardian_mobile' => '0123456789', 'status' => 'pending', 'bayar_jumlah' => 100, 'bayar_untuk' => 'registration',
+        ])->assertSessionHasNoErrors();
+        $daftar = Daftar::first();
+        $this->assertStringStartsWith("TUNAI-A{$admin->id}-", Transaction::first()->bill_code);
+
+        $pautan = $this->post("/panel/pendaftaran/{$daftar->id}/akaun")->getSession()->get('pautanAkaun');
+        $this->assertEquals(150, app(\App\Services\YuranBulanan::class)->bakiPendaftaran($daftar->id));
+        $this->assertNotNull(Transaction::first()->user_id);
+
+        // Ibu bapa buka link WhatsApp, tetapkan password, kemudian log masuk guna No. IC
+        auth()->logout();
+        preg_match('~https?://\S+/akaun/\S+~', rawurldecode($pautan), $padanan);
+        $borang = $this->get($padanan[0])->headers->get('Location');
+        $this->get($borang)->assertOk();
+        preg_match('~([0-9a-f]{64})~', $borang, $token);
+        $this->post('/admin/password-reset/reset', [
+            'token' => $token[1], 'email' => 'ayah@example.test', 'password' => 'password-baru-1', 'password_confirmation' => 'password-baru-1',
+        ])->assertSessionHasNoErrors()->assertRedirect('/login');
+
+        $this->post('/login', ['ic' => '800101-10-5555', 'password' => 'password-baru-1']);
+        $this->assertAuthenticatedAs(User::firstWhere('email', 'ayah@example.test'));
+    }
+
+    public function test_walk_in_bayar_semua(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/panel/pendaftaran', [
+            'student_name' => 'Walk In', 'gender' => 'Lelaki', 'kelas' => 'Tingkatan 1', 'harga_kelas' => 190,
+            'alamat' => 'Jalan 1', 'guardian_first_name' => 'Ayah', 'guardian_email' => 'ayah@example.test',
+            'guardian_mobile' => '0123456789', 'status' => 'pending', 'bayar_jumlah' => '', 'bayar_untuk' => 'semua',
+        ])->assertSessionHasNoErrors();
+        $this->post('/panel/pendaftaran/'.Daftar::first()->id.'/akaun');
+
+        $this->assertEquals(190, Transaction::first()->jumlah);
+        $this->assertEquals(0, app(\App\Services\YuranBulanan::class)->bakiPendaftaran(Daftar::first()->id));
+    }
+
     public function test_info_kelas_untuk_whatsapp_dan_linknya(): void
     {
         $this->withoutVite();

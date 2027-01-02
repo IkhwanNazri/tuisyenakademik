@@ -9,6 +9,7 @@ use App\Models\Pelajar;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\MesejWasap;
+use App\Services\YuranBulanan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -82,12 +83,52 @@ class PendaftaranController extends Controller
     {
         $data = $this->sahkan($request);
 
+        // "Bayar semua" = harga penuh pendaftaran, admin tidak perlu taip jumlah
+        if ($request->bayar_untuk === 'semua') {
+            $request->merge(['bayar_jumlah' => $data['harga_kelas'], 'bayar_untuk' => 'registration']);
+        }
+
+        // Walk-in yang sudah bayar di kaunter. Kosong = belum bayar apa-apa
+        $bayaran = $request->validate([
+            'bayar_jumlah' => ['nullable', 'numeric', 'min:0', $request->bayar_untuk === 'registration' ? 'max:'.(float) $data['harga_kelas'] : 'max:9999'],
+            'bayar_untuk' => $request->bayar_jumlah > 0 ? ['required', Rule::in(['registration', 'monthly', 'module'])] : ['exclude'],
+        ], [
+            'bayar_jumlah.max' => 'Jumlah dibayar melebihi harga kelas.',
+            'bayar_untuk.required' => 'Pilih bayaran ini untuk apa.',
+        ]);
+
         // Kata laluan rawak: ibu bapa guna "Lupa Password" untuk tetapkan sendiri
         $data['password'] = Str::random(16);
 
-        Daftar::create($data);
+        DB::transaction(function () use ($data, $bayaran, $request) {
+            $daftar = Daftar::create($data);
+
+            if (($bayaran['bayar_jumlah'] ?? 0) > 0) {
+                $this->rekodTunai($daftar, $bayaran['bayar_untuk'], (float) $bayaran['bayar_jumlah'], $request->user()->id);
+            }
+        });
 
         return back()->with('success', 'Pendaftaran ditambah.');
+    }
+
+    /** Kod bil menyimpan ID admin yang terima, supaya bayaran di kaunter boleh dikesan. */
+    private function rekodTunai(Daftar $daftar, string $untuk, float $jumlah, int $adminId): void
+    {
+        $bulanan = $untuk === 'monthly';
+
+        Transaction::create([
+            'user_id' => User::where('email', $daftar->guardian_email)->where('role', User::ROLE_USER)->value('id'),
+            'daftar_id' => $daftar->id,
+            'type' => $untuk,
+            'bulan' => $bulanan ? YuranBulanan::BULAN[now()->month - 1] : null,
+            'tahun' => $bulanan ? now()->year : null,
+            'kelas' => $daftar->kelas,
+            'harga_kelas' => $untuk === 'registration' ? $daftar->harga_kelas : $jumlah,
+            'jumlah' => $jumlah,
+            'bill_code' => "TUNAI-A{$adminId}-".Str::upper(Str::random(6)),
+            'status' => 'success',
+            'tarikh' => now(),
+        ]);
     }
 
     public function update(Request $request, Daftar $daftar): RedirectResponse
@@ -154,6 +195,9 @@ class PendaftaranController extends Controller
     /** Sambungkan pelajar ini kepada akaun ibu bapa. */
     private function sambungAnak(Daftar $daftar, User $user, bool $perluBayar): void
     {
+        // Bayaran kaunter yang direkod sebelum akaun wujud
+        Transaction::where('daftar_id', $daftar->id)->whereNull('user_id')->where('status', 'success')->update(['user_id' => $user->id]);
+
         $pendaftaran = Transaction::where('daftar_id', $daftar->id)
             ->where('type', 'registration')
             ->where('status', 'success')

@@ -24,7 +24,8 @@ const props = defineProps({
     tab: { type: Array, default: () => [] },       // [{ kunci, label, bil }]
     lajur: { type: Array, required: true },        // [{ kunci, label }]
     // jenis 'banyak' = beberapa kotak semak, nilai ialah senarai
-    // [{ kunci, label, jenis, pilihan: [{ nilai, label }], wajib, separuh, asal, bantuan }]
+    // [{ kunci, label, jenis, pilihan: [{ nilai, label }], wajib, separuh, asal, bantuan, tambahSahaja }]
+    // jenis 'pil' = pilih satu butang. tambahSahaja = tidak dipaparkan semasa edit
     medan: { type: Array, required: true },
     petunjukCari: { type: String, default: 'Cari...' },
     kad: { type: Function, default: null },        // baris -> { tajuk, sub, kanan, butir }
@@ -65,6 +66,7 @@ const pilihTab = (kunci) => {
 }
 
 // ---------- Borang ----------
+const medanPapar = computed(() => props.medan.filter((m) => !(m.tambahSahaja && idEdit.value)))
 const nilaiKosong = () => Object.fromEntries(props.medan.map((m) => [m.kunci, m.asal ?? '']))
 const form = useForm(nilaiKosong())
 const idEdit = ref(null) // null = mod tambah
@@ -175,13 +177,20 @@ const teksButang = computed(() => {
                     <h3 class="mb-5 text-[16px] font-semibold">{{ idEdit ? 'Edit rekod' : 'Tambah rekod' }}</h3>
 
                     <form class="grid grid-cols-2 gap-4" @submit.prevent="simpan">
-                        <div v-for="m in medan" :key="m.kunci" :class="m.separuh ? 'col-span-1' : 'col-span-2'">
-                            <label :for="m.jenis === 'banyak' ? undefined : m.kunci" class="mb-1.5 block text-sm font-semibold">{{ m.label }}</label>
+                        <div v-for="m in medanPapar" :key="m.kunci" :class="m.separuh ? 'col-span-1' : 'col-span-2'">
+                            <label :for="['banyak', 'pil'].includes(m.jenis) ? undefined : m.kunci" class="mb-1.5 block text-sm font-semibold">{{ m.label }}</label>
 
                             <div v-if="m.jenis === 'banyak'" role="group" :aria-label="m.label" class="space-y-1">
                                 <label v-for="p in m.pilihan" :key="p.nilai" class="flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-2 text-sm hover:bg-[#F3EFFA] dark:hover:bg-white/5">
                                     <input v-model="form[m.kunci]" type="checkbox" :value="p.nilai" class="size-5 rounded-md border-[#CFC4F2] text-purple-800 focus:ring-purple-300 dark:border-white/20 dark:bg-[#232033]">
                                     {{ p.label }}
+                                </label>
+                            </div>
+
+                            <div v-else-if="m.jenis === 'pil'" role="radiogroup" :aria-label="m.label" class="flex flex-wrap gap-2">
+                                <label v-for="p in m.pilihan" :key="p.nilai" class="cursor-pointer">
+                                    <input v-model="form[m.kunci]" type="radio" :name="m.kunci" :value="p.nilai" class="peer sr-only">
+                                    <span class="flex min-h-11 items-center rounded-full bg-[#F3EFFA] px-5 text-sm font-semibold peer-checked:bg-purple-900 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 dark:bg-white/5 dark:peer-checked:bg-violet-600">{{ p.label }}</span>
                                 </label>
                             </div>
 
