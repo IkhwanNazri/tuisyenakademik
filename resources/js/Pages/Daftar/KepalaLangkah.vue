@@ -15,7 +15,8 @@ const gambar = '/images/pelajar-daftar.webp'
 
 <template>
     <header class="kilat-ungu relative overflow-hidden pb-10 text-white">
-        <div class="mx-auto flex max-w-3xl items-center gap-3 px-4 pt-3 sm:px-8 lg:pt-6">
+        <!-- Desktop: butang kembali di hujung, tajuk turun sebaris dengan isi borang -->
+        <div class="flex flex-wrap items-center gap-3 px-4 pt-3 sm:px-8 lg:px-6 lg:pt-6">
             <button type="button" class="balik squircle [--jejari:14px] kaca-gelap grid size-11 shrink-0 place-items-center" aria-label="Kembali" @click="$emit('kembali')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-5" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
             </button>
@@ -23,7 +24,7 @@ const gambar = '/images/pelajar-daftar.webp'
                 <img :src="logo" alt="" class="h-11 brightness-0 invert">
                 <span class="text-sm font-semibold leading-tight">Pusat Tuisyen<br>Akademik Terbilang</span>
             </a>
-            <div v-else class="min-w-0">
+            <div v-else class="min-w-0 lg:mx-auto lg:max-w-3xl lg:basis-full lg:px-8">
                 <h1 tabindex="-1" class="tajuk-halaman text-[1.375rem] font-bold leading-tight tracking-[-.02em] outline-none sm:text-3xl">{{ tajuk }}</h1>
                 <p class="text-[.9375rem] leading-snug text-[#E4DBF8]">{{ nota }}</p>
             </div>

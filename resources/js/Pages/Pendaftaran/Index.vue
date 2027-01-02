@@ -96,8 +96,8 @@ const medan = computed(() => [
         </template>
         <template #sel-kelas="{ baris }">
             <p>{{ baris.kelas }}</p>
-            <p class="text-xs text-gray-500">{{ rm(baris.harga_kelas) }}<template v-if="baris.pendaftaranSahaja">, pendaftaran sahaja</template></p>
-            <span v-if="baris.pendaftaranSahaja" class="inline-block rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Pelajar lama</span>
+            <p class="text-xs text-gray-500">{{ rm(baris.harga_kelas) }}<template v-if="baris.pelajarLama">, tanpa yuran daftar</template></p>
+            <span v-if="baris.pelajarLama" class="inline-block rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Pelajar lama</span>
             <p v-if="baris.subjek" class="text-xs text-gray-500">{{ baris.subjek }}</p>
         </template>
         <template #sel-status="{ baris }"><LencanaStatus :status="baris.status" /></template>

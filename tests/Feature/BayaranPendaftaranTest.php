@@ -179,12 +179,12 @@ class BayaranPendaftaranTest extends TestCase
         return app(\App\Services\YuranBulanan::class)->semakBulanIni(Daftar::first()->id)['baki'];
     }
 
-    public function test_pendaftaran_sahaja_rm30_dan_yuran_bulan_ini_masih_belum_dibayar(): void
+    public function test_pelajar_lama_bayar_modul_dan_yuran_tanpa_pendaftaran(): void
     {
-        $this->bilDijangka(3000);
-        $this->post('/daftar', $this->borang(['bayaran' => 'pendaftaran']))->assertRedirect('https://bayar.test/BARU1');
+        $this->bilDijangka(16000);
+        $this->post('/daftar', $this->borang(['bayaran' => 'lama']))->assertRedirect('https://bayar.test/BARU1');
 
-        $this->assertEquals(80, $this->bakiBulanIni());
+        $this->assertEquals(0, $this->bakiBulanIni());
         $this->assertDatabaseHas('pelajars', ['nama' => 'Anak Ujian']);
     }
 
@@ -209,17 +209,17 @@ class BayaranPendaftaranTest extends TestCase
         $this->assertSame('Matematik', Daftar::first()->subjek);
     }
 
-    public function test_pelajar_lama_tidak_perlu_pilih_subjek(): void
+    public function test_semua_pelajar_ambil_semua_subjek(): void
     {
-        $this->bilDijangka(3000);
-        $this->post('/daftar', $this->borang(['kelas' => 'Tingkatan 4 & 5', 'bayaran' => 'pendaftaran']))->assertRedirect('https://bayar.test/BARU1');
+        $this->bilDijangka(20000);
+        $this->post('/daftar', $this->borang(['kelas' => 'Tingkatan 4 & 5', 'bayaran' => 'lama']))->assertRedirect('https://bayar.test/BARU1');
 
         $this->assertNull(Daftar::first()->subjek);
-        $this->assertEquals(100, $this->bakiBulanIni());
     }
 
-    public function test_tingkatan_4_dan_5_mesti_pilih_dua_subjek(): void
+    public function test_kelas_dengan_pilih_subjek_mesti_pilih_ikut_bilangan(): void
     {
+        config(['pakej.kelas.5.pilih_subjek' => 2]);
         $this->bilDijangka(23000);
         $borang = $this->borang(['kelas' => 'Tingkatan 4 & 5']);
 

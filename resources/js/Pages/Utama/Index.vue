@@ -18,7 +18,7 @@ const senarai = computed(() => props.kelas.map((k) => ({
     ...k,
     hariTeks: k.hari.join(' & '),
     waktu: k.masa.replace(' - ', ' – '),
-    pautan: `/daftar?kelas=${encodeURIComponent(k.nama)}`,
+    pautan: `/mula?kelas=${encodeURIComponent(k.nama)}`,
 })))
 
 // Subjek dikongsi: tekan subjek di hero terus menapis senarai kelas
@@ -55,7 +55,7 @@ const bukaBot = () => document.querySelector('#bot-kelas .bot-buka')?.click()
                     <a href="#ibubapa" :aria-current="aktif === 'ibubapa' || undefined">App ibu bapa</a>
                 </nav>
                 <a href="/login" class="masuk">Log masuk</a>
-                <a href="/daftar" class="btn penuh">Daftar</a>
+                <a href="/mula" class="btn penuh">Daftar</a>
             </div>
         </header>
 
@@ -66,7 +66,7 @@ const bukaBot = () => document.querySelector('#bot-kelas .bot-buka')?.click()
                 <ScrollVelocity :texts="[SUBJEK.join('   ✦   ') + '   ✦   ']" :velocity="45" :num-copies="6" :velocity-mapping="{ input: [0, 1000], output: [0, 4] }" scroller-class-name="jalur-teks" />
             </div>
 
-            <PilihKelas v-model="subjekDipilih" :kelas="senarai" :subjek="SUBJEK" :sesi="sesi" />
+            <PilihKelas v-model="subjekDipilih" :kelas="senarai" :subjek="[...SUBJEK, 'Sejarah']" :sesi="sesi" />
             <JadualMinggu :kelas="senarai" :sesi="sesi" />
             <AppIbuBapa />
         </main>
@@ -82,7 +82,7 @@ const bukaBot = () => document.querySelector('#bot-kelas .bot-buka')?.click()
         <nav class="bawah" aria-label="Menu bawah">
             <a href="#kelas" :aria-current="aktif === 'kelas' || undefined"><Ikon nama="buku" />Kelas</a>
             <a href="#jadual" :aria-current="aktif === 'jadual' || undefined"><Ikon nama="kalendar" />Jadual</a>
-            <a href="/daftar" class="tengah"><Ikon nama="borang" />Daftar</a>
+            <a href="/mula" class="tengah"><Ikon nama="borang" />Daftar</a>
             <button type="button" aria-haspopup="dialog" @click="bukaBot"><Ikon nama="cari" />Tanya Ai</button>
             <a :href="wasap" target="_blank" rel="noopener"><Ikon nama="wasap" />WhatsApp</a>
         </nav>

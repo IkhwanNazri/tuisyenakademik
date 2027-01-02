@@ -32,6 +32,10 @@ Route::post('/daftar/semak', [DaftarController::class, 'semak'])->middleware('th
 Route::post('/daftar', [DaftarController::class, 'register'])->name('daftar.submit');
 Route::get('/payment/manual/{bill_code}', [DaftarController::class, 'showManualPayment'])->name('payment.manual');
 Route::post('/payment/upload/{bill_code}', [DaftarController::class, 'processManualUpload'])->name('payment.upload');
+Route::get('/mula', fn () => Inertia\Inertia::render('Daftar/Onboarding', [
+    'sesi' => config('pakej.sesi'),
+]))->name('mula');
+
 
 // 3. AUTHENTICATION (Asal User)
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -135,7 +139,7 @@ Route::middleware('auth')->group(function () {
     // Notification app (PWA)
     Route::post('/notifikasi', [\App\Http\Controllers\LanggananPushController::class, 'store'])->middleware('throttle:20,1')->name('notifikasi.hidup');
     Route::delete('/notifikasi', [\App\Http\Controllers\LanggananPushController::class, 'destroy'])->name('notifikasi.mati');
-    
+
     // Receipt & PDF
     Route::get('/transaction/{transaction}/receipt', [TransactionController::class, 'downloadReceipt'])->name('transaction.receipt');
     Route::get('/transaction/{id}/pdf', [TransactionController::class, 'generateReceipt'])->name('transaction.pdf');
@@ -150,7 +154,7 @@ Route::middleware('auth')->group(function () {
     // Fee Payment System
     Route::post('/pay-yuran', [TransactionController::class, 'payYuran'])->name('pay.yuran');
     Route::get('/user/bayaran', [TransactionController::class, 'bayaranPage'])->name('user.bayaran');
-    
+
     // Custom History & Exams
     Route::get('/user/sejarah', [TransactionController::class, 'listTransactions'])->middleware('role:user')->name('user.transactions');
     Route::get('/user/peperiksaan', [\App\Http\Controllers\ExamController::class, 'index'])->middleware('role:user')->name('user.exams');
@@ -167,7 +171,7 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/bayaran', [TransactionController::class, 'bayaranPage'])->name('bayaran.page');
-    
+
     // OR alternatif guna prefix lain
     // Route::get('/portal/bayaran', function () { ... })->name('portal.bayaran');
     // Route::get('/payment', function () { ... })->name('payment.page');

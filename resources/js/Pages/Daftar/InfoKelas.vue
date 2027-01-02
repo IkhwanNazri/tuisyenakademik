@@ -9,41 +9,47 @@ const props = defineProps({
     form: { type: Object, required: true },
     ralat: { type: Object, required: true },
     lokasi: { type: Array, required: true },
+    jenis: { type: String, default: '' },
 })
 defineEmits(['tukar'])
 
+const harga = computed(() => [
+    { label: 'Daftar (sekali)', nilai: props.kelas.pendaftaran },
+    { label: 'Buku & modul', nilai: props.kelas.modul },
+    { label: 'Sebulan', nilai: props.kelas.yuran },
+].slice(props.form.bayaran === 'lama' ? 1 : 0)) // pelajar lama tiada yuran daftar
 const subjek = computed(() => Object.values(props.kelas.jadual ?? {}).flat())
+const pilihan = computed(() => props.kelas.pilih_subjek || props.kelas.subjek_bebas)
+// Kad jadual: satu kumpulan biasa, atau satu bagi setiap tingkatan jika waktunya berbeza
+const kumpulan = computed(() => Object.entries(props.kelas.ikut_tingkatan ?? { '': props.kelas.jadual ?? {} }).map(([nama, jadual]) => ({
+    nama,
+    kad: Object.entries(jadual).flatMap(([hari, senarai]) => senarai.map((s, i) => ({ subjek: s, hari, masa: props.kelas.slot?.[i] ?? props.kelas.masa }))),
+})))
 const ralatSubjek = computed(() => Object.entries(props.ralat).find(([kunci]) => kunci.startsWith('subjek'))?.[1])
-const penuh = computed(() => props.form.subjek.length >= props.kelas.pilih_subjek) // subjek_bebas: tiada had
+const penuh = computed(() => props.form.subjek.length >= props.kelas.pilih_subjek)
 </script>
 
 <template>
     <div>
-        <section class="kaca squircle [--jejari:22px]" aria-label="Kelas dipilih">
-            <div class="flex items-center gap-3 px-3.5 py-3">
-                <IkonWarna :nama="kelas.nama" class="size-9 shrink-0" />
+        <section class="kaca squircle [--jejari:24px] p-4" aria-label="Kelas dipilih">
+            <div class="flex items-center gap-3">
+                <IkonWarna :nama="kelas.nama" class="size-11 shrink-0" />
                 <div class="min-w-0 flex-1">
-                    <h2 class="text-lg font-bold leading-tight">{{ kelas.nama }}</h2>
-                    <p class="mt-0.5 text-[.9375rem] leading-snug text-[#51477A]">{{ [kelas.hari.join(' & '), kelas.masa].filter(Boolean).join(', ') }}</p>
+                    <h2 class="text-xl font-bold leading-tight">{{ kelas.nama }}</h2>
+                    <p class="mt-0.5 text-[.9375rem] leading-snug text-[#51477A]">{{ kelas.hari.join(' & ') }}<br>{{ kelas.masa }}</p>
                 </div>
-                <button type="button" class="min-h-11 shrink-0 px-1 font-semibold text-[#43209C] underline underline-offset-4" @click="$emit('tukar')">Tukar</button>
+                <button type="button" class="tukar squircle [--jejari:14px] min-h-11 shrink-0 self-start px-4 font-semibold text-white" @click="$emit('tukar')">Tukar</button>
             </div>
-            <details class="info">
-                <summary class="squircle [--jejari:16px] mx-2 mb-2 flex min-h-11 cursor-pointer items-center justify-between bg-[#43209C]/[.07] px-3 text-[.9375rem] font-medium">
-                    Lihat jadual, yuran dan lokasi
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="anak-panah size-5" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-                </summary>
-                <dl class="space-y-2 px-3.5 pb-4 pt-1 text-[.9375rem]">
-                    <div v-for="(senarai, hari) in kelas.jadual" :key="hari" class="flex justify-between gap-4"><dt class="text-[#51477A]">{{ hari }}</dt><dd class="text-right font-medium">{{ senarai.join(' & ') }}</dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-[#51477A]">Pendaftaran (sekali sahaja)</dt><dd class="font-medium">RM{{ kelas.pendaftaran }}</dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-[#51477A]">Buku & modul</dt><dd class="font-medium">RM{{ kelas.modul }}</dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-[#51477A]">Yuran bulanan</dt><dd class="font-medium">RM{{ kelas.yuran }}</dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-[#51477A]">Lokasi</dt><dd class="text-right font-medium">{{ lokasi.join(', ') }}</dd></div>
-                </dl>
-            </details>
+            <dl class="mt-3 grid auto-cols-fr grid-flow-col gap-2 text-center">
+                <div v-for="h in harga" :key="h.label" class="harga squircle [--jejari:14px] flex flex-col-reverse justify-end px-1 py-2.5 text-white">
+                    <dt class="text-[.8125rem] leading-snug text-[#EDE5FF]">{{ h.label }}</dt>
+                    <dd class="text-lg font-bold leading-tight">RM{{ h.nilai }}</dd>
+                </div>
+            </dl>
+            <p class="mt-3 text-[.875rem] leading-snug text-[#51477A]">Lokasi: {{ lokasi.join(', ') }}</p>
         </section>
 
-        <fieldset v-if="kelas.pendaftaran > 0" class="mt-5">
+       <fieldset v-if="!jenis && kelas.pendaftaran > 0" class="mt-5">
             <legend class="mb-2.5 text-[1.0625rem] font-bold leading-snug">Anak anda pelajar baru atau lama?</legend>
             <div class="grid grid-cols-2 gap-2.5">
                 <KadPilihan v-model="form.bayaran" nama="bayaran" nilai="penuh">
@@ -53,18 +59,18 @@ const penuh = computed(() => props.form.subjek.length >= props.kelas.pilih_subje
                         <span class="text-sm leading-snug">Modul & yuran pertama termasuk</span>
                     </span>
                 </KadPilihan>
-                <KadPilihan v-model="form.bayaran" nama="bayaran" nilai="pendaftaran">
+                <KadPilihan v-model="form.bayaran" nama="bayaran" nilai="lama">
                     <span class="flex w-full flex-col items-start self-start">
                         <span class="rounded-full bg-green-700 px-2.5 py-0.5 text-sm font-semibold text-white">Pelajar lama</span>
-                        <span class="mt-1.5 text-2xl font-bold leading-tight">RM{{ kelas.pendaftaran }}</span>
-                        <span class="text-sm leading-snug">Modul & yuran bayar kemudian</span>
+                        <span class="mt-1.5 text-2xl font-bold leading-tight">RM{{ kelas.jumlah - kelas.pendaftaran }}</span>
+                        <span class="text-sm leading-snug">Modul & yuran pertama, tiada yuran daftar</span>
                     </span>
                 </KadPilihan>
             </div>
         </fieldset>
 
-        <fieldset v-if="(kelas.pilih_subjek || kelas.subjek_bebas) && form.bayaran !== 'pendaftaran'" class="mt-5">
-            <legend class="mb-2.5 text-[1.0625rem] font-bold leading-snug">{{ kelas.subjek_bebas ? 'Pilih subjek yang anak nak belajar' : `Pilih ${kelas.pilih_subjek} subjek` }}</legend>
+      <fieldset v-if="pilihan" class="mt-5">
+    <legend class="mb-2.5 text-[1.0625rem] font-bold leading-snug">{{ kelas.subjek_bebas ? 'Pilih subjek yang anak nak belajar' : `Pilih ${kelas.pilih_subjek} subjek` }}</legend>
             <p v-if="ralatSubjek" role="alert" tabindex="-1" class="mb-2.5 font-medium text-[#B3243F] outline-none">{{ ralatSubjek }}</p>
             <div class="grid grid-cols-2 gap-2.5">
                 <KadPilihan v-for="s in subjek" :key="s" v-model="form.subjek" nama="subjek" :nilai="s" :disabled="penuh && !form.subjek.includes(s)">
@@ -73,14 +79,38 @@ const penuh = computed(() => props.form.subjek.length >= props.kelas.pilih_subje
                 </KadPilihan>
             </div>
         </fieldset>
+
+        <section v-for="g in (pilihan ? [] : kumpulan)" :key="g.nama" class="mt-5">
+            <h3 class="mb-2.5 text-[1.0625rem] font-bold leading-snug">{{ g.nama ? `Jadual ${g.nama}` : 'Subjek dan waktu' }}</h3>
+            <ul class="grid grid-cols-2 gap-2.5">
+                <li v-for="k in g.kad" :key="k.subjek" class="subjek squircle [--jejari:20px] flex flex-col p-3.5">
+                    <IkonWarna :nama="k.subjek" class="size-9" />
+                    <span class="mt-2 font-bold leading-tight">{{ k.subjek }}</span>
+                    <span class="mt-1 text-sm leading-snug">{{ k.hari }}<br>{{ k.masa }}</span>
+                </li>
+            </ul>
+        </section>
     </div>
 </template>
 
 <style scoped>
-.info summary { list-style: none; }
-.info summary::-webkit-details-marker { display: none; }
-.info summary:focus-visible { outline: 3px solid #43209C; outline-offset: -3px; }
-.anak-panah { transition: transform .2s ease; }
-.info[open] .anak-panah { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .anak-panah { transition: none; } }
+/* Glossy: separuh atas lebih terang, kilat di tepi atas, tepi bawah lebih dalam */
+.subjek {
+    background: linear-gradient(180deg, #FFF0A3 0%, #FFDF55 46%, #FFCF22 54%, #FFC400 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .9), inset 0 -4px 6px rgba(181, 116, 0, .35), 0 10px 18px -10px rgba(190, 125, 0, .8);
+}
+.harga {
+    background: linear-gradient(180deg, #8C63EE 0%, #6A3CD4 46%, #5526C2 54%, #43189F 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -4px 6px rgba(20, 0, 80, .4), 0 10px 18px -10px rgba(45, 16, 120, .85);
+}
+.tukar {
+    background: linear-gradient(180deg, #FF7B7B 0%, #F0404A 46%, #DE222F 54%, #BE101F 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), inset 0 -4px 6px rgba(100, 0, 10, .4), 0 10px 18px -10px rgba(160, 10, 25, .85);
+    transition: transform .12s ease-out;
+}
+.tukar:active { transform: scale(.94); }
+.tukar:focus-visible { outline: 3px solid #43209C; outline-offset: 2px; }
+/* Garisan ikon kekal ungu; isi putih supaya nampak atas kad kuning */
+.subjek :deep(svg) { fill: #fff; }
+@media (prefers-reduced-motion: reduce) { .tukar:active { transform: none; } }
 </style>

@@ -15,10 +15,10 @@ return [
     'sesi' => 2027,
 
     /*
-     * CONTOH: pelajar baru pilih subjek yang dia nak sahaja, dalam semua kelas. Harga kelas tidak berubah.
-     * Tukar kepada false untuk kembali seperti asal.
+     * false = semua pelajar ambil semua subjek dalam kelas, tiada pilihan pada borang.
+     * true = ibu bapa pilih subjek yang anak nak sahaja. Harga kelas tidak berubah.
      */
-    'pilih_bebas' => true,
+    'pilih_bebas' => false,
 
     /*
      * Kad ujian bayaran pada borang /daftar. Duit sebenar, tetapi kecil.
@@ -69,12 +69,17 @@ return [
             'jadual' => ['Sabtu' => ['Bahasa Inggeris', 'Matematik']],
         ],
         [
-            'nama' => 'Tingkatan 4 & 5', 'nota_yuran' => '2 subjek',
+            'nama' => 'Tingkatan 4 & 5',
             'subjek' => 'Bahasa Melayu, Bahasa Inggeris, Matematik dan Sejarah',
             'pendaftaran' => 30, 'modul' => 100, 'yuran' => 100, 'jumlah' => 230,
             'hari' => ['Rabu', 'Sabtu'], 'masa' => '8.00pm - 10.00pm', 'masa_wasap' => '8-10 malam',
             'jadual' => ['Rabu' => ['Sejarah', 'Bahasa Inggeris'], 'Sabtu' => ['Matematik', 'Bahasa Melayu']],
-            'pilih_subjek' => 2,
+            // Susunan waktu berbeza bagi Tingkatan 4 dan 5. Ikut susunan `slot`.
+            'slot' => ['8 - 9 malam', '9 - 10 malam'],
+            'ikut_tingkatan' => [
+                'Tingkatan 4' => ['Rabu' => ['Bahasa Inggeris', 'Sejarah'], 'Sabtu' => ['Bahasa Melayu', 'Matematik']],
+                'Tingkatan 5' => ['Rabu' => ['Sejarah', 'Bahasa Inggeris'], 'Sabtu' => ['Matematik', 'Bahasa Melayu']],
+            ],
         ],
     ],
 ];

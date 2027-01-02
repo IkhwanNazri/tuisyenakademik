@@ -42,7 +42,7 @@ onBeforeUnmount(() => buang())
                 </h1>
                 <p class="masuk-1">Sertai komuniti pelajar cemerlang kami. Dapatkan bimbingan eksklusif dengan teknik pembelajaran abad ke-21.</p>
                 <div class="tindakan masuk-2">
-                    <Magnet :padding="50" :magnet-strength="5"><a href="/daftar" class="btn putih besar">Daftar sekarang<Ikon nama="kanan" /></a></Magnet>
+                    <Magnet :padding="50" :magnet-strength="5"><a href="/mula" class="btn putih besar">Daftar sekarang<Ikon nama="kanan" /></a></Magnet>
                     <span class="sesi">Sesi baru Jan {{ sesi }}<b>Yuran dari RM{{ yuran }} sebulan</b></span>
                 </div>
                 <div class="ramai masuk-3">

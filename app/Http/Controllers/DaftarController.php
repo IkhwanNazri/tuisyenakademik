@@ -26,7 +26,9 @@ class DaftarController extends Controller
 
         return Inertia::render('Daftar/Index', [
             // Link satu kelas: /daftar?kelas=tingkatan-1 (WhatsApp) atau /daftar?kelas=Tingkatan 1 (laman utama, bot)
-            'kelasDipilih' => $this->cariKelas($senaraiKelas, $request->query('kelas'))['nama'] ?? '',
+            'kelasDipilih' => $this->cariKelas($senaraiKelas,
+            $request->query('kelas'))['nama'] ?? '',
+            'jenis' => in_array($request->query('jenis'), ['baru', 'lama'], true) ? $request->query('jenis') : '',
             'lokasi' => config('pusat.lokasi'),
             'akaun' => $this->akaunSediaAda($request),
             'passwordMinimum' => config('pusat.password_minimum'),
@@ -127,65 +129,69 @@ class DaftarController extends Controller
 
             // Harga diambil dari config/pakej.php, bukan dari browser, supaya tidak boleh diubah
             $pakej = collect($this->senaraiKelas($request))->firstWhere('nama', $request->kelas);
-            // Pelajar lama pilih 'pendaftaran': bayar pendaftaran sahaja. Modul dan yuran bulanan dibayar kemudian.
-            $pendaftaranSahaja = $request->bayaran === 'pendaftaran' && ($pakej['pendaftaran'] ?? 0) > 0;
-            $request->merge(['harga_kelas' => $pakej[$pendaftaranSahaja ? 'pendaftaran' : 'jumlah'] ?? null]);
-            // Subjek pelajar lama diisi oleh admin di /panel/pendaftaran
-            $pilihSubjek = $pendaftaranSahaja ? 0 : ($pakej['pilih_subjek'] ?? 0);
-            $subjekBebas = ! $pendaftaranSahaja && ($pakej['subjek_bebas'] ?? false);
+
+
+            // Pelajar lama tidak bayar yuran pendaftaran: modul dan yuran bulan pertama sahaja
+            $pelajarLama = $request->bayaran === 'lama' && ($pakej['pendaftaran'] ?? 0) > 0;
+            $request->merge(['harga_kelas' => $pakej ? $pakej['jumlah'] - ($pelajarLama ? $pakej['pendaftaran'] : 0) : null]);
+
+
+
+            $pilihSubjek = $pakej['pilih_subjek'] ?? 0;
+            $subjekBebas = $pakej['subjek_bebas'] ?? false;
             $adaSubjek = $pilihSubjek || $subjekBebas;
             $mesejSubjek = $subjekBebas ? 'Sila pilih sekurang-kurangnya 1 subjek.' : "Sila pilih {$pilihSubjek} subjek.";
 
             $request->validate([
                 // 1.0 Enrollment Information
-               
+
                 'kelas' => 'required|string',
                 'harga_kelas' => 'required|numeric|min:0',
                 'subjek' => $adaSubjek ? ['required', 'array', $subjekBebas ? 'min:1' : 'size:'.$pilihSubjek] : ['exclude'],
                 'subjek.*' => $adaSubjek ? ['distinct', Rule::in(array_merge(...array_values($pakej['jadual'])))] : ['exclude'],
-                
+
                 // 2.0 Student Details
                 'student_name' => 'required|string|min:2',
                 'mykid' => 'nullable|string|max:20', // anak belum ada IC
                 'umur' => 'required|string',
                 'gender' => 'required|string',
                 'alamat' => 'required|string',
-                
-           
-                
+
+
+
                 // 3.0 Guardian Info
                 'guardian_first_name' => 'required|string|min:2',
-             
-             
+
+
                 'guardian_ic' => ['bail', $this->akaunSediaAda($request) ? 'nullable' : 'required', 'string', 'digits:12'],
                 'guardian_email' => 'required|email',
                 'guardian_mobile' => 'required|string|min:9',
                 'password' => 'required|string|min:'.config('pusat.password_minimum'),
                 'password_confirmation' => 'required|same:password',
-               
-           
-              
+
+
+
             ], [
                 // Custom error messages dalam Bahasa Melayu
-             
+
                 'kelas.required' => 'Sila pilih kelas.',
                 'subjek.*' => $mesejSubjek,
                 'subjek.*.*' => $mesejSubjek,
                 'harga_kelas.required' => 'Harga kelas diperlukan.',
                 'harga_kelas.numeric' => 'Harga kelas mestilah nombor.',
                 'harga_kelas.min' => 'Harga kelas tidak sah.',
-                
+
                 'student_name.required' => 'Nama pelajar diperlukan.',
                 'student_name.min' => 'Nama pelajar terlalu pendek.',
-                
-           
+
+
                 'gender.required' => 'Jantina diperlukan.',
                 'umur.required' => 'Umur diperlukan.',
-         
-                
+
+
                 'guardian_first_name.required' => 'Nama pertama penjaga diperlukan.',
                 'guardian_first_name.min' => 'Nama pertama penjaga terlalu pendek.',
-                
+
                 'guardian_ic.required' => 'No. IC penjaga diperlukan.',
                 'guardian_ic.digits' => 'No. IC penjaga mestilah 12 digit nombor.',
                 'guardian_email.required' => 'Alamat email diperlukan.',
@@ -200,7 +206,7 @@ class DaftarController extends Controller
                 // 'guardian_address.required' => 'Alamat rumah diperlukan.',
                 // 'guardian_address.min' => 'Alamat rumah terlalu pendek.',
                 // 'guardian_salary.required' => 'Gaji diperlukan.',
-                
+
                 // 'how_know.required' => 'Sila pilih bagaimana anda tahu tentang kami.',
             ]);
 
@@ -224,26 +230,26 @@ class DaftarController extends Controller
             // Simpan ke table daftars
             $daftar = Daftar::create([
                 // 1.0 Enrollment Information
-               
+
                 'kelas' => $request->kelas,
                 'harga_kelas' => $request->harga_kelas,
                 'subjek' => $adaSubjek ? implode(', ', $request->subjek) : null,
-                
+
                 // 2.0 Student Details
                 'student_name' => $request->student_name,
                 'mykid' => $request->mykid,
-               
+
                 // 'religion' => $request->religion,
                 // 'race' => $request->race,
                 'gender' => $request->gender,
                 'umur' => $request->umur,
                 'alamat' => $request->alamat,
-                
+
                 // 'birth_date' => $request->birth_date,
-                
+
                 // 3.0 Guardian Info
                 'guardian_first_name' => $request->guardian_first_name,
-                
+
                 'guardian_ic' => $request->guardian_ic,
                 'guardian_email' => $request->guardian_email,
                 'password' => $request->password,
@@ -253,7 +259,7 @@ class DaftarController extends Controller
                 // 'guardian_address' => $request->guardian_address,
                 // 'guardian_occupation' => $request->guardian_occupation,
                 // 'guardian_salary' => $request->guardian_salary,
-                
+
                 // 6.0 How do you know about us
                 // 'how_know' => $request->how_know,
                 'status' => 'pending',
@@ -261,55 +267,55 @@ class DaftarController extends Controller
 
             // Validation tambahan sebelum hantar ke Toyyibpay
             $validationErrors = [];
-            
+
             // Periksa email format
             if (!filter_var($request->guardian_email, FILTER_VALIDATE_EMAIL)) {
                 $validationErrors[] = 'Alamat email tidak sah. Sila masukkan email yang betul (contoh: nama@email.com).';
             }
-            
+
             // Periksa nombor telefon (mestilah nombor sahaja)
             if (!preg_match('/^[0-9+\-\s()]+$/', $request->guardian_mobile)) {
                 $validationErrors[] = 'Nombor telefon tidak sah. Sila masukkan nombor telefon yang betul.';
             }
-            
+
             // Periksa nama (tidak boleh kosong atau terlalu pendek)
             if (strlen(trim($request->guardian_first_name)) < 2) {
                 $validationErrors[] = 'Nama pertama terlalu pendek. Sila masukkan nama yang betul.';
             }
-            
-          
+
+
             // Periksa harga kelas
             if (!is_numeric($request->harga_kelas) || $request->harga_kelas <= 0) {
                 $validationErrors[] = 'Harga kelas tidak sah. Sila pilih kelas yang betul.';
             }
-            
+
             // Periksa field lain yang diperlukan
             if (empty(trim($request->student_name))) {
                 $validationErrors[] = 'Nama pelajar tidak boleh kosong.';
             }
-            
+
             // if (empty(trim($request->guardian_address))) {
             //     $validationErrors[] = 'Alamat tidak boleh kosong.';
             // }
-            
+
             if (empty(trim($request->password))) {
                 $validationErrors[] = 'Kata laluan tidak boleh kosong.';
             } elseif (strlen($request->password) < 3) {
                 $validationErrors[] = 'Kata laluan mestilah sekurang-kurangnya 3 aksara.';
             }
-            
+
             // Periksa password confirmation
             if (empty(trim($request->password_confirmation))) {
                 $validationErrors[] = 'Pengesahan kata laluan tidak boleh kosong.';
             } elseif ($request->password !== $request->password_confirmation) {
                 $validationErrors[] = 'Kata laluan dan pengesahan kata laluan tidak sepadan.';
             }
-            
+
             // MyKid anak tidak wajib, tetapi jika diisi mesti 12 digit
             if (filled($request->mykid) && !preg_match('/^\d{12}$/', preg_replace('/[^0-9]/', '', $request->mykid))) {
                 $validationErrors[] = 'Nombor MyKid mestilah 12 digit nombor.';
             }
-            
+
             // Jika ada validation errors, hapuskan daftar dan return error
             if (!empty($validationErrors)) {
                 $daftar->delete();
@@ -329,15 +335,15 @@ class DaftarController extends Controller
                     'kelas' => $request->kelas,
                     'daftar_id' => $daftar->id
                 ]);
-                
+
                 // Bersihkan data sebelum hantar ke Toyyibpay
                 $cleanEmail = filter_var(trim($request->guardian_email), FILTER_SANITIZE_EMAIL);
                 $cleanPhone = preg_replace('/[^0-9+\-\s()]/', '', $request->guardian_mobile);
                 $cleanName = trim($request->guardian_first_name);
-                
-                // Harga penuh (Pendaftaran + Modul + Bulan Pertama), atau pendaftaran sahaja
+
+                // Harga penuh (Pendaftaran + Modul + Bulan Pertama). Pelajar lama tanpa pendaftaran
                 $cleanAmount = (int)($request->harga_kelas * 100); // Convert to cents
-                
+
                 // Debug: Log data yang telah dibersihkan
                 Log::info('Toyyibpay Debug - Data yang telah dibersihkan:', [
                     'cleanEmail' => $cleanEmail,
@@ -345,29 +351,29 @@ class DaftarController extends Controller
                     'cleanName' => $cleanName,
                     'cleanAmount' => $cleanAmount
                 ]);
-                
+
                 // Periksa data yang telah dibersihkan
                 if (empty($cleanEmail) || !filter_var($cleanEmail, FILTER_VALIDATE_EMAIL)) {
                     throw new \Exception('Alamat email tidak sah. Sila masukkan email yang betul (contoh: nama@email.com).');
                 }
-                
+
                 if (empty($cleanPhone) || strlen($cleanPhone) < 8) {
                     throw new \Exception('Nombor telefon tidak sah. Sila masukkan nombor telefon yang betul.');
                 }
-                
+
                 if (empty($cleanName) || strlen($cleanName) < 2) {
                     throw new \Exception('Nama tidak sah. Sila masukkan nama yang betul.');
                 }
-                
+
                 if ($cleanAmount <= 0) {
                     throw new \Exception('Jumlah bayaran tidak sah. Sila pilih kelas yang betul.');
                 }
-                
+
                 $bill = [
                     'userSecretKey' => config('toyyibpay.client_secret'),
                     'categoryCode' => config('toyyibpay.category_code'),
                     'billName' => 'Pendaftaran Kelas',
-                    'billDescription' => ($pendaftaranSahaja ? 'Pendaftaran sahaja: ' : 'Bayaran kelas: ') . $request->kelas,
+                    'billDescription' => ($pelajarLama ? 'Modul & yuran: ' : 'Bayaran kelas: ') . $request->kelas,
                     'billPriceSetting' => 1,
                     'billPayorInfo' => 1,
                     'billExternalReferenceNo' => 'PTAT2026',
@@ -381,14 +387,14 @@ class DaftarController extends Controller
                     'billSplitPayment' => '1',
                     'chargeFPXB2B' => '1',
                 ];
-                
+
                 // Debug: Log bill data
                 Log::info('Toyyibpay Debug - Bill data:', collect($bill)->except('userSecretKey')->all());
             //       dd($data,$bill);
             // dd($data[0]->BillCode);
                 $bojek = (object) $bill;
                 $data = ToyyibpayFacade::createBill(config('toyyibpay.category_code'), $bojek);
-                
+
                 // Debug: Log response dari Toyyibpay
                 Log::info('Toyyibpay Debug - Response:', [
                     'data' => $data,
@@ -396,12 +402,12 @@ class DaftarController extends Controller
                     'is_array' => is_array($data),
                     'is_empty' => empty($data)
                 ]);
-                
+
                 // Periksa response dari Toyyibpay
                 if (!$data || !is_array($data) || empty($data)) {
                     throw new \Exception('Sistem pembayaran tidak dapat dihubungi. Sila cuba lagi.');
                 }
-                
+
                 // Periksa struktur data
                 if (!isset($data[0]) || !is_object($data[0]) || !isset($data[0]->BillCode)) {
                     Log::error('Toyyibpay Debug - Invalid data structure:', [
@@ -411,12 +417,12 @@ class DaftarController extends Controller
                     ]);
                     throw new \Exception('Sistem pembayaran mengembalikan data yang tidak sah. Sila cuba lagi.');
                 }
-                
+
                 $bill_code = $data[0]->BillCode;
-                
+
                 // Debug: Log bill code
                 Log::info('Toyyibpay Debug - Bill code:', ['bill_code' => $bill_code]);
-                
+
                 // Cipta transaksi dengan status pending
                 Transaction::create([
                     'user_id' => null, // Akan diupdate selepas user dicipta
@@ -436,18 +442,18 @@ class DaftarController extends Controller
 
                 // Redirect ke payment link
                 return Inertia::location($paymentUrl); // laman luar: buka penuh
-                
+
             } catch (\Exception $toyyibpayError) {
                 Log::error('Toyyibpay Error: ' . $toyyibpayError->getMessage());
-                
+
                 // Hapuskan daftar yang baru dicipta kerana pembayaran gagal
                 if (isset($daftar)) {
                     $daftar->delete();
                 }
-                
+
                 // Berikan mesej yang lebih spesifik berdasarkan error
                 $errorMessage = $toyyibpayError->getMessage();
-                
+
                 // Jika error message sudah dalam Bahasa Melayu, gunakan terus
                 if (strpos($errorMessage, 'Sila') !== false || strpos($errorMessage, 'tidak sah') !== false) {
                     // Error message sudah dalam format yang betul
@@ -467,7 +473,7 @@ class DaftarController extends Controller
                         $errorMessage = 'Sistem pembayaran sedang mengalami masalah teknikal. Sila cuba lagi dalam beberapa minit atau hubungi kami untuk bantuan.';
                     }
                 }
-                
+
                 return redirect('/daftar')
                     ->with('error', $errorMessage)
                     ->withInput($request->except('password', 'password_confirmation'));
@@ -484,15 +490,15 @@ class DaftarController extends Controller
     public function callback(Request $request)
 {
     Log::info('Toyyibpay Callback:', $request->all());
-    
+
     // Return URL hantar `status_id`, callback server Toyyibpay hantar `status`
     $statusId = $request->status_id ?? $request->status;
     $billCode = $request->billcode;
     $daftarId = $request->daftar_id;
-    
+
     // Update transaction status
     $transaction = Transaction::where('bill_code', $billCode)->first();
-    
+
     if ($transaction) {
         if ($statusId == 1 && $this->isBillPaid($billCode)) {
             // Payment successful (disahkan dengan Toyyibpay)
@@ -500,17 +506,17 @@ class DaftarController extends Controller
                 'status' => 'success',
                 'tarikh' => now()
             ]);
-            
+
             // Update daftar status
             $daftar = Daftar::find($transaction->daftar_id);
             if ($daftar) {
                 $daftar->update(['status' => 'paid']);
-                
+
                 // HANYA create user kalau transaction type ialah 'registration'
                 if ($transaction->type === 'registration') {
                     // Check if user already exists
                     $user = User::where('email', $daftar->guardian_email)->first();
-                    
+
                     if (!$user) {
                         $user = User::create([
                             'name' => $daftar->guardian_first_name . ' ' . ($daftar->guardian_last_name ?? ''),
@@ -521,7 +527,7 @@ class DaftarController extends Controller
                             'role' => 'user',
                         ]);
                     }
-                    
+
                     // Update transaction with user_id
                     $transaction->update(['user_id' => $user->id]);
 
@@ -541,7 +547,7 @@ class DaftarController extends Controller
                     }
                 }
             }
-            
+
             // Page resit: buka PDF atau simpan ke WhatsApp sendiri (percuma, tanpa API)
             return redirect()->temporarySignedRoute('bayaran.berjaya', now()->addDay(), ['transaction' => $transaction->id]);
 
@@ -554,13 +560,13 @@ class DaftarController extends Controller
             if ($transaction->type !== 'registration') {
                 return redirect('/dashboard')->with('error', 'Pembayaran belum berjaya. Sila cuba lagi.');
             }
-            
+
             return redirect('/daftar')
                 ->with('error', 'Pembayaran tidak berjaya. Sila cuba lagi.')
                 ->withInput($request->except('password', 'password_confirmation'));
         }
     }
-    
+
     return redirect('/daftar')->with('error', 'Transaksi tidak dijumpai.');
 }
 

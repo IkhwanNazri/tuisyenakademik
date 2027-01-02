@@ -9,7 +9,7 @@ const props = defineProps({
     kelas: { type: Object, default: null },
     namaPelajar: { type: String, default: '' },
     bayaran: { type: Number, required: true },
-    pendaftaranSahaja: { type: Boolean, default: false },
+    pelajarLama: { type: Boolean, default: false },
     putaran: { type: Number, required: true },
     sesi: { type: Number, required: true },
 })
@@ -17,9 +17,9 @@ const props = defineProps({
 const logo = '/images/logo-pwa.webp'
 
 const pecahan = computed(() => [
-    { label: 'Pendaftaran', nilai: props.kelas?.pendaftaran ?? 0 },
-    { label: 'Buku & Modul', nilai: props.pendaftaranSahaja ? 0 : props.kelas?.modul ?? 0 },
-    { label: 'Yuran bulan pertama', nilai: props.pendaftaranSahaja ? 0 : props.kelas?.yuran ?? 0 },
+    { label: 'Pendaftaran', nilai: props.pelajarLama ? 0 : props.kelas?.pendaftaran ?? 0 },
+    { label: 'Buku & Modul', nilai: props.kelas?.modul ?? 0 },
+    { label: 'Yuran bulan pertama', nilai: props.kelas?.yuran ?? 0 },
 ])
 </script>
 

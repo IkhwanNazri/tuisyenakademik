@@ -19,17 +19,19 @@ const props = defineProps({
     passwordMinimum: { type: Number, default: 8 },
     kelasDipilih: { type: String, default: '' }, // dari link satu kelas, laman utama atau bot
     lokasi: { type: Array, required: true },
+    jenis: { type: String, default: '' }, // baru | lama, dari onboarding
 })
 
 // Anak kedua: maklumat penjaga sudah ada, jadi langkah Penjaga tidak perlu
 const penjagaLengkap = Boolean(props.akaun?.telefon && props.akaun?.alamat)
 const JUMLAH_LANGKAH = penjagaLengkap ? 2 : 3
 const NAMA_LANGKAH = ['Kelas', 'Pelajar', 'Penjaga'].slice(0, JUMLAH_LANGKAH)
+const bayaranAsal = props.jenis === 'lama' ? 'lama' : 'penuh'
 
 const form = useForm({
     kelas: props.kelasDipilih,
     subjek: [], // hanya kelas dengan pilih_subjek
-    bayaran: 'penuh', // penuh = pelajar baru | pendaftaran = pelajar lama
+    bayaran: bayaranAsal, // penuh = pelajar baru | lama = tanpa yuran pendaftaran
     student_name: '', mykid: '', tiada_mykid: false, umur: '', gender: '',
     guardian_first_name: props.akaun?.nama ?? '', guardian_mobile: props.akaun?.telefon ?? '',
     alamat: props.akaun?.alamat ?? '', guardian_ic: '', guardian_email: props.akaun?.email ?? '',
@@ -38,7 +40,7 @@ const form = useForm({
 
 // ---------- Kelas & bayaran ----------
 const kelas = computed(() => props.senaraiKelas.find((k) => k.nama === form.kelas) ?? null)
-const bayaran = computed(() => kelas.value?.[form.bayaran === 'pendaftaran' ? 'pendaftaran' : 'jumlah'] ?? 0)
+const bayaran = computed(() => (kelas.value?.jumlah ?? 0) - (form.bayaran === 'lama' ? kelas.value?.pendaftaran ?? 0 : 0))
 
 // ---------- Langkah ----------
 const langkah = ref(1)
@@ -63,12 +65,12 @@ const tunjukKelas = async (sah) => {
 }
 watch(() => form.kelas, () => {
     form.subjek = []
-    form.bayaran = 'penuh'
+    form.bayaran = bayaranAsal
 })
 const kembali = () => {
     if (langkah.value > 1) return pergi(langkah.value - 1)
     if (!diSenarai.value) return tunjukKelas(false)
-    window.location.href = '/'
+    window.location.href = props.jenis ? '/mula' : '/'
 }
 
 // Ralat hilang sebaik medan itu dibetulkan. Sebahagian medan berkongsi ralat.
@@ -119,7 +121,7 @@ const pergi = async (sasaran) => {
     if (diSenarai.value && kelas.value) return tunjukKelas(true)
 
     for (let n = 1; n < sasaran; n++) {
-        const jumpa = semakLangkah(n, form, { sudahLogin: props.akaun !== null, passwordMinimum: props.passwordMinimum, pilihSubjek: form.bayaran === 'pendaftaran' ? 0 : kelas.value?.pilih_subjek, subjekBebas: form.bayaran !== 'pendaftaran' && kelas.value?.subjek_bebas })
+        const jumpa = semakLangkah(n, form, { sudahLogin: props.akaun !== null, passwordMinimum: props.passwordMinimum, pilihSubjek: kelas.value?.pilih_subjek, subjekBebas: kelas.value?.subjek_bebas })
 
         if (Object.keys(jumpa).length) {
             ralatSetempat.value = jumpa
@@ -172,7 +174,9 @@ const hantar = () => {
                         :style="{ '--stepper-ink': '#24124F', '--stepper-muted': '#5C5280' }"
                     >
                         <Step title="Kelas">
-                            <LangkahKelas :form="form" :ralat="ralat" :senarai-kelas="senaraiKelas" :kelas="kelas" :kelas-disahkan="kelasDisahkan" :lokasi="lokasi" :sudah-login="akaun !== null" @tukar="tunjukKelas(false)" />
+                            <LangkahKelas :form="form" :ralat="ralat" :senarai-kelas="senaraiKelas" :kelas="kelas" :kelas-disahkan="kelasDisahkan"
+                            :jenis="jenis"
+                            :lokasi="lokasi" :sudah-login="akaun !== null" @tukar="tunjukKelas(false)" />
                         </Step>
                         <Step title="Pelajar">
                             <LangkahPelajar :form="form" :ralat="ralat" />
@@ -203,7 +207,7 @@ const hantar = () => {
 
         <PanelRingkasan
             class="sticky top-4 hidden h-[calc(100dvh-2rem)] min-h-[760px] lg:flex"
-            :kelas="kelas" :nama-pelajar="form.student_name" :bayaran="bayaran" :pendaftaran-sahaja="form.bayaran === 'pendaftaran'" :putaran="(langkah - 1) * 45" :sesi="sesi"
+            :kelas="kelas" :nama-pelajar="form.student_name" :bayaran="bayaran" :pelajar-lama="form.bayaran === 'lama'" :putaran="(langkah - 1) * 45" :sesi="sesi"
         />
 
         <AlertSudahDaftar ref="alert" :sudah-login="akaun !== null" @tutup="tandaPendua" />
@@ -272,6 +276,10 @@ const hantar = () => {
 }
 @media (min-width: 1024px) {
     .halaman-daftar .lembaran { border-radius: 32px; overflow: clip; }
+    /* Desktop: bar bayaran kecil di tengah, tidak selebar halaman */
+    .halaman-daftar .bar-tindakan { --jejari: 22px; width: 26rem; max-width: calc(100% - 4rem); margin-inline: auto; padding: .375rem; }
+    .halaman-daftar .bar-tindakan .butang { --jejari: 14px; height: 2.75rem; font-size: .9375rem; }
+    .halaman-daftar .bar-tindakan .butang[aria-label] { width: 2.75rem; }
 }
 
 .halaman-daftar .butang {

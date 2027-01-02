@@ -27,7 +27,8 @@ class PendaftaranController extends Controller
     {
         $cari = trim((string) $request->query('cari', ''));
         $status = $request->query('status', 'semua');
-        $yuranDaftar = collect(config('pakej.kelas'))->pluck('pendaftaran', 'nama')->map(fn ($rm) => (float) $rm);
+        // Harga pelajar lama: tanpa yuran pendaftaran
+        $hargaLama = collect(config('pakej.kelas'))->mapWithKeys(fn ($k) => [$k['nama'] => (float) ($k['jumlah'] - $k['pendaftaran'])]);
 
         $senarai = Daftar::query()
             ->when($cari !== '', fn ($q) => $q->where(function ($q) use ($cari) {
@@ -49,7 +50,7 @@ class PendaftaranController extends Controller
                 ]),
                 // IC akaun ialah yang dipakai untuk login. Ibu bapa mungkin mengisinya sendiri di Profil
                 'guardian_ic' => ($akaun = $d->akaunIbuBapa()) ? $akaun->ic : $d->guardian_ic,
-                'pendaftaranSahaja' => (float) $d->harga_kelas === ($yuranDaftar[$d->kelas] ?? null),
+                'pelajarLama' => (float) $d->harga_kelas === ($hargaLama[$d->kelas] ?? null),
                 'adaAkaun' => Transaction::where('daftar_id', $d->id)
                     ->where('type', 'registration')
                     ->where('status', 'success')

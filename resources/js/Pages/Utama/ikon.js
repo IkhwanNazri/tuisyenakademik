@@ -18,5 +18,6 @@ export const subjek = {
     'Bahasa Melayu': '<path fill="var(--b)" d="M24 13C19 9 12 8 4 8v28c8 0 15 1 20 5V13Z"/><path fill="var(--a)" d="M24 13c5-4 12-5 20-5v28c-8 0-15 1-20 5V13Z"/>',
     'Bahasa Inggeris': '<path fill="var(--b)" d="M18 18h22a5 5 0 0 1 5 5v11a5 5 0 0 1-5 5h-1v6l-7-6H18a5 5 0 0 1-5-5V23a5 5 0 0 1 5-5Z"/><path fill="var(--a)" fill-rule="evenodd" d="M8 4h22a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H16l-7 6v-6H8a5 5 0 0 1-5-5V9a5 5 0 0 1 5-5Zm9.300 4-5 14h3.200l1-3h4.900l1 3h3.300l-5-14h-3.400Z"/>',
     'Matematik': '<g fill="var(--a)"><path d="M10.500 3h4v8h8v4h-8v8h-4v-8h-8v-4h8Z"/><rect x="26" y="29" width="19" height="4" rx="1"/><rect x="26" y="37" width="19" height="4" rx="1"/></g><g fill="var(--b)"><rect x="26" y="11" width="19" height="4" rx="1"/><path d="m5.500 26.500 7 7 7-7 2.800 2.800-7 7 7 7-2.800 2.800-7-7-7 7-2.800-2.800 7-7-7-7Z"/></g>',
+    'Sejarah': '<path fill="var(--b)" d="M12 6h24v36H12Z"/><path fill="var(--a)" d="M8 4h32a4 4 0 0 1 0 8H8a4 4 0 0 1 0-8Zm0 32h32a4 4 0 0 1 0 8H8a4 4 0 0 1 0-8ZM17 18h14v3H17Zm0 7h14v3H17Z"/>',
     'Sains': '<path fill="var(--b)" d="M18 5h12v13l11 19a5 5 0 0 1-4.300 7.500H11.300A5 5 0 0 1 7 37l11-19V5Z"/><path fill="var(--a)" d="M13.500 26h21L41 37a5 5 0 0 1-4.300 7.500H11.300A5 5 0 0 1 7 37l6.500-11Z"/><rect x="15" y="3" width="18" height="5" rx="2.500" fill="var(--a)"/>',
 }
