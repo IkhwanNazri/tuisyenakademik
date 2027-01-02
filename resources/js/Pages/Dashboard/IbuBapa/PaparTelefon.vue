@@ -25,6 +25,7 @@ defineProps({
     semasa: { type: Object, default: null }, // anak yang dipilih
     tahun: { type: Number, required: true },
     banner: { type: Array, required: true },
+    kalendar: { type: Array, required: true },
 })
 
 const { bilNotis } = useAlertKelas()
@@ -72,7 +73,7 @@ const IKON = [
         </nav>
 
         <template v-if="semasa">
-            <KadKelasAkanDatang :key="semasa.daftar_id" :kelas="semasa.kelasAkanDatang" :nama="semasa.nama" />
+            <KadKelasAkanDatang :key="semasa.daftar_id" :kelas="semasa.kelasAkanDatang" :nama="semasa.nama" :acara="kalendar" />
 
             <Helaian ref="kehadiran" :tajuk="`Kehadiran ${namaPendek(semasa.nama)}`" :sub="semasa.kelas">
                 <SenaraiKehadiran :kehadiran="semasa.kehadiran" />

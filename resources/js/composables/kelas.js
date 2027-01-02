@@ -38,18 +38,33 @@ export const bilaKelas = (kelas) => {
     return tarikhKelas(kelas).toLocaleDateString('ms-MY', { day: 'numeric', month: 'long' })
 }
 
-/** Simpan kelas ke kalendar telefon, dengan penggera sejam sebelum mula. */
-export const simpanKeKalendar = (kelas, nama) => {
+/**
+ * Simpan kelas ke kalendar telefon. `hari` diisi (['TH', 'FR']) = berulang setiap minggu sehingga hujung tahun.
+ * Android: buka Google Calendar terus. Lain-lain: fail .ics, dengan penggera sejam sebelum mula.
+ */
+export const simpanKeKalendar = (kelas, nama, hari = null) => {
     const mula = tarikhKelas(kelas)
     const [jam, minit] = mulaPada(kelas.masa) ?? [8, 0]
     mula.setHours(jam, minit)
+    const tamat = new Date(mula.getTime() + 2 * 3600000)
 
     const cap = (d) => `${d.toISOString().replace(/[-:]/g, '').split('.')[0]}Z`
+    const tajuk = nama ? `${kelas.kelas} (${nama})` : kelas.kelas
+    const ulang = hari && `RRULE:FREQ=WEEKLY;BYDAY=${hari.join(',')};UNTIL=${mula.getFullYear()}1231T155959Z`
+
+    if (/android/i.test(navigator.userAgent)) {
+        const isian = new URLSearchParams({ action: 'TEMPLATE', text: tajuk, dates: `${cap(mula)}/${cap(tamat)}`, details: kelas.topik ?? '' })
+        if (ulang) isian.set('recur', ulang)
+        window.open(`https://calendar.google.com/calendar/render?${isian}`, '_blank', 'noopener')
+        return
+    }
+
     const bersih = (teks) => teks.replace(/([,;\\])/g, '\\$1')
     const isi = [
         'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Akademik Terbilang//Kelas//MS',
-        'BEGIN:VEVENT', `UID:${kelas.tarikh}-${encodeURIComponent(kelas.kelas)}@akademikterbilang`, `DTSTAMP:${cap(new Date())}`,
-        `DTSTART:${cap(mula)}`, 'DURATION:PT2H', `SUMMARY:${bersih(`${kelas.kelas} (${nama})`)}`,
+        'BEGIN:VEVENT', `UID:${hari ? 'mingguan' : kelas.tarikh}-${encodeURIComponent(tajuk)}@akademikterbilang`, `DTSTAMP:${cap(new Date())}`,
+        `DTSTART:${cap(mula)}`, 'DURATION:PT2H', `SUMMARY:${bersih(tajuk)}`,
+        ...(ulang ? [ulang] : []),
         ...(kelas.topik ? [`DESCRIPTION:${bersih(kelas.topik)}`] : []),
         'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT1H', 'DESCRIPTION:Kelas bermula dalam sejam', 'END:VALARM',
         'END:VEVENT', 'END:VCALENDAR',
@@ -57,8 +72,18 @@ export const simpanKeKalendar = (kelas, nama) => {
 
     const pautan = Object.assign(document.createElement('a'), {
         href: URL.createObjectURL(new Blob([isi], { type: 'text/calendar' })),
-        download: `kelas-${kelas.tarikh}.ics`,
+        download: `kelas-${hari ? 'mingguan' : kelas.tarikh}.ics`,
     })
     pautan.click()
     setTimeout(() => URL.revokeObjectURL(pautan.href), 1000)
+}
+
+/** Semua kelas mingguan satu kelas sebagai satu acara berulang. `acara` = KalendarKelas di server. */
+export const jadualMingguan = (acara, namaKelas) => {
+    const hariIni = kunciTarikh(new Date())
+    const akan = acara.filter((a) => a.jenis === 'kelas' && a.tajuk === namaKelas && a.tarikh >= hariIni)
+    if (!akan.length) return null
+
+    const hari = [...new Set(akan.map((a) => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][dariKunci(a.tarikh).getDay()]))]
+    return { kelas: { kelas: namaKelas, tarikh: akan[0].tarikh, masa: akan[0].sub }, hari }
 }

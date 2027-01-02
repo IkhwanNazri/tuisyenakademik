@@ -50,7 +50,7 @@ const yuranAnak = computed(() => yuranBelum.value.filter((y) => y.daftar_id === 
 
             <KadIc />
             <KadApp />
-            <PaparTelefon v-if="telefon" :anak="anak" :semasa="semasa" :tahun="tahun" :banner="banner" />
+            <PaparTelefon v-if="telefon" :anak="anak" :semasa="semasa" :tahun="tahun" :banner="banner" :kalendar="kalendar" />
             <PaparDesktop v-else v-model="dipilih" :anak="anak" :semasa="semasa" :jumlah-bayaran="jumlahBayaran" :tahun="tahun" :transaksi="transaksi" :kalendar="kalendar" />
         </div>
     </AppLayout>
