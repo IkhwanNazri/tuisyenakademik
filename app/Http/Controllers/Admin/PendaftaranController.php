@@ -125,11 +125,14 @@ class PendaftaranController extends Controller
                 'name' => $daftar->guardian_first_name,
                 'email' => $daftar->guardian_email,
                 'ic' => User::icBebas($daftar->guardian_ic),
-                'password' => Str::random(32),
+                // Password yang diisi dalam borang daftar (sudah di-hash). Tiada = guna link password
+                'password' => $daftar->password ?: Str::random(32),
                 'role' => User::ROLE_USER,
             ]);
 
             $this->sambungAnak($daftar, $user);
+            // Akaun sudah ada, jadi salinan password dalam pendaftaran tidak diperlukan lagi
+            Daftar::whereKey($daftar->id)->toBase()->update(['password' => '']);
 
             return $user;
         });

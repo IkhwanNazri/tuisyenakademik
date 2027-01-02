@@ -244,6 +244,17 @@ class BayaranPendaftaranTest extends TestCase
         $this->assertSame('baru', Daftar::first()->jenisPelajar());
     }
 
+    public function test_buka_akaun_tanpa_bayaran_guna_password_borang(): void
+    {
+        $daftar = $this->pendaftaran();
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->post("/panel/pendaftaran/{$daftar->id}/akaun")->assertSessionHas('success');
+        auth()->logout();
+
+        $this->post('/login', ['ic' => '850102-10-1234', 'password' => 'rahsia-123']);
+        $this->assertAuthenticatedAs(User::firstWhere('email', 'ibu@example.test'));
+    }
+
     public function test_info_kelas_untuk_whatsapp_dan_linknya(): void
     {
         $this->withoutVite();
