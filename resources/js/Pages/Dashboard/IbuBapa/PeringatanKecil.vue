@@ -12,9 +12,9 @@ import { rm } from '../../../composables/format.js'
 
 const props = defineProps({ anak: { type: Object, required: true } }) // anak yang dipilih
 
-const { senarai, yuranBelum } = useAlertKelas()
+const { senarai, disorok, sorok, yuranBelum } = useAlertKelas()
 const yuranAnak = computed(() => yuranBelum.value.filter((y) => y.daftar_id === props.anak.daftar_id))
-const peringatan = computed(() => senarai.value.filter((a) => a.kelas === props.anak.kelas).slice(0, 2))
+const peringatan = computed(() => senarai.value.filter((a) => a.kelas === props.anak.kelas && !disorok.value.includes(a.kunci)).slice(0, 2))
 </script>
 
 <template>
@@ -25,6 +25,9 @@ const peringatan = computed(() => senarai.value.filter((a) => a.kelas === props.
                 <span class="block text-[15px] font-bold first-letter:uppercase">{{ bilaKelas(p) }}, {{ p.masa.split(' - ')[0] }}</span>
                 {{ p.topik }}<template v-if="p.nota">. {{ p.nota }}</template>
             </p>
+            <button type="button" :aria-label="`Padam peringatan ${p.topik}`" class="-mr-1.5 grid size-11 shrink-0 place-items-center rounded-full text-[#6B6680] active:scale-[.9] dark:text-[#A9A4C0]" @click="sorok(p.kunci)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="size-4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
         </li>
         <li v-for="y in yuranAnak" :key="y.daftar_id">
             <Link href="/user/bayaran" class="kad-kilat yuran text-white flex min-h-14 items-center gap-3 px-3 py-2">

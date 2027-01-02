@@ -91,6 +91,25 @@ class NotifikasiAppTest extends TestCase
         $this->assertSame(['gagal'], Hantaran::where('saluran', 'push')->pluck('status')->all());
     }
 
+    public function test_adik_beradik_dalam_kelas_sama_dapat_satu_notification(): void
+    {
+        Mail::fake();
+        config(['push.awam' => 'a', 'push.rahsia' => 'b']);
+        $ibu = $this->pengguna('user', 'ibu@example.test');
+        $this->pelajar('Ali', $ibu->email);
+        $this->pelajar('Abu', $ibu->email);
+        $this->pelajar('Siti', 'lain@example.test');
+        LanggananPush::create(['user_id' => $ibu->id, 'endpoint' => self::ALAMAT, 'cop' => LanggananPush::cop(self::ALAMAT), 'p256dh' => 'k', 'auth' => 'r']);
+        $p = PeringatanKelas::create(['kelas' => 'Tahun 5 & 6', 'topik' => 'Bab 5', 'tarikh' => now()->addDay(), 'masa' => '8.00pm - 10.00pm']);
+
+        $this->mock(PushAuto::class)->shouldReceive('hantar')->once()
+            ->withArgs(fn ($telefon, $mesej) => $mesej['tajuk'] === 'Kelas Abu dan Ali: Bab 5');
+
+        $this->actingAs($this->pengguna('admin', 'admin@example.test'))->post("/panel/peringatan/{$p->id}/hantar");
+
+        $this->assertSame(['dihantar', 'dihantar'], Hantaran::where('saluran', 'push')->pluck('status')->all());
+    }
+
     public function test_fail_app_lengkap(): void
     {
         $manifest = json_decode(file_get_contents(public_path('manifest.json')), true);

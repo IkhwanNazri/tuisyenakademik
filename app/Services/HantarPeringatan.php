@@ -37,6 +37,13 @@ class HantarPeringatan
         $pelajar = $this->pelajarKelas($p->kelas)->keyBy('daftar_id');
         $banner = null; // dilukis sekali untuk semua
 
+        // Adik-beradik dalam kelas yang sama: satu notification dengan semua nama anak akaun itu
+        $telefonKelas = PushAuto::aktif() ? $this->telefonIkutDaftar($pelajar->map->daftar) : collect();
+        $namaAnak = fn (int $akaun) => $pelajar
+            ->filter(fn (Pelajar $a) => ($telefonKelas[$a->daftar_id] ?? collect())->contains('user_id', $akaun))
+            ->pluck('nama')->join(', ', ' dan ');
+        $sudahDapat = [];
+
         return $this->mula('kelas', (string) $p->id, $pelajar->map->daftar, [
             'emel' => function (Daftar $d) use ($p, $pelajar, &$banner) {
                 $this->emel($d, new Peringatan([
@@ -52,13 +59,38 @@ class HantarPeringatan
             'wasap' => fn (Daftar $d) => $this->wasap->hantar($this->telefon($d), config('whatsapp.template_kelas'), [
                 $d->guardian_first_name, $pelajar[$d->id]->nama, "{$p->kelas}: {$p->topik}", $p->tarikhPenuh(), $p->masa, $p->nota, $p->pautan(),
             ], $p->pautanBanner()),
-            'push' => fn (Daftar $d, Collection $telefon) => $this->push->hantar($telefon, [
-                'tajuk' => "Kelas {$pelajar[$d->id]->nama}: {$p->topik}",
-                'isi' => "{$p->tarikhPenuh()}, {$p->masa}".($p->nota ? "\n{$p->nota}" : ''),
-                'pautan' => $p->pautan(),
-                'gambar' => $p->pautanBanner(),
-                'tag' => "kelas-{$p->id}-{$d->id}",
-            ]),
+            'push' => function (Daftar $d, Collection $telefon) use ($p, $namaAnak, &$sudahDapat) {
+                $sampai = false;
+                $ralat = null;
+
+                foreach ($telefon->groupBy('user_id') as $akaun => $telefonAkaun) {
+                    if (isset($sudahDapat[$akaun])) {
+                        $sampai = true;
+
+                        continue;
+                    }
+
+                    $mesej = [
+                        'tajuk' => "Kelas {$namaAnak($akaun)}: {$p->topik}",
+                        'isi' => "{$p->tarikhPenuh()}, {$p->masa}".($p->nota ? "\n{$p->nota}" : ''),
+                        'pautan' => $p->pautan(),
+                        'gambar' => $p->pautanBanner(),
+                        'tag' => "kelas-{$p->id}",
+                    ];
+
+                    try {
+                        $this->push->hantar($telefonAkaun, $mesej);
+                        $sudahDapat[$akaun] = $sampai = true;
+                    } catch (Throwable $e) {
+                        $ralat = $e;
+                    }
+                }
+
+                // Satu akaun dapat sudah memadai
+                if (! $sampai && $ralat) {
+                    throw $ralat;
+                }
+            },
         ]);
     }
 

@@ -6,10 +6,13 @@ import { usePage } from '@inertiajs/vue3'
 
 const NAMA_SIMPANAN = 'alert-kelas-dibaca'
 
-const muat = () => {
-    try { return JSON.parse(localStorage.getItem(NAMA_SIMPANAN)) ?? [] } catch { return [] }
+const NAMA_SOROK = 'alert-kelas-disorok'
+
+const muat = (nama) => {
+    try { return JSON.parse(localStorage.getItem(nama)) ?? [] } catch { return [] }
 }
-const dibaca = ref(muat())
+const dibaca = ref(muat(NAMA_SIMPANAN))
+const disorok = ref(muat(NAMA_SOROK)) // ditutup dengan X di Home. Masih ada dalam Notis
 
 const kunciYuran = (y) => `yuran-${y.daftar_id}-${y.tahun}-${y.bulan}-${y.baki}`
 
@@ -30,6 +33,14 @@ export const useAlertKelas = () => {
         localStorage.setItem(NAMA_SIMPANAN, JSON.stringify(dibaca.value))
     }
 
+    /** Butang X di Home. Admin hantar semula = kunci baru, jadi keluar semula. */
+    const sorok = (kunci) => {
+        const wujud = senarai.value.map((a) => a.kunci)
+        disorok.value = [...disorok.value, kunci].filter((k) => wujud.includes(k))
+        localStorage.setItem(NAMA_SOROK, JSON.stringify(disorok.value))
+        baca([kunci])
+    }
+
     /** Anak ini dibuka: peringatan kelas dan yurannya sudah dipapar, jadi dikira dibaca. */
     const bacaAnak = (anak) => baca([
         ...belumBaca.value.filter((a) => a.kelas === anak.kelas).map((a) => a.kunci),
@@ -38,5 +49,5 @@ export const useAlertKelas = () => {
     const adaBelumBaca = (anak) => belumBaca.value.some((a) => a.kelas === anak.kelas)
         || yuranBelumBaca.value.some((y) => y.daftar_id === anak.daftar_id)
 
-    return { senarai, belumBaca, yuranBelum, bilNotis, baca, bacaAnak, adaBelumBaca, bacaSemua: () => baca(semuaKunci()) }
+    return { senarai, disorok, sorok, belumBaca, yuranBelum, bilNotis, baca, bacaAnak, adaBelumBaca, bacaSemua: () => baca(semuaKunci()) }
 }
