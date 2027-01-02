@@ -132,7 +132,9 @@ const link = (jenis) => `/daftar?jenis=${jenis}` + (kelas ? `&kelas=${encodeURIC
     .baru .lencana { background: #176B3A; color: #fff; }
     .hiasan { position: absolute; right: .25rem; bottom: .25rem; width: 5.25rem; height: 5.25rem; filter: drop-shadow(0 8px 8px rgba(31, 15, 82, .25)); }
 }
-@media (max-width: 359px) { .pilihan .besar { font-size: 1.375rem; } .hiasan { width: 3.75rem; height: 3.75rem; } }
+/* Telefon sempit: kad lebih tinggi dan ikon kecil, supaya ikon duduk di bawah tulisan */
+@media (max-width: 389px) { .pilihan { min-height: 12rem; } .hiasan { width: 3.5rem; height: 3.5rem; } }
+@media (max-width: 359px) { .pilihan .besar { font-size: 1.375rem; } }
 
 /* Desktop: tajuk hingga butang dalam satu kad putih, gambar berdiri di tepi bawah skrin */
 @media (min-width: 1024px) {
