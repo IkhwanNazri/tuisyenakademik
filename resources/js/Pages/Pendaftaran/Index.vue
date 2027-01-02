@@ -13,6 +13,7 @@ const props = defineProps({
     tapis: Object,
     jumlah: Object,
     senaraiKelas: Array,
+    senaraiTahap: Array, // Tahun/Tingkatan bagi kelas gabungan
     infoKelas: Array, // [{ nama, teks }]
     ujian: Object, // { jumlah, pautan }, null = dimatikan
 })
@@ -20,8 +21,16 @@ const props = defineProps({
 // Link WhatsApp selepas akaun ibu bapa dibuka
 const pautanAkaun = computed(() => usePage().props.flash?.pautanAkaun)
 
-const bukaAkaun = (baris) => {
-    router.post(`/panel/pendaftaran/${baris.id}/akaun`, {}, { preserveScroll: true })
+const bukaAkaun = (baris, perluBayar = false) => {
+    // Pilihan ini tidak boleh ditukar selepas akaun dibuka, jadi sahkan dahulu
+    if (!baris.adaAkaun) {
+        const soalan = perluBayar
+            ? `Buka akaun ${baris.student_name}? Baki ${rm(baris.harga_kelas)} akan keluar untuk dibayar.`
+            : `Buka akaun ${baris.student_name} sebagai sudah settle? Tiada bayaran pendaftaran akan dituntut.`
+        if (!confirm(soalan)) return
+    }
+
+    router.post(`/panel/pendaftaran/${baris.id}/akaun`, { perlu_bayar: perluBayar }, { preserveScroll: true })
 }
 
 const belumBayar = computed(() => props.jumlah.semua - props.jumlah.paid)
@@ -61,8 +70,12 @@ const medan = computed(() => [
         kunci: 'kelas', label: 'Kelas', wajib: true, separuh: true,
         pilihan: props.senaraiKelas.map((k) => ({ nilai: k, label: k })),
     },
+    {
+        kunci: 'tingkatan', label: 'Tahun / Tingkatan (kelas gabungan)', separuh: true,
+        pilihan: props.senaraiTahap.map((t) => ({ nilai: t, label: t })),
+    },
     { kunci: 'harga_kelas', label: 'Harga kelas (RM)', jenis: 'number', wajib: true, separuh: true },
-    { kunci: 'subjek', label: 'Subjek dipilih (Tingkatan 4 & 5)' },
+    { kunci: 'subjek', label: 'Subjek dipilih hanya (Tingkatan 4 & 5)' },
     { kunci: 'alamat', label: 'Alamat', wajib: true },
     { kunci: 'guardian_first_name', label: 'Nama penjaga', wajib: true },
     { kunci: 'guardian_ic', label: 'No. IC penjaga (untuk login)', separuh: true },
@@ -109,8 +122,11 @@ const medan = computed(() => [
         <template #sel-status="{ baris }"><LencanaStatus :status="baris.status" /></template>
         <template #lencana="{ baris }"><LencanaStatus :status="baris.status" /><LencanaJenis :jenis="baris.jenis" /></template>
         <template #tindakan="{ baris }">
+            <button v-if="!baris.adaAkaun" type="button" class="rounded-lg px-2.5 py-2 text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:bg-white/5" @click="bukaAkaun(baris, true)">
+                Buka akaun: perlu bayar
+            </button>
             <button type="button" class="rounded-lg px-2.5 py-2 text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:bg-white/5" @click="bukaAkaun(baris)">
-                {{ baris.adaAkaun ? 'Link password' : 'Buka akaun' }}
+                {{ baris.adaAkaun ? 'Link password' : 'Buka akaun: dah settle' }}
             </button>
         </template>
     </HalamanCrud>

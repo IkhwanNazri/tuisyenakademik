@@ -68,6 +68,7 @@ class PendaftaranController extends Controller
             ],
             'ujian' => config('pakej.ujian.aktif') ? ['jumlah' => config('pakej.ujian.jumlah'), 'pautan' => $wasap->ujianBayaran()] : null,
             'infoKelas' => collect(config('pakej.kelas'))->map(fn (array $k) => ['nama' => $k['nama'], 'teks' => $wasap->infoKelas($k)]),
+            'senaraiTahap' => collect(config('pakej.kelas'))->flatMap(fn (array $k) => $k['tahap'] ?? array_keys($k['ikut_tingkatan'] ?? []))->values(),
             // Senarai Kelas (admin) + kelas pada borang awam
             'senaraiKelas' => Kelas::orderBy('nama')->pluck('nama')
                 ->merge(collect(config('pakej.kelas'))->pluck('nama'))
@@ -112,15 +113,22 @@ class PendaftaranController extends Controller
      * Pelajar sedia ada: admin buka akaun, ibu bapa tetapkan password sendiri melalui link.
      * Jika akaun sudah ada, link baru sahaja dibuat.
      */
-    public function bukaAkaun(Daftar $daftar, MesejWasap $wasap): RedirectResponse
+    public function bukaAkaun(Request $request, Daftar $daftar, MesejWasap $wasap): RedirectResponse
     {
+        // Walk-in: ibu bapa bayar sendiri dalam akaun. Tidak = pelajar sedia ada yang sudah settle
+        $perluBayar = $request->boolean('perlu_bayar');
+
+        if ($perluBayar && $daftar->harga_kelas <= 0) {
+            return back()->with('error', 'Isi harga kelas dahulu sebelum buka akaun.');
+        }
+
         $user = User::where('email', $daftar->guardian_email)->first();
 
         if ($user && $user->role !== User::ROLE_USER) {
             return back()->with('error', 'Emel ini milik akaun staf. Guna emel lain untuk ibu bapa.');
         }
 
-        $user = DB::transaction(function () use ($daftar, $user) {
+        $user = DB::transaction(function () use ($daftar, $user, $perluBayar) {
             $user ??= User::create([
                 'name' => $daftar->guardian_first_name,
                 'email' => $daftar->guardian_email,
@@ -130,7 +138,7 @@ class PendaftaranController extends Controller
                 'role' => User::ROLE_USER,
             ]);
 
-            $this->sambungAnak($daftar, $user);
+            $this->sambungAnak($daftar, $user, $perluBayar);
             // Akaun sudah ada, jadi salinan password dalam pendaftaran tidak diperlukan lagi
             Daftar::whereKey($daftar->id)->toBase()->update(['password' => '']);
 
@@ -144,10 +152,8 @@ class PendaftaranController extends Controller
     }
 
     /** Sambungkan pelajar ini kepada akaun ibu bapa. */
-    private function sambungAnak(Daftar $daftar, User $user): void
+    private function sambungAnak(Daftar $daftar, User $user, bool $perluBayar): void
     {
-        $daftar->update(['status' => 'paid']);
-
         $pendaftaran = Transaction::where('daftar_id', $daftar->id)
             ->where('type', 'registration')
             ->where('status', 'success')
@@ -162,11 +168,16 @@ class PendaftaranController extends Controller
                 'type' => 'registration',
                 'kelas' => $daftar->kelas,
                 'harga_kelas' => $daftar->harga_kelas,
-                'jumlah' => 0, // pelajar lama: tiada bayaran pendaftaran
-                'bill_code' => 'MANUAL-'.Str::upper(Str::random(8)),
+                'jumlah' => 0,
+                'bill_code' => ($perluBayar ? Transaction::AWALAN_HUTANG : 'MANUAL-').Str::upper(Str::random(8)),
                 'status' => 'success',
                 'tarikh' => now(),
             ]);
+        }
+
+        // Masih berhutang: kekal dalam "Belum bayar" sehingga bayaran pertama disahkan
+        if ($pendaftaran || ! $perluBayar) {
+            $daftar->update(['status' => 'paid']);
         }
 
         Pelajar::firstOrCreate(['daftar_id' => $daftar->id], [
@@ -180,7 +191,15 @@ class PendaftaranController extends Controller
     {
         $request->merge(['guardian_ic' => User::bersihIc($request->guardian_ic)]);
 
+        // Tahun/Tingkatan hanya untuk kelas gabungan
+        $pakej = collect(config('pakej.kelas'))->firstWhere('nama', $request->kelas);
+        $tahap = $pakej['tahap'] ?? array_keys($pakej['ikut_tingkatan'] ?? []);
+        if (! $tahap) {
+            $request->merge(['tingkatan' => null]);
+        }
+
         return $request->validate([
+            'tingkatan' => ['nullable', Rule::in($tahap)],
             'student_name' => ['required', 'string', 'max:255'],
             'mykid' => ['nullable', 'string', 'max:20'],
             'gender' => ['required', 'string', 'max:20'],
@@ -194,6 +213,7 @@ class PendaftaranController extends Controller
             'guardian_mobile' => ['required', 'string', 'max:20'],
             'status' => ['required', 'string', 'max:20'],
         ], [
+            'tingkatan.in' => 'Tahun/Tingkatan tidak sepadan dengan kelas.',
             'guardian_ic.digits' => 'No. IC mestilah 12 digit nombor.',
             'guardian_ic.unique' => 'No. IC ini sudah dipakai akaun lain.',
         ]);

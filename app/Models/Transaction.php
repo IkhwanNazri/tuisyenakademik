@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Transaction extends Model
 {
+    /** Bil RM0 bermula begini = akaun dibuka admin, pendaftaran belum dibayar langsung. */
+    public const AWALAN_HUTANG = 'BAKI-';
+
     protected $fillable = [
         'user_id',
         'daftar_id',

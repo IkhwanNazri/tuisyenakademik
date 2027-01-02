@@ -49,8 +49,8 @@ class YuranBulanan
         $bayaran = Transaction::where('daftar_id', $daftarId)->where('type', 'registration')->where('status', 'success');
         $pertama = (clone $bayaran)->orderBy('id')->first();
 
-        // RM0 = akaun dibuka oleh admin tanpa bayaran (pelajar sedia ada), bukan bayaran sebahagian
-        if (! $pertama || $pertama->jumlah <= 0) {
+        // RM0 = pelajar sedia ada (tiada hutang), kecuali admin tandakan "perlu bayar"
+        if (! $pertama || ($pertama->jumlah <= 0 && ! str_starts_with($pertama->bill_code, Transaction::AWALAN_HUTANG))) {
             return 0;
         }
 
@@ -202,7 +202,7 @@ class YuranBulanan
             'tarikh_daftar' => $pendaftaran->tarikh ?? $pendaftaran->created_at,
             // RM30 pendaftaran sahaja tidak termasuk yuran bulan pertama.
             // Ikut harga penuh: bayaran sebahagian dikutip sebagai baki pendaftaran, bukan yuran bulan itu
-            'termasuk_bulan_pertama' => $pendaftaran->jumlah > 0
+            'termasuk_bulan_pertama' => ($pendaftaran->jumlah > 0 || str_starts_with($pendaftaran->bill_code, Transaction::AWALAN_HUTANG))
                 && ($pendaftaran->harga_kelas ?: $pendaftaran->jumlah) > $this->yuranPendaftaran($pendaftaran->kelas),
         ];
     }

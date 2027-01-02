@@ -298,6 +298,35 @@ class BayaranPendaftaranTest extends TestCase
         $this->assertAuthenticatedAs(User::firstWhere('email', 'ibu@example.test'));
     }
 
+    public function test_admin_buka_akaun_perlu_bayar(): void
+    {
+        $daftar = $this->pendaftaran();
+        Transaction::query()->delete();
+        $daftar->update(['kelas' => 'Tahun 5 & 6', 'harga_kelas' => 250]);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->post("/panel/pendaftaran/{$daftar->id}/akaun", ['perlu_bayar' => true])->assertSessionHas('success');
+
+        $yuran = app(\App\Services\YuranBulanan::class);
+        $this->assertEquals(250, $yuran->bakiPendaftaran($daftar->id));
+        $this->assertEquals(0, $yuran->semakBulanIni($daftar->id)['baki']); // tidak ditagih dua kali
+        $this->assertSame('pending', $daftar->fresh()->status);
+
+        \Tarsoft\Toyyibpay\ToyyibpayFacade::swap(new class {
+            public function createBill($kategori, $bil): array { return [(object) ['BillCode' => 'KAUNTER1']]; }
+            public function billPaymentLink($kod): string { return 'https://bayar.test/'.$kod; }
+        });
+        Http::fake(['*' => Http::response([['billpaymentStatus' => 1]])]);
+
+        $this->actingAs(User::firstWhere('email', 'ibu@example.test'))
+            ->post('/pay-yuran', ['type' => 'registration', 'daftar_id' => $daftar->id, 'amount' => 250])
+            ->assertRedirect('https://bayar.test/KAUNTER1');
+        $this->get('/toyyibpay/callback?status_id=1&billcode=KAUNTER1')->assertRedirectContains('/bayaran-berjaya/');
+
+        $this->assertEquals(0, $yuran->bakiPendaftaran($daftar->id));
+        $this->assertSame('paid', $daftar->fresh()->status);
+    }
+
     public function test_info_kelas_untuk_whatsapp_dan_linknya(): void
     {
         $this->withoutVite();
