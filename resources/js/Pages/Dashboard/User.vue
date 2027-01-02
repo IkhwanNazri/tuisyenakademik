@@ -63,6 +63,8 @@ const yuranAnak = computed(() => yuranBelum.value.filter((y) => y.daftar_id === 
 </style>
 
 <style>
+/* Helaian yang dibuka semasa tutorial (contoh: cara pasang iPhone) mesti boleh ditekan */
+.driver-active dialog[open], .driver-active dialog[open] * { pointer-events: auto; }
 .tutorial-pop.driver-popover { border-radius: 22px; padding: 18px; color: #29233F; font-family: inherit; }
 .tutorial-pop .driver-popover-title { font-family: inherit; font-size: 18px; }
 .tutorial-pop .driver-popover-description { font-family: inherit; font-size: 15px; }

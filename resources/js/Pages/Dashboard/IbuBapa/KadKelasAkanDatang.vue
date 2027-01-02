@@ -34,7 +34,7 @@ const ingatkan = () => {
                 <p class="mt-0.5 flex items-center gap-2 text-sm font-medium"><Ikon :ikon="ikonKalendar" class="text-purple-700 dark:text-purple-300" /><span class="first-letter:uppercase">{{ bilaKelas(kelas) }}, {{ kelas.masa }}</span></p>
                 <p v-if="kelas.nota" class="mt-1 text-sm text-[#6B6680] dark:text-[#A9A4C0]">{{ kelas.nota }}</p>
             </div>
-            <button type="button" class="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-5 sm:w-auto text-sm font-semibold text-purple-900 shadow-[0_8px_18px_-10px_rgba(60,35,130,.6)] active:scale-[.96] dark:bg-white/10 dark:text-purple-200" @click="ingatkan">
+            <button type="button" data-tour="peringatan" class="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-5 sm:w-auto text-sm font-semibold text-purple-900 shadow-[0_8px_18px_-10px_rgba(60,35,130,.6)] active:scale-[.96] dark:bg-white/10 dark:text-purple-200" @click="ingatkan">
                 <Ikon :ikon="disimpan ? ikonTanda : ikonLoceng" />{{ disimpan ? 'Disimpan' : 'Peringatan' }}
             </button>
         </div>

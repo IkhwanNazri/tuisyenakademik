@@ -7,8 +7,10 @@ import 'driver.js/dist/driver.css'
 // Boleh diulang dari Lain-lain: window.dispatchEvent(new Event('mula-tutorial'))
 const LANGKAH = [
     [null, 'Selamat datang', 'Jom tengok sekejap cara guna app ini.'],
+    ['notifikasi', 'Hidupkan notification dahulu', 'Tekan butang ini supaya peringatan kelas dan yuran masuk ke telefon. iPhone: letak app di Home Screen dahulu.', true],
+    ['peringatan', 'Simpan dalam kalendar', 'Tekan Peringatan supaya kalendar telefon ingatkan anda sebelum kelas.', true],
     ['hero', 'Kelas anak anda', 'Hari dan waktu kelas seterusnya ada di sini.'],
-    ['Bayar', 'Bayar yuran', 'Tekan sini untuk bayar yuran bulanan.'],
+    ['Bayar', 'Bayaran', 'Tekan sini untuk bayar modul, yuran bulanan dan lain-lain.'],
     ['Kehadiran', 'Kehadiran', 'Semak sama ada anak hadir ke kelas.'],
     ['Notis', 'Notis', 'Peringatan kelas daripada pusat masuk di sini.'],
     ['nav-QR', 'Kod QR anak', 'Tunjuk kod ini kepada cikgu setiap kali datang kelas.'],
@@ -18,16 +20,30 @@ const LANGKAH = [
 ]
 
 export const useTutorial = (telefon) => {
-    const kunci = `tutorial-selesai-${usePage().props.auth.user.id}`
+    const kunci = `tutorial-selesai-2-${usePage().props.auth.user.id}`
     let pandu = null
     let tangguh = null
 
     const mula = () => {
         if (!telefon.value) return
         const steps = LANGKAH
-            .map(([sasaran, title, description]) => ({ element: sasaran && document.querySelector(`[data-tour="${sasaran}"]`), sasaran, popover: { title, description } }))
+            // bolehTekan: ibu bapa tekan butang sebenar dalam sorotan, kemudian ke langkah seterusnya
+            .map(([sasaran, title, description, bolehTekan]) => ({ element: sasaran && document.querySelector(`[data-tour="${sasaran}"]`), sasaran, bolehTekan, popover: { title, description } }))
             .filter((l) => !l.sasaran || l.element) // butang yang tiada (contoh: belum ada anak) dilangkau
-            .map(({ element, popover }) => (element ? { element, popover } : { popover }))
+            .map(({ element, popover, bolehTekan }) => {
+                if (!element) return { popover }
+                if (!bolehTekan) return { element, popover }
+
+                const ditekan = (e) => { if (e.target.closest('button')) setTimeout(() => pandu?.moveNext(), 300) }
+
+                return {
+                    element,
+                    popover,
+                    disableActiveInteraction: false,
+                    onHighlighted: () => element.addEventListener('click', ditekan),
+                    onDeselected: () => element.removeEventListener('click', ditekan),
+                }
+            })
 
         pandu = driver({
             steps,

@@ -35,7 +35,7 @@ const tutup = () => {
 </script>
 
 <template>
-    <section v-if="kad" class="kad-app relative flex items-center gap-4 overflow-hidden rounded-3xl p-4 pr-12 text-white">
+    <section v-if="kad" data-tour="notifikasi" class="kad-app relative flex items-center gap-4 overflow-hidden rounded-3xl p-4 pr-12 text-white">
         <span class="loceng grid size-12 shrink-0 place-items-center rounded-2xl bg-[#FFD02E] text-[26px] text-[#3A2600]"><Ikon :ikon="ikonLoceng" :tebal="2" /></span>
         <div class="min-w-0 flex-1">
             <h2 class="text-[17px] font-semibold leading-snug">{{ kad.tajuk }}</h2>
