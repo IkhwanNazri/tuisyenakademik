@@ -66,7 +66,13 @@ class KelasController extends Controller
     /** Peringatan jadual: kelas seterusnya ikut jadual, kepada ibu bapa kelas itu. Tekan semula tidak hantar dua kali. */
     public function ingatkan(Kelas $kelas, KelasAkanDatang $akanDatang, HantarPeringatan $penghantar): RedirectResponse
     {
-        $seterusnya = $akanDatang->untuk($kelas->nama);
+        // Admin baru buat peringatan untuk kelas ini tetapi belum hantar: itu yang dihantar
+        $peringatan = PeringatanKelas::where('kelas', $kelas->nama)
+            ->whereDate('tarikh', '>=', today())
+            ->whereNull('dihantar_pada')
+            ->where(fn ($q) => $q->whereNull('hantar_pada')->orWhere('hantar_pada', '<=', now()))
+            ->latest('id')->get()->first->masaLengkap();
+        $seterusnya = $peringatan ? ['tarikh' => $peringatan->tarikh->toDateString()] : $akanDatang->untuk($kelas->nama);
 
         if (! $seterusnya) {
             return back()->with('error', 'Kelas ini tiada jadual. Buat peringatan di halaman Peringatan.');
@@ -76,7 +82,7 @@ class KelasController extends Controller
         $tarikh = Carbon::parse($seterusnya['tarikh']);
 
         // Admin sudah buat peringatan untuk tarikh itu: guna yang sama
-        $peringatan = PeringatanKelas::where('kelas', $kelas->nama)->whereDate('tarikh', $tarikh)->first()
+        $peringatan ??= PeringatanKelas::where('kelas', $kelas->nama)->whereDate('tarikh', $tarikh)->latest('id')->first()
             ?? PeringatanKelas::create([
                 'kelas' => $kelas->nama,
                 'tarikh' => $tarikh->toDateString(),

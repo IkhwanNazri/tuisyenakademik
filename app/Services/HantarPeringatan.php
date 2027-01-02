@@ -34,7 +34,7 @@ class HantarPeringatan
     /** @return int bilangan mesej yang akan dihantar */
     public function kelas(PeringatanKelas $p): int
     {
-        $pelajar = $this->pelajarHadir($p)->keyBy('daftar_id');
+        $pelajar = $this->pelajarKelas($p->kelas)->keyBy('daftar_id');
         $banner = null; // dilukis sekali untuk semua
 
         return $this->mula('kelas', (string) $p->id, $pelajar->map->daftar, [
@@ -98,21 +98,6 @@ class HantarPeringatan
     public static function rujukanYuran(): string
     {
         return now()->toDateString();
-    }
-
-    /** Kelas ikut subjek: yang tiada subjek pada hari itu tidak perlu diingatkan. */
-    public function pelajarHadir(PeringatanKelas $p): Collection
-    {
-        $pakej = collect(config('pakej.kelas'))->firstWhere('nama', $p->kelas);
-        $subjekHari = $pakej['jadual'][$p->tarikh->locale('ms')->translatedFormat('l')] ?? [];
-        $semua = $this->pelajarKelas($p->kelas);
-
-        if (! isset($pakej['harga_subjek']) || ! $subjekHari) {
-            return $semua;
-        }
-
-        return $semua->filter(fn (Pelajar $pelajar) => blank($pelajar->daftar->subjek)
-            || array_intersect(array_map('trim', explode(',', $pelajar->daftar->subjek)), $subjekHari));
     }
 
     public function pelajarKelas(string $kelas): Collection

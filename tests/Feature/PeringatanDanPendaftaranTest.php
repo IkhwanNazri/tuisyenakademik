@@ -252,4 +252,26 @@ class PeringatanDanPendaftaranTest extends TestCase
         $this->artisan('peringatan:hantar');
         $this->assertNotNull(\App\Models\PeringatanKelas::sole()->dihantar_pada);
     }
+
+    public function test_masa_hantar_sekarang_terus_dihantar_dan_ingatkan_jadual_sampai_kepada_semua(): void
+    {
+        $this->travelTo('2027-01-02 13:00'); // Sabtu: Matematik dan BM
+        $daftar = $this->daftar(['kelas' => 'Tingkatan 4 & 5', 'subjek' => 'Bahasa Inggeris']);
+        Pelajar::create(['nama' => 'Ali', 'kelas' => 'Tingkatan 4 & 5', 'daftar_id' => $daftar->id]);
+        $kelas = \App\Models\Kelas::firstOrCreate(['nama' => 'Tingkatan 4 & 5'], ['harga_pendaftaran' => 30, 'yuran_bulanan' => 50]);
+        $hantaran = fn () => \App\Models\Hantaran::where('jenis', 'kelas')->where('saluran', 'emel')->where('daftar_id', $daftar->id)->count();
+
+        $this->actingAs($this->admin())->post("/panel/kelas/{$kelas->id}/ingatkan")->assertSessionHas('success');
+        $this->assertSame(1, $hantaran());
+
+        $this->post('/panel/peringatan', ['kelas' => 'Tingkatan 4 & 5', 'topik' => 'Bab 1', 'tarikh' => '2027-01-02', 'hantar_pada' => '2027-01-02T13:00'])->assertSessionHasNoErrors();
+        $this->assertSame(1, \App\Models\PeringatanKelas::latest('id')->first()->dihantar_pada ? 1 : 0);
+        $this->assertSame(2, $hantaran());
+
+        // Tambah rekod tanpa jadual, kemudian tekan Ingatkan jadual: rekod baru itu yang dihantar
+        $this->post('/panel/peringatan', ['kelas' => 'Tingkatan 4 & 5', 'topik' => 'Bab 2', 'tarikh' => '2027-01-03', 'mula' => '13:05'])->assertSessionHasNoErrors();
+        $this->post("/panel/kelas/{$kelas->id}/ingatkan")->assertSessionHas('success');
+        $this->assertNotNull(\App\Models\PeringatanKelas::where('topik', 'Bab 2')->sole()->dihantar_pada);
+        $this->assertSame(3, $hantaran());
+    }
 }

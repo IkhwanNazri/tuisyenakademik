@@ -67,7 +67,11 @@ class PeringatanController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        PeringatanKelas::create($this->sahkan($request));
+        $peringatan = PeringatanKelas::create($this->sahkan($request));
+
+        if ($this->hantarSekarang($peringatan)) {
+            return back()->with('success', $this->ayat($this->lancar($peringatan)));
+        }
 
         return back()->with('success', 'Peringatan disimpan. Tekan Hantar untuk maklumkan ibu bapa.');
     }
@@ -87,11 +91,16 @@ class PeringatanController extends Controller
             $peringatan->dihantar_pada = null;
         }
 
+        $tukarJadual = $peringatan->isDirty('hantar_pada');
         $peringatan->save();
 
         // Isi berubah = ibu bapa boleh dihantar mesej yang baru
         if ($peringatan->wasChanged()) {
             Hantaran::untuk('kelas', (string) $peringatan->id)->delete();
+        }
+
+        if ($tukarJadual && $this->hantarSekarang($peringatan)) {
+            return back()->with('success', $this->ayat($this->lancar($peringatan)));
         }
 
         return back()->with('success', 'Peringatan dikemas kini.');
@@ -123,6 +132,13 @@ class PeringatanController extends Controller
         return back()->with('success', $this->ayat($bil));
     }
 
+    /** Admin pilih masa sekarang (atau yang sudah lepas): tidak perlu tunggu jadual. */
+    private function hantarSekarang(PeringatanKelas $peringatan): bool
+    {
+        // Lebihan seminit: jam telefon admin mungkin cepat sedikit daripada server
+        return $peringatan->hantar_pada?->lte(now()->addMinute()) && $peringatan->tarikh->gte(today()) && $peringatan->masaLengkap();
+    }
+
     private function lancar(PeringatanKelas $peringatan): int
     {
         // Tanpa ubah updated_at, supaya link banner kekal sama
@@ -148,7 +164,7 @@ class PeringatanController extends Controller
     {
         $status = Hantaran::untuk('kelas', (string) $peringatan->id)->get()->groupBy('daftar_id');
 
-        return $this->penghantar->pelajarHadir($peringatan)
+        return $this->penghantar->pelajarKelas($peringatan->kelas)
             ->map(fn (Pelajar $p) => [
                 'id' => $p->id,
                 'pelajar' => $p->nama,
