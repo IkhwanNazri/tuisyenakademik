@@ -33,6 +33,16 @@ const ingatkan = (daftarId = null) => {
         onFinish: () => { menghantar.value = false },
     })
 }
+// ---------- Berhenti ----------
+const tukarStatus = (baris) => {
+    const berhenti = !baris.berhenti
+    const soalan = berhenti
+        ? `${baris.nama} berhenti? Bulan ini bulan terakhir, yuran bulan seterusnya tidak ditagih.`
+        : `Aktifkan semula ${baris.nama}? Yuran akan ditagih semula.`
+    if (!confirm(soalan)) return
+    router.post(`/panel/pelajar/${baris.id}/berhenti`, { berhenti }, { preserveScroll: true })
+}
+
 const ringkasan = computed(() => [
     { label: 'Jumlah pelajar', nilai: props.jumlah.semua },
     { label: 'Belum ada kelas', nilai: props.jumlah.tiadaKelas },
@@ -80,6 +90,7 @@ const medan = computed(() => [
         </template>
         <template #sel-nama="{ baris }">
             <span class="font-semibold text-purple-800 dark:text-purple-300">{{ baris.nama }}</span>
+            <span v-if="baris.berhenti" class="block text-xs font-semibold text-red-600">Berhenti selepas {{ baris.berhenti }}</span>
         </template>
         <template #sel-baki="{ baris }">
             <span v-if="baris.baki === null">-</span>
@@ -88,11 +99,15 @@ const medan = computed(() => [
             <StatusHantar :hantaran="statusHariIni(baris)" />
         </template>
         <template #lencana="{ baris }">
+            <span v-if="baris.berhenti" class="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700">Berhenti selepas {{ baris.berhenti }}</span>
             <span v-if="baris.baki > 0" class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Baki {{ rm(baris.baki) }}</span>
             <span v-else-if="baris.baki !== null" class="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-700">Yuran selesai</span>
         </template>
         <template #tindakan="{ baris }">
             <button v-if="baris.baki > 0" type="button" :disabled="menghantar" class="rounded-lg px-2.5 py-2 text-green-700 hover:bg-green-50 disabled:opacity-50 dark:text-green-400 dark:hover:bg-white/5" @click="ingatkan(baris.daftar_id)">Ingatkan</button>
+            <button v-if="baris.baki !== null" type="button" class="rounded-lg px-2.5 py-2 text-red-600 hover:bg-red-50 dark:hover:bg-white/5" @click="tukarStatus(baris)">
+                {{ baris.berhenti ? 'Aktifkan semula' : 'Berhenti' }}
+            </button>
             <PautanWasap v-if="!wasapAuto" :href="baris.wasap" label="WhatsApp" />
             <a :href="`/pelajar/${baris.id}/qr`" target="_blank" class="rounded-lg px-2.5 py-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-white/5">QR</a>
         </template>

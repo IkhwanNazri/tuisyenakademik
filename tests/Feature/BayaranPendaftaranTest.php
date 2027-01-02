@@ -371,6 +371,51 @@ class BayaranPendaftaranTest extends TestCase
         $this->assertEquals(0, app(\App\Services\YuranBulanan::class)->bakiPendaftaran(Daftar::first()->id));
     }
 
+    public function test_admin_tanda_pelajar_berhenti(): void
+    {
+        $this->bilDijangka(19000);
+        $this->post('/daftar', $this->borang());
+        $this->get('/toyyibpay/callback?status_id=1&billcode=BARU1');
+        $pelajar = \App\Models\Pelajar::first();
+        $yuran = app(\App\Services\YuranBulanan::class);
+        $ibu = User::firstWhere('email', 'ibu@example.test');
+
+        // Ibu bapa tidak boleh tekan
+        $this->actingAs($ibu)->post("/panel/pelajar/{$pelajar->id}/berhenti", ['berhenti' => true]);
+        $this->assertNull(Daftar::first()->berhenti_pada);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->post("/panel/pelajar/{$pelajar->id}/berhenti", ['berhenti' => true])->assertSessionHas('success');
+
+        $this->travel(2)->months();
+        $this->assertEquals(0, $yuran->semakBulanIni(Daftar::first()->id)['baki']);
+        $this->assertCount(0, $yuran->tertunggakBulanIni($ibu));
+        $this->assertSame(0, \App\Models\Pelajar::aktif()->count());
+        $this->postJson('/panel/imbas-qr', ['id' => $pelajar->id])->assertForbidden();
+
+        $this->post("/panel/pelajar/{$pelajar->id}/berhenti", ['berhenti' => false]);
+        $this->assertEquals(80, $yuran->semakBulanIni(Daftar::first()->id)['baki']);
+        $this->assertSame(1, \App\Models\Pelajar::aktif()->count());
+    }
+
+    public function test_peringatan_yuran_automatik_setiap_bulan(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $this->bilDijangka(19000);
+        $this->post('/daftar', $this->borang());
+        $this->get('/toyyibpay/callback?status_id=1&billcode=BARU1');
+
+        // Bulan pertama sudah dibayar: tiada peringatan
+        $this->artisan('yuran:ingatkan')->expectsOutput('0 peringatan yuran dihantar')->assertOk();
+
+        $this->travel(1)->months();
+        $this->artisan('yuran:ingatkan')->assertOk();
+        $this->assertTrue(\App\Models\Hantaran::where('jenis', 'yuran')->exists());
+
+        $this->assertTrue(collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+            ->contains(fn ($e) => str_contains($e->command ?? $e->description ?? '', 'yuran')));
+    }
+
     public function test_info_kelas_untuk_whatsapp_dan_linknya(): void
     {
         $this->withoutVite();

@@ -13,7 +13,7 @@ class KadPelajarController extends Controller
     public function __invoke(): Response
     {
         return Inertia::render('KadPelajar/Index', [
-            'pelajar' => Pelajar::orderBy('kelas')->orderBy('nama')->get(['id', 'nama', 'kelas']),
+            'pelajar' => Pelajar::aktif()->orderBy('kelas')->orderBy('nama')->get(['id', 'nama', 'kelas']),
         ]);
     }
 }

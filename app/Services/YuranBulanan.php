@@ -83,7 +83,9 @@ class YuranBulanan
             $dibayar = max($dibayar, $anak['yuran']);
         }
 
-        $baki = round(max(0, $anak['yuran'] - $dibayar), 2);
+        // Selepas bulan terakhir, tiada lagi yang perlu dibayar
+        $tutup = $this->selepasBerhenti($anak, $bulan, $tahun);
+        $baki = $tutup ? 0.0 : round(max(0, $anak['yuran'] - $dibayar), 2);
 
         return [
             'daftar_id' => $anak['daftar_id'],
@@ -94,6 +96,7 @@ class YuranBulanan
             'yuran' => $anak['yuran'],
             'dibayar' => $dibayar,
             'baki' => $baki,
+            'tutup' => $tutup,
             // Boleh bayar separuh dahulu, tetapi tidak kurang daripada itu
             'minimum' => min($baki, round($anak['yuran'] / 2, 2)),
         ];
@@ -179,7 +182,7 @@ class YuranBulanan
             $status[$bulan] = match (true) {
                 $semakan['dibayar'] > 0 && $semakan['baki'] <= 0 => 'dibayar',
                 $semakan['dibayar'] > 0 => 'separa',
-                $sebelumDaftar => 'tiada',
+                $sebelumDaftar, $semakan['tutup'] => 'tiada',
                 default => 'belum',
             };
         }
@@ -200,6 +203,7 @@ class YuranBulanan
             'yuran' => $this->yuranKelas($kelas) * $this->bilanganSubjek($kelas, $daftar->subjek),
             'telefon' => $daftar->guardian_mobile,
             'tarikh_daftar' => $pendaftaran->tarikh ?? $pendaftaran->created_at,
+            'berhenti_pada' => $daftar->berhenti_pada,
             // RM30 pendaftaran sahaja tidak termasuk yuran bulan pertama.
             // Ikut harga penuh: bayaran sebahagian dikutip sebagai baki pendaftaran, bukan yuran bulan itu
             'termasuk_bulan_pertama' => ($pendaftaran->jumlah > 0 || str_starts_with($pendaftaran->bill_code, Transaction::AWALAN_HUTANG))
@@ -237,6 +241,14 @@ class YuranBulanan
     private function yuranPendaftaran(?string $kelas): float
     {
         return (float) (collect(config('pakej.kelas'))->firstWhere('nama', $kelas)['pendaftaran'] ?? 0);
+    }
+
+    private function selepasBerhenti(array $anak, string $bulan, int $tahun): bool
+    {
+        $berhenti = $anak['berhenti_pada'] ?? null;
+
+        return $berhenti !== null
+            && Carbon::create($tahun, array_search($bulan, self::BULAN, true) + 1, 1)->gt($berhenti->copy()->startOfMonth());
     }
 
     private function termasukDalamPendaftaran(array $anak, string $bulan, int $tahun): bool

@@ -168,6 +168,10 @@ class TransactionController extends Controller
             return 'Yuran kelas ini belum ditetapkan. Sila hubungi admin.';
         }
 
+        if ($status['tutup']) {
+            return "Pelajar sudah berhenti sebelum {$tempoh}.";
+        }
+
         if ($status['baki'] <= 0) {
             return "Yuran {$tempoh} sudah dibayar.";
         }
@@ -198,7 +202,7 @@ class TransactionController extends Controller
             // status[tahun][bulan] = { dibayar, baki, minimum }
             'status' => collect($senaraiTahun)->mapWithKeys(fn (int $tahun) => [
                 $tahun => collect(YuranBulanan::BULAN)->mapWithKeys(fn (string $bulan) => [
-                    $bulan => collect($yuran->semak($anak, $bulan, $tahun))->only('dibayar', 'baki', 'minimum'),
+                    $bulan => collect($yuran->semak($anak, $bulan, $tahun))->only('dibayar', 'baki', 'minimum', 'tutup'),
                 ]),
             ]),
         ]);

@@ -38,6 +38,9 @@ class PelajarController extends Controller
                 return [
                     ...$p->only(['id', 'nama', 'kelas', 'kelas_id', 'darjah', 'daftar_id']),
                     'baki' => $baki,
+                    'berhenti' => $p->daftar?->berhenti_pada
+                        ? YuranBulanan::BULAN[$p->daftar->berhenti_pada->month - 1].' '.$p->daftar->berhenti_pada->year
+                        : null,
                     'wasap' => $baki > 0 ? $wasap->peringatan($p->daftar, $status) : null,
                 ];
             });
@@ -98,6 +101,17 @@ class PelajarController extends Controller
         $pelajar->update($this->sahkan($request));
 
         return back()->with('success', 'Pelajar dikemas kini.');
+    }
+
+    /** Berhenti: bulan ini bulan terakhir. Aktifkan semula: tagihan bersambung. Rekod dan akaun kekal. */
+    public function berhenti(Request $request, Pelajar $pelajar): RedirectResponse
+    {
+        abort_unless($pelajar->daftar, 404);
+        $berhenti = $request->boolean('berhenti');
+
+        $pelajar->daftar->update(['berhenti_pada' => $berhenti ? now()->toDateString() : null]);
+
+        return back()->with('success', $berhenti ? "{$pelajar->nama} ditanda berhenti selepas bulan ini." : "{$pelajar->nama} aktif semula.");
     }
 
     public function destroy(Pelajar $pelajar): RedirectResponse

@@ -67,13 +67,13 @@ const ralatServer = computed(() => Object.values(usePage().props.errors ?? {})[0
 
 const labelButang = computed(() => {
     if (menghantar.value) return 'Membuka...'
-    if (selesai.value) return 'Sudah dibayar'
+    if (selesai.value) return status.value.tutup ? 'Tiada yuran' : 'Sudah dibayar'
     return amaun.value > 0 ? `Bayar ${rm(amaun.value)}` : 'Masukkan amaun'
 })
 
 const titik = (nama) => {
     const s = pelajar.value.status[tahun.value][nama]
-    if (pelajar.value.yuran > 0 && s.baki <= 0) return 'bg-emerald-500'
+    if (!s.tutup && pelajar.value.yuran > 0 && s.baki <= 0) return 'bg-emerald-500'
     return s.dibayar > 0 ? 'bg-amber-500' : 'bg-transparent'
 }
 
@@ -153,7 +153,7 @@ const bayar = () => {
                     <p class="text-sm text-violet-200">{{ bulanan ? `Baki yuran ${bulan} ${tahun}` : bakiDaftar ? 'Baki pendaftaran wajib dibayar' : 'Jumlah bayaran' }}</p>
                     <Transition name="angka" mode="out-in">
                         <p :key="`${daftarId}-${jenis}-${bulan}-${tahun}`" class="mt-1 text-[2.5rem] font-bold leading-tight tracking-tight tabular-nums">
-                            {{ selesai ? 'Selesai' : rm(adaBaki ? status.baki : amaun) }}
+                            {{ status.tutup ? 'Berhenti' : selesai ? 'Selesai' : rm(adaBaki ? status.baki : amaun) }}
                         </p>
                     </Transition>
                     <p class="mt-2 break-words text-base font-semibold">{{ pelajar.nama }}</p>
@@ -211,7 +211,7 @@ const bayar = () => {
 
                     <!-- Amaun -->
                     <div v-if="selesai" class="squircle muncul bg-emerald-50 p-4 text-sm font-medium text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
-                        Yuran {{ bulan }} {{ tahun }} sudah dibayar. Pilih bulan lain.
+                        {{ status.tutup ? 'Pelajar sudah berhenti. Tiada yuran untuk bulan ini.' : `Yuran ${bulan} ${tahun} sudah dibayar. Pilih bulan lain.` }}
                     </div>
                     <div v-else-if="!tiadaYuran">
                         <p class="mb-2 text-sm font-semibold">Amaun</p>

@@ -19,3 +19,8 @@ Artisan::command('peringatan:hantar', function (\App\Services\HantarPeringatan $
             $this->info("{$p->kelas}: {$penghantar->kelas($p)} mesej");
         });
 })->purpose('Hantar peringatan kelas yang sudah sampai masanya')->everyMinute()->withoutOverlapping();
+
+// Peringatan yuran bulanan, 1 haribulan 8 pagi. Sama dengan butang "Ingatkan semua" di /panel/pelajar.
+Artisan::command('yuran:ingatkan', function (\App\Services\YuranBulanan $yuran, \App\Services\HantarPeringatan $penghantar) {
+    $this->info("{$penghantar->yuran($yuran->semuaBulanIni())} peringatan yuran dihantar");
+})->purpose('Ingatkan ibu bapa yang belum habis bayar yuran bulan ini')->monthlyOn(1, '8:00')->withoutOverlapping();

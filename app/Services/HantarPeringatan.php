@@ -134,7 +134,7 @@ class HantarPeringatan
 
     public function pelajarKelas(string $kelas): Collection
     {
-        return Pelajar::with('daftar')->where('kelas', $kelas)->whereHas('daftar')->orderBy('nama')->get();
+        return Pelajar::aktif()->with('daftar')->where('kelas', $kelas)->whereHas('daftar')->orderBy('nama')->get();
     }
 
     /** Semasa test di laptop semua email pergi ke satu alamat, bukan kepada ibu bapa. */

@@ -17,6 +17,7 @@ class Daftar extends Model
         // 4.0 Spouse Info
         'password',
         'status',
+        'berhenti_pada',
         // 6.0 How do you know about us
         // 'how_know',
     ];
@@ -24,7 +25,7 @@ class Daftar extends Model
     protected $hidden = ['password'];
 
     // Password sentiasa di-hash sebelum masuk database
-    protected $casts = ['password' => 'hashed'];
+    protected $casts = ['password' => 'hashed', 'berhenti_pada' => 'date'];
 
     /** Pendaftaran yang sudah selesai. Yang belum dibayar tidak dikira supaya ibu bapa boleh cuba semula. */
     public static function mykidSudahDaftar(string $mykid): bool

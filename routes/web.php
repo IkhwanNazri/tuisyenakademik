@@ -123,6 +123,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('peringatan/{peringatan}/hantar', [Admin\PeringatanController::class, 'hantar'])->name('peringatan.hantar');
         Route::post('peringatan/{peringatan}/ingatkan', [Admin\PeringatanController::class, 'ingatkan'])->name('peringatan.ingatkan');
         Route::resource('peringatan', Admin\PeringatanController::class)->only($crud);
+        Route::post('pelajar/{pelajar}/berhenti', [Admin\PelajarController::class, 'berhenti'])->name('pelajar.berhenti');
         Route::get('kad-pelajar', Admin\KadPelajarController::class)->name('kad');
         Route::get('imbas-qr', [Admin\KehadiranController::class, 'imbas'])->name('imbas');
         Route::post('imbas-qr', [Admin\KehadiranController::class, 'rekodImbasan'])->name('imbas.rekod');

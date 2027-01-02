@@ -91,6 +91,10 @@ class KehadiranController extends Controller
             return response()->json(['error' => 'Pelajar ini bukan dalam kelas anda.'], 403);
         }
 
+        if (! Pelajar::aktif()->whereKey($pelajar->id)->exists()) {
+            return response()->json(['error' => "{$pelajar->nama} sudah berhenti. Sila rujuk admin."], 403);
+        }
+
         $kehadiran = Kehadiran::firstOrCreate(
             ['pelajar_id' => $pelajar->id, 'tarikh' => now()->toDateString()],
             ['masa' => now()->toTimeString()],

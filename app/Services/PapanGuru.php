@@ -26,7 +26,7 @@ class PapanGuru
                 ->sortBy(fn (array $k) => $k['tarikh'].' '.(KelasAkanDatang::waktu($k['masa'])[0] ?? ''))
                 ->first(),
             'kalendar' => $this->kalendar->acara($namaKelas),
-            'jumlahPelajar' => Pelajar::whereIn('kelas', $namaKelas)->count(),
+            'jumlahPelajar' => Pelajar::aktif()->whereIn('kelas', $namaKelas)->count(),
             'hadirHariIni' => $hadir,
             'banner' => Banner::untukDashboard(),
         ];
@@ -36,7 +36,7 @@ class PapanGuru
     public function kelas(array $namaKelas): Collection
     {
         $pakej = collect(config('pakej.kelas'))->keyBy('nama');
-        $bilangan = Pelajar::whereIn('kelas', $namaKelas)->selectRaw('kelas, count(*) as bil')->groupBy('kelas')->pluck('bil', 'kelas');
+        $bilangan = Pelajar::aktif()->whereIn('kelas', $namaKelas)->selectRaw('kelas, count(*) as bil')->groupBy('kelas')->pluck('bil', 'kelas');
 
         return collect($namaKelas)->map(fn (string $nama) => [
             'nama' => $nama,
@@ -49,7 +49,7 @@ class PapanGuru
     /** Pelajar dalam kelas guru ini, dengan kehadiran bulan ini. */
     public function pelajar(array $namaKelas): Collection
     {
-        $pelajar = Pelajar::whereIn('kelas', $namaKelas)->orderBy('nama')->get(['id', 'nama', 'kelas']);
+        $pelajar = Pelajar::aktif()->whereIn('kelas', $namaKelas)->orderBy('nama')->get(['id', 'nama', 'kelas']);
         $kehadiran = Kehadiran::whereIn('pelajar_id', $pelajar->pluck('id'))
             ->whereDate('tarikh', '>=', now()->startOfMonth())
             ->get()

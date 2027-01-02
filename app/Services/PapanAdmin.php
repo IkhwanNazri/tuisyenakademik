@@ -49,7 +49,7 @@ class PapanAdmin
 
         return [
             [
-                'kunci' => 'pelajar', 'tajuk' => 'Jumlah pelajar', 'nilai' => Pelajar::count(), 'unit' => 'pelajar', 'href' => '/panel/pelajar',
+                'kunci' => 'pelajar', 'tajuk' => 'Jumlah pelajar', 'nilai' => Pelajar::aktif()->count(), 'unit' => 'pelajar', 'href' => '/panel/pelajar',
                 'nota' => ['arah' => $pelajarBaru > 0 ? 'naik' : 'sama', 'nilai' => $pelajarBaru, 'teks' => 'baru bulan ini'],
             ],
             [
