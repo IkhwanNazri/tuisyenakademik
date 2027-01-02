@@ -37,6 +37,8 @@ class TransaksiController extends Controller
                 ...$t->only(['id', 'daftar_id', 'type', 'bulan', 'tahun', 'kelas', 'jumlah', 'bill_code', 'status']),
                 'pelajar' => $t->daftar?->student_name,
                 'tarikh' => $t->tarikh?->format('Y-m-d'),
+                // Bila ibu bapa hantar (tekan bayar). `tarikh` bertukar apabila bayaran disahkan
+                'dihantar' => $t->created_at?->format('d/m/Y, g:i A'),
                 'wasap' => $wasap->resit($t),
             ]);
 

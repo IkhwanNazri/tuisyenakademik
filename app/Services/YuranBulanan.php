@@ -42,6 +42,26 @@ class YuranBulanan
     }
 
     /**
+     * Baki bayaran pendaftaran yang wajib dijelaskan. $sehinggaResit = baki pada masa resit itu.
+     */
+    public function bakiPendaftaran(int $daftarId, ?int $sehinggaResit = null): float
+    {
+        $bayaran = Transaction::where('daftar_id', $daftarId)->where('type', 'registration')->where('status', 'success');
+        $pertama = (clone $bayaran)->orderBy('id')->first();
+
+        // RM0 = akaun dibuka oleh admin tanpa bayaran (pelajar sedia ada), bukan bayaran sebahagian
+        if (! $pertama || $pertama->jumlah <= 0) {
+            return 0;
+        }
+
+        if ($sehinggaResit) {
+            $bayaran->where('id', '<=', $sehinggaResit);
+        }
+
+        return round(max(0, (float) $pertama->harga_kelas - (float) $bayaran->sum('jumlah')), 2);
+    }
+
+    /**
      * Status satu bulan bagi seorang anak: yuran, jumlah dibayar dan baki.
      */
     public function semak(array $anak, string $bulan, int $tahun): array
@@ -180,8 +200,10 @@ class YuranBulanan
             'yuran' => $this->yuranKelas($kelas) * $this->bilanganSubjek($kelas, $daftar->subjek),
             'telefon' => $daftar->guardian_mobile,
             'tarikh_daftar' => $pendaftaran->tarikh ?? $pendaftaran->created_at,
-            // RM30 pendaftaran sahaja tidak termasuk yuran bulan pertama
-            'termasuk_bulan_pertama' => $pendaftaran->jumlah > $this->yuranPendaftaran($pendaftaran->kelas),
+            // RM30 pendaftaran sahaja tidak termasuk yuran bulan pertama.
+            // Ikut harga penuh: bayaran sebahagian dikutip sebagai baki pendaftaran, bukan yuran bulan itu
+            'termasuk_bulan_pertama' => $pendaftaran->jumlah > 0
+                && ($pendaftaran->harga_kelas ?: $pendaftaran->jumlah) > $this->yuranPendaftaran($pendaftaran->kelas),
         ];
     }
 

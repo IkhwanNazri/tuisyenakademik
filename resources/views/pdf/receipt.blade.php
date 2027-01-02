@@ -11,14 +11,27 @@
     $svg = fn (string $isi) => 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">'.$isi.'</svg>');
     $ikon = fn (string $laluan) => $svg('<path fill="#4C1597" d="'.$laluan.'"/>');
 
+    // Tahun/Tingkatan yang dipilih semasa daftar (hanya jika masih dalam kelas yang sama)
+    $daftar = $transaction->daftar;
+    $kelas = $daftar?->kelas === $transaction->kelas && $daftar?->tingkatan ? $daftar->tingkatan : $transaction->kelas;
+    $subjek = $daftar?->subjek ?: (collect(config('pakej.kelas'))->firstWhere('nama', $transaction->kelas)['subjek'] ?? null);
+    $bakiDaftar = $transaction->type === 'registration' && $transaction->status === 'success'
+        ? app(\App\Services\YuranBulanan::class)->bakiPendaftaran($transaction->daftar_id, $transaction->id)
+        : 0;
+
     $masa = ($transaction->tarikh ?? $transaction->created_at)->locale('ms');
     $baris = [
         ['Pelajar', $transaction->daftar?->pelajar?->nama ?? $transaction->daftar?->student_name ?? '-', $ikon('M12 3L0.500 9L12 15L21 10.300V17H23V9L12 3ZM5 13.200V17.200L12 21L19 17.200V13.200L12 17L5 13.200Z')],
-        ['Kelas', $transaction->kelas, $ikon('M11.200 5.500C8.800 3.900 5.500 3.500 2 4V19C5.500 18.500 8.800 18.900 11.200 20.500ZM12.800 5.500C15.200 3.900 18.500 3.500 22 4V19C18.500 18.500 15.200 18.900 12.800 20.500Z')],
+        ['Kelas', $kelas, $ikon('M11.200 5.500C8.800 3.900 5.500 3.500 2 4V19C5.500 18.500 8.800 18.900 11.200 20.500ZM12.800 5.500C15.200 3.900 18.500 3.500 22 4V19C18.500 18.500 15.200 18.900 12.800 20.500Z')],
+        ...($subjek ? [['Subjek', $subjek, $ikon('M4 5H20V8H4ZM4 10.500H20V13.500H4ZM4 16H14V19H4Z')]] : []),
         ['Dibayar oleh', trim($transaction->user?->name ?? $transaction->daftar?->guardian_first_name ?? '-'), $ikon('M12 12C14.800 12 17 9.800 17 7C17 4.200 14.800 2 12 2C9.200 2 7 4.200 7 7C7 9.800 9.200 12 12 12ZM12 14C7 14 3 16.500 3 20V22H21V20C21 16.500 17 14 12 14Z')],
         ['Tarikh', $masa->translatedFormat('j F Y').', '.$masa->format('g.i a'), $ikon('M7 2H9V4H15V2H17V4H21V8H3V4H7ZM3 9.500H21V22H3ZM6 12.500V15.500H9V12.500ZM10.500 12.500V15.500H13.500V12.500ZM15 12.500V15.500H18V12.500ZM6 17V20H9V17ZM10.500 17V20H13.500V17Z')],
         ['Rujukan bayaran', $transaction->bill_code, $ikon('M5 2H14V8H20V22H5ZM15.500 2.500L19.500 6.500H15.500ZM8 11V12.800H17V11ZM8 14.500V16.300H17V14.500ZM8 18V19.800H13V18Z')],
     ];
+
+    if ($bakiDaftar > 0) {
+        $baris[] = ['Baki wajib dibayar', 'RM '.number_format($bakiDaftar, 2), $ikon('M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20ZM11 6H13V13H11ZM11 15H13V18H11Z')];
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="ms">
@@ -41,8 +54,8 @@
         .resit { top: 28pt; right: 26pt; width: 150pt; color: #fff; text-align: right; }
         .resit b { font-size: 23pt; line-height: 1; }
         .tengah { left: 0; width: 420pt; text-align: center; }
-        .butiran { top: 280pt; left: 34pt; width: 352pt; }
-        .butiran td { padding: 9pt 0; border-bottom: .75pt solid #E3DAF5; }
+        .butiran { top: 262pt; left: 34pt; width: 352pt; }
+        .butiran td { padding: 6pt 0; line-height: 1.15; border-bottom: .75pt solid #E3DAF5; }
         .butiran .akhir td { border-bottom: 0; }
         .butiran img { width: 17pt; height: 17pt; margin-top: 4pt; }
         .label { width: 112pt; color: #584C76; }

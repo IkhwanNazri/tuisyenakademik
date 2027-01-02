@@ -33,6 +33,7 @@ const form = useForm({
     tingkatan: '', // hanya kelas dengan ikut_tingkatan
     subjek: [], // hanya kelas dengan pilih_subjek atau harga_subjek
     bayaran: bayaranAsal, // penuh = pelajar baru | lama = tanpa yuran pendaftaran
+    cara: 'penuh', amaun: '', // sebahagian = bayar separuh atau lebih dahulu
     student_name: '', mykid: '', tiada_mykid: false, umur: '', gender: '',
     guardian_first_name: props.akaun?.nama ?? '', guardian_mobile: props.akaun?.telefon ?? '',
     alamat: props.akaun?.alamat ?? '', guardian_ic: '', guardian_email: props.akaun?.email ?? '',
@@ -44,6 +45,8 @@ const kelas = computed(() => props.senaraiKelas.find((k) => k.nama === form.kela
 // jumlah dalam pakej sudah termasuk satu subjek
 const subjekTambahan = computed(() => Math.max(0, form.subjek.length - 1) * (kelas.value?.harga_subjek ?? 0))
 const bayaran = computed(() => (kelas.value?.jumlah ?? 0) + subjekTambahan.value - (form.bayaran === 'lama' ? kelas.value?.pendaftaran ?? 0 : 0))
+
+const bayarSekarang = computed(() => (form.cara === 'sebahagian' ? Number(form.amaun) || 0 : bayaran.value))
 
 // ---------- Langkah ----------
 const langkah = ref(1)
@@ -70,6 +73,8 @@ watch(() => form.kelas, () => {
     form.subjek = []
     form.tingkatan = ''
     form.bayaran = bayaranAsal
+    form.cara = 'penuh'
+    form.amaun = ''
 })
 const kembali = () => {
     if (langkah.value > 1) return pergi(langkah.value - 1)
@@ -78,7 +83,7 @@ const kembali = () => {
 }
 
 // Ralat hilang sebaik medan itu dibetulkan. Sebahagian medan berkongsi ralat.
-const RALAT_BERKAIT = { tiada_mykid: ['mykid'], password: ['password', 'password_confirmation'], bayaran: ['subjek'] }
+const RALAT_BERKAIT = { tiada_mykid: ['mykid'], password: ['password', 'password_confirmation'], bayaran: ['subjek', 'amaun'], cara: ['amaun'], subjek: ['subjek', 'amaun'] }
 Object.keys(form.data()).forEach((medan) => watch(() => form[medan], () => {
     const sasaran = RALAT_BERKAIT[medan] ?? [medan]
     const kena = (kunci) => sasaran.some((s) => kunci === s || kunci.startsWith(`${s}.`))
@@ -125,7 +130,7 @@ const pergi = async (sasaran) => {
     if (diSenarai.value && kelas.value) return tunjukKelas(true)
 
     for (let n = 1; n < sasaran; n++) {
-        const jumpa = semakLangkah(n, form, { sudahLogin: props.akaun !== null, passwordMinimum: props.passwordMinimum, pilihSubjek: kelas.value?.pilih_subjek, subjekBebas: kelas.value?.subjek_bebas, adaTingkatan: Boolean(kelas.value?.ikut_tingkatan) })
+        const jumpa = semakLangkah(n, form, { sudahLogin: props.akaun !== null, passwordMinimum: props.passwordMinimum, pilihSubjek: kelas.value?.pilih_subjek, subjekBebas: kelas.value?.subjek_bebas, tahap: kelas.value?.tahap ?? Object.keys(kelas.value?.ikut_tingkatan ?? {}), jumlah: bayaran.value })
 
         if (Object.keys(jumpa).length) {
             ralatSetempat.value = jumpa
@@ -196,7 +201,7 @@ const hantar = () => {
             <!-- Bar kaca terapung: sentiasa di bawah skrin -->
             <div class="bar-tindakan squircle [--jejari:28px] sticky z-10 mx-3 p-2.5 text-white sm:mx-8">
                 <div class="flex items-center gap-2">
-                    <p class="min-w-0 flex-1 pl-2.5 text-lg font-bold leading-tight"><span class="text-[.9375rem] font-medium max-[420px]:block">Jumlah: </span>RM<CountUp :ke="bayaran" :tempoh="600" /></p>
+                    <p class="min-w-0 flex-1 pl-2.5 text-lg font-bold leading-tight"><span class="text-[.9375rem] font-medium max-[420px]:block">{{ form.cara === 'sebahagian' ? 'Bayar sekarang: ' : 'Jumlah: ' }}</span>RM<CountUp :ke="bayarSekarang" :tempoh="600" /></p>
                     <!-- Telefon: butang kembali ada di kepala sahaja -->
                     <button v-if="!diSenarai" type="button" class="butang squircle [--jejari:18px] kaca-gelap hidden w-[3.25rem] place-items-center lg:grid" aria-label="Kembali" :disabled="form.processing" @click="kembali">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-5" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>

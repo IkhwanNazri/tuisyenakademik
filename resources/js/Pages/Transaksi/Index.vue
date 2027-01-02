@@ -36,6 +36,7 @@ const lajur = [
     { kunci: 'type', label: 'Jenis' },
     { kunci: 'jumlah', label: 'Jumlah' },
     { kunci: 'tarikh', label: 'Tarikh' },
+    { kunci: 'dihantar', label: 'Masa hantar' },
     { kunci: 'status', label: 'Status' },
 ]
 
@@ -84,6 +85,9 @@ const medan = computed(() => [
         <template #sel-jumlah="{ baris }">{{ rm(baris.jumlah) }}</template>
         <template #sel-status="{ baris }"><LencanaStatus :status="baris.status" /></template>
         <template #lencana="{ baris }"><LencanaStatus :status="baris.status" /></template>
-        <template #tindakan="{ baris }"><PautanWasap :href="baris.wasap" label="Hantar resit" /></template>
+        <template #tindakan="{ baris }">
+            <a :href="`/transaction/${baris.id}/pdf`" target="_blank" rel="noopener" class="inline-block rounded-lg px-2.5 py-2 text-purple-700 hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-white/5">Lihat resit</a>
+            <PautanWasap :href="baris.wasap" label="Hantar resit" />
+        </template>
     </HalamanCrud>
 </template>

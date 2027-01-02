@@ -140,6 +140,12 @@ class DaftarController extends Controller
 
 
 
+            // Bayar sebahagian dahulu (sekurang-kurangnya separuh), baki dibayar dalam akaun
+            $jumlahPenuh = (float) $request->harga_kelas;
+            $sebahagian = $request->cara === 'sebahagian';
+            // Kelas gabungan: ibu bapa pilih Tahun atau Tingkatan anak
+            $tahap = $pakej['tahap'] ?? array_keys($pakej['ikut_tingkatan'] ?? []);
+
             $pilihSubjek = $pakej['pilih_subjek'] ?? 0;
             $subjekBebas = $pakej['subjek_bebas'] ?? false;
             $adaSubjek = $pilihSubjek || $subjekBebas;
@@ -150,7 +156,8 @@ class DaftarController extends Controller
 
                 'kelas' => 'required|string',
                 'harga_kelas' => 'required|numeric|min:0',
-                'tingkatan' => isset($pakej['ikut_tingkatan']) ? ['required', Rule::in(array_keys($pakej['ikut_tingkatan']))] : ['exclude'],
+                'tingkatan' => $tahap ? ['required', Rule::in($tahap)] : ['exclude'],
+                'amaun' => $sebahagian ? ['required', 'numeric', 'min:'.ceil($jumlahPenuh * 50) / 100, 'max:'.$jumlahPenuh] : ['exclude'],
                 'subjek' => $adaSubjek ? ['required', 'array', $subjekBebas ? 'min:1' : 'size:'.$pilihSubjek] : ['exclude'],
                 'subjek.*' => $adaSubjek ? ['distinct', Rule::in(array_merge(...array_values($pakej['jadual'])))] : ['exclude'],
 
@@ -179,7 +186,11 @@ class DaftarController extends Controller
                 // Custom error messages dalam Bahasa Melayu
 
                 'kelas.required' => 'Sila pilih kelas.',
-                'tingkatan.*' => 'Sila pilih Tingkatan 4 atau 5.',
+                'tingkatan.*' => 'Sila pilih '.implode(' atau ', $tahap).'.',
+                'amaun.required' => 'Sila isi jumlah yang mahu dibayar sekarang.',
+                'amaun.numeric' => 'Jumlah bayaran mestilah nombor.',
+                'amaun.min' => 'Bayaran minimum RM'.number_format(ceil($jumlahPenuh * 50) / 100, 2).' (separuh daripada jumlah).',
+                'amaun.max' => 'Bayaran maksimum RM'.number_format($jumlahPenuh, 2).'.',
                 'subjek.*' => $mesejSubjek,
                 'subjek.*.*' => $mesejSubjek,
                 'harga_kelas.required' => 'Harga kelas diperlukan.',
@@ -238,7 +249,7 @@ class DaftarController extends Controller
 
                 'kelas' => $request->kelas,
                 'harga_kelas' => $request->harga_kelas,
-                'tingkatan' => isset($pakej['ikut_tingkatan']) ? $request->tingkatan : null,
+                'tingkatan' => $tahap ? $request->tingkatan : null,
                 'subjek' => $adaSubjek ? implode(', ', $request->subjek) : null,
 
                 // 2.0 Student Details
@@ -348,7 +359,8 @@ class DaftarController extends Controller
                 $cleanName = trim($request->guardian_first_name);
 
                 // Harga penuh (Pendaftaran + Modul + Bulan Pertama). Pelajar lama tanpa pendaftaran
-                $cleanAmount = (int)($request->harga_kelas * 100); // Convert to cents
+                $bayarSekarang = $sebahagian ? round((float) $request->amaun, 2) : $jumlahPenuh;
+                $cleanAmount = (int) round($bayarSekarang * 100); // Convert to cents
 
                 // Debug: Log data yang telah dibersihkan
                 Log::info('Toyyibpay Debug - Data yang telah dibersihkan:', [
@@ -390,8 +402,6 @@ class DaftarController extends Controller
                     'billEmail' => $cleanEmail,
                     'billPhone' => $cleanPhone,
                     'billPaymentChannel' => '0',
-                    'billSplitPayment' => '1',
-                    'chargeFPXB2B' => '1',
                 ];
 
                 // Debug: Log bill data
@@ -436,7 +446,7 @@ class DaftarController extends Controller
                     'type' => 'registration',
                     'kelas' => $request->kelas,
                     'harga_kelas' => $request->harga_kelas,
-                    'jumlah' => $request->harga_kelas,
+                    'jumlah' => $bayarSekarang,
                     'bill_code' => $bill_code,
                     'status' => 'pending',
                     'tarikh' => now(), // Akan diupdate selepas pembayaran
@@ -521,7 +531,8 @@ class DaftarController extends Controller
                 // HANYA create user kalau transaction type ialah 'registration'
                 if ($transaction->type === 'registration') {
                     // Check if user already exists
-                    $user = User::where('email', $daftar->guardian_email)->first();
+                    // Bayaran baki sudah ada pemilik: jangan buka akaun kedua walaupun email akaun sudah ditukar
+                    $user = $transaction->user ?? User::where('email', $daftar->guardian_email)->first();
 
                     if (!$user) {
                         $user = User::create([
@@ -563,7 +574,7 @@ class DaftarController extends Controller
                 $transaction->update(['status' => 'failed']);
             }
 
-            if ($transaction->type !== 'registration') {
+            if ($transaction->type !== 'registration' || $transaction->user_id) {
                 return redirect('/dashboard')->with('error', 'Pembayaran belum berjaya. Sila cuba lagi.');
             }
 

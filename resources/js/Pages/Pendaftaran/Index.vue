@@ -104,7 +104,7 @@ const medan = computed(() => [
             <p>{{ baris.kelas }}</p>
             <p class="text-xs text-gray-500">{{ rm(baris.harga_kelas) }}</p>
             <LencanaJenis :jenis="baris.jenis" />
-            <p v-if="baris.subjek" class="text-xs text-gray-500">{{ [baris.tingkatan, baris.subjek].filter(Boolean).join(': ') }}</p>
+            <p v-if="baris.subjek || baris.tingkatan" class="text-xs text-gray-500">{{ [baris.tingkatan, baris.subjek].filter(Boolean).join(': ') }}</p>
         </template>
         <template #sel-status="{ baris }"><LencanaStatus :status="baris.status" /></template>
         <template #lencana="{ baris }"><LencanaStatus :status="baris.status" /><LencanaJenis :jenis="baris.jenis" /></template>

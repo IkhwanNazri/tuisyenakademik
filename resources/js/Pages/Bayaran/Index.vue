@@ -12,7 +12,7 @@ import Ikon from '../../Components/Ikon.vue'
 import { ikonKiri } from '../../ikon/biskit.js'
 
 const props = defineProps({
-    anak: { type: Array, required: true }, // [{ daftar_id, nama, kelas, yuran, status }]
+    anak: { type: Array, required: true }, // [{ daftar_id, nama, kelas, yuran, baki_daftar, status }]
     senaraiBulan: { type: Array, required: true },
     senaraiTahun: { type: Array, required: true },
     bulanIni: { type: String, required: true },
@@ -26,7 +26,8 @@ const JENIS = [
 ]
 
 const { dipilih: daftarId } = useAnakDipilih(() => props.anak)
-const jenis = ref('monthly')
+// Baki pendaftaran wajib dijelaskan, jadi dibuka dahulu
+const jenis = ref(props.anak.find((a) => a.daftar_id === daftarId.value)?.baki_daftar > 0 ? 'registration' : 'monthly')
 const bulan = ref(props.bulanIni)
 const tahun = ref(props.tahunIni)
 const pilihan = ref('penuh') // penuh | separuh | lain
@@ -35,13 +36,18 @@ const menghantar = ref(false)
 
 const pelajar = computed(() => props.anak.find((a) => a.daftar_id === daftarId.value))
 const bulanan = computed(() => jenis.value === 'monthly')
-const status = computed(() => pelajar.value?.status[tahun.value][bulan.value])
+const bakiDaftar = computed(() => jenis.value === 'registration')
+const adaBaki = computed(() => bulanan.value || bakiDaftar.value) // ada jumlah tetap: butang Penuh/Lain
+const senaraiJenis = computed(() => (pelajar.value?.baki_daftar > 0 ? [{ nilai: 'registration', label: 'Baki daftar' }, ...JENIS] : JENIS))
+const status = computed(() => (bakiDaftar.value
+    ? { baki: pelajar.value.baki_daftar, minimum: 1, dibayar: 0 }
+    : pelajar.value?.status[tahun.value][bulan.value]))
 const selesai = computed(() => bulanan.value && status.value.baki <= 0 && pelajar.value.yuran > 0)
 const tiadaYuran = computed(() => bulanan.value && pelajar.value?.yuran <= 0)
 const bolehSeparuh = computed(() => bulanan.value && status.value.minimum < status.value.baki)
 
 const amaun = computed(() => {
-    if (bulanan.value && pilihan.value === 'penuh') return status.value.baki
+    if (adaBaki.value && pilihan.value === 'penuh') return status.value.baki
     if (bulanan.value && pilihan.value === 'separuh') return status.value.minimum
     return Math.round((parseFloat(taip.value.replace(',', '.')) || 0) * 100) / 100
 })
@@ -49,8 +55,8 @@ const amaun = computed(() => {
 const ralat = computed(() => {
     if (tiadaYuran.value) return 'Yuran kelas ini belum ditetapkan. Sila hubungi admin.'
     if (selesai.value || !amaun.value) return ''
-    const minimum = bulanan.value ? status.value.minimum : 1
-    const maksimum = bulanan.value ? status.value.baki : 9999
+    const minimum = adaBaki.value ? Math.min(status.value.minimum, status.value.baki) : 1
+    const maksimum = adaBaki.value ? status.value.baki : 9999
     if (amaun.value < minimum) return `Bayaran minimum ${rm(minimum)}`
     if (amaun.value > maksimum) return `Bayaran maksimum ${rm(maksimum)}`
     return ''
@@ -87,6 +93,12 @@ watch([bulan, jenis], () => pusatkan())
 onMounted(() => pusatkan(false))
 
 // Tukar anak / bulan / jenis: mula semula dengan bayaran penuh
+watch(daftarId, () => {
+    if (pelajar.value.baki_daftar > 0) jenis.value = 'registration'
+    else if (bakiDaftar.value) jenis.value = 'monthly'
+})
+// Baki habis dibayar: tab itu hilang
+watch(() => pelajar.value?.baki_daftar, (baki) => { if (!(baki > 0) && bakiDaftar.value) jenis.value = 'monthly' })
 watch([daftarId, bulan, tahun, jenis], () => {
     pilihan.value = 'penuh'
     taip.value = ''
@@ -138,10 +150,10 @@ const bayar = () => {
 
                 <!-- 1. Perkara paling penting: siapa, bulan apa, berapa baki -->
                 <section class="muncul squircle squircle-besar bg-gradient-to-br from-[#7C3AED] to-[#3B1D8F] px-6 py-4 text-white sm:py-6 shadow-[0_20px_40px_-24px_rgba(76,29,149,.8)]" style="--i: 1" aria-live="polite">
-                    <p class="text-sm text-violet-200">{{ bulanan ? `Baki yuran ${bulan} ${tahun}` : 'Jumlah bayaran' }}</p>
+                    <p class="text-sm text-violet-200">{{ bulanan ? `Baki yuran ${bulan} ${tahun}` : bakiDaftar ? 'Baki pendaftaran wajib dibayar' : 'Jumlah bayaran' }}</p>
                     <Transition name="angka" mode="out-in">
                         <p :key="`${daftarId}-${jenis}-${bulan}-${tahun}`" class="mt-1 text-[2.5rem] font-bold leading-tight tracking-tight tabular-nums">
-                            {{ selesai ? 'Selesai' : rm(bulanan ? status.baki : amaun) }}
+                            {{ selesai ? 'Selesai' : rm(adaBaki ? status.baki : amaun) }}
                         </p>
                     </Transition>
                     <p class="mt-2 break-words text-base font-semibold">{{ pelajar.nama }}</p>
@@ -165,9 +177,9 @@ const bayar = () => {
 
                 <section class="muncul squircle squircle-besar space-y-5 bg-white p-4 dark:bg-[#1A1826] sm:p-6" style="--i: 3">
                     <!-- Jenis bayaran: penanda meluncur -->
-                    <div class="squircle relative grid grid-cols-3 bg-[#F3EFFA] p-1 dark:bg-white/5" role="radiogroup" aria-label="Jenis bayaran">
-                        <span class="squircle luncur absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] bg-white shadow-sm dark:bg-violet-600" :style="{ transform: `translateX(${JENIS.findIndex((j) => j.nilai === jenis) * 100}%)` }" aria-hidden="true"></span>
-                        <label v-for="j in JENIS" :key="j.nilai" class="relative">
+                    <div class="squircle relative grid auto-cols-fr grid-flow-col bg-[#F3EFFA] p-1 dark:bg-white/5" role="radiogroup" aria-label="Jenis bayaran">
+                        <span class="squircle luncur absolute inset-y-1 left-1 bg-white shadow-sm dark:bg-violet-600" :style="{ width: `calc((100% - 0.5rem) / ${senaraiJenis.length})`, transform: `translateX(${senaraiJenis.findIndex((j) => j.nilai === jenis) * 100}%)` }" aria-hidden="true"></span>
+                        <label v-for="j in senaraiJenis" :key="j.nilai" class="relative">
                             <input v-model="jenis" type="radio" name="jenis" :value="j.nilai" class="peer sr-only">
                             <span class="squircle grid h-11 place-items-center text-sm font-medium text-[#6B6680] peer-checked:text-purple-900 peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400 dark:text-[#A9A4C0] dark:peer-checked:text-white">{{ j.label }}</span>
                         </label>
@@ -203,7 +215,7 @@ const bayar = () => {
                     </div>
                     <div v-else-if="!tiadaYuran">
                         <p class="mb-2 text-sm font-semibold">Amaun</p>
-                        <div v-if="bulanan" class="grid gap-2" :class="bolehSeparuh ? 'grid-cols-3' : 'grid-cols-2'">
+                        <div v-if="adaBaki" class="grid gap-2" :class="bolehSeparuh ? 'grid-cols-3' : 'grid-cols-2'">
                             <button
                                 v-for="p in [
                                     { nilai: 'penuh', label: 'Penuh', nota: rm(status.baki) },
@@ -220,7 +232,7 @@ const bayar = () => {
                             </button>
                         </div>
 
-                        <div ref="ruangTaip" class="buka" :class="{ 'buka-ya': !bulanan || pilihan === 'lain' }" :inert="bulanan && pilihan !== 'lain'">
+                        <div ref="ruangTaip" class="buka" :class="{ 'buka-ya': !adaBaki || pilihan === 'lain' }" :inert="adaBaki && pilihan !== 'lain'">
                             <div class="min-h-0 overflow-hidden">
                                 <label class="squircle mt-2 flex h-16 items-center gap-3 bg-[#F3EFFA] px-4 focus-within:ring-2 focus-within:ring-inset focus-within:ring-violet-500 dark:bg-white/5">
                                     <span class="text-lg font-semibold">RM</span>
@@ -237,7 +249,7 @@ const bayar = () => {
             <div class="squircle dok sticky bottom-0 z-20 -mx-4 bg-white/95 px-4 pt-3 shadow-[0_-12px_30px_-20px_rgba(60,35,130,.5)] backdrop-blur  max-lg:pb-[max(env(safe-area-inset-bottom),16px)] dark:bg-[#1A1826]/95 sm:-mx-6 sm:px-6 lg:top-0 lg:mx-0 lg:mt-[3.75rem] lg:self-start lg:p-6">
                 <dl class="mb-3 hidden space-y-2 text-sm lg:block">
                     <div class="flex justify-between gap-3"><dt class="opacity-70">Pelajar</dt><dd class="min-w-0 break-words text-right font-medium">{{ pelajar.nama }}</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="opacity-70">Untuk</dt><dd class="font-medium">{{ bulanan ? `${bulan} ${tahun}` : JENIS.find((j) => j.nilai === jenis).label }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="opacity-70">Untuk</dt><dd class="font-medium">{{ bulanan ? `${bulan} ${tahun}` : senaraiJenis.find((j) => j.nilai === jenis)?.label }}</dd></div>
                 </dl>
                 <button type="submit" :disabled="!boleh" class="squircle tekan flex h-14 w-full items-center justify-center gap-2 bg-purple-900 text-base font-semibold tabular-nums text-white hover:bg-purple-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-300 disabled:bg-[#E4DEF0] disabled:text-[#6B6680] dark:bg-violet-600 dark:disabled:bg-white/10 dark:disabled:text-[#A9A4C0]">
                     <span v-if="menghantar" class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true"></span>

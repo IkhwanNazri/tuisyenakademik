@@ -200,7 +200,7 @@ class BayaranPendaftaranTest extends TestCase
     {
         config(['pakej.pilih_bebas' => true]);
         $this->bilDijangka(25000);
-        $borang = $this->borang(['kelas' => 'Tahun 5 & 6']);
+        $borang = $this->borang(['kelas' => 'Tahun 5 & 6', 'tingkatan' => 'Tahun 5']);
 
         $this->post('/daftar', $borang)->assertSessionHasErrors(['subjek' => 'Sila pilih sekurang-kurangnya 1 subjek.']);
         $this->post('/daftar', [...$borang, 'subjek' => ['Sejarah']])->assertSessionHasErrors('subjek.0');
@@ -212,7 +212,7 @@ class BayaranPendaftaranTest extends TestCase
     public function test_semua_pelajar_ambil_semua_subjek(): void
     {
         $this->bilDijangka(20000);
-        $this->post('/daftar', $this->borang(['kelas' => 'Tahun 3 & 4', 'bayaran' => 'lama']))->assertRedirect('https://bayar.test/BARU1');
+        $this->post('/daftar', $this->borang(['kelas' => 'Tahun 3 & 4', 'tingkatan' => 'Tahun 4', 'bayaran' => 'lama']))->assertRedirect('https://bayar.test/BARU1');
 
         $this->assertNull(Daftar::first()->subjek);
     }
@@ -242,6 +242,49 @@ class BayaranPendaftaranTest extends TestCase
         $this->assertSame('Tingkatan 5', Daftar::first()->tingkatan);
 
         $this->assertSame('baru', Daftar::first()->jenisPelajar());
+    }
+
+    public function test_kelas_gabungan_mesti_pilih_tahun(): void
+    {
+        $this->bilDijangka(23000);
+        $borang = $this->borang(['kelas' => 'Tahun 3 & 4']);
+
+        $this->post('/daftar', $borang)->assertSessionHasErrors(['tingkatan' => 'Sila pilih Tahun 3 atau Tahun 4.']);
+        $this->post('/daftar', [...$borang, 'tingkatan' => 'Tahun 3'])->assertRedirect('https://bayar.test/BARU1');
+        $this->assertSame('Tahun 3', Daftar::first()->tingkatan);
+    }
+
+    public function test_bayar_separuh_dahulu_kemudian_jelaskan_baki(): void
+    {
+        $this->bilDijangka(10000); // RM100 daripada RM190
+        $borang = $this->borang(['cara' => 'sebahagian']);
+
+        $this->post('/daftar', [...$borang, 'amaun' => 94])->assertSessionHasErrors('amaun');
+        $this->post('/daftar', [...$borang, 'amaun' => 191])->assertSessionHasErrors('amaun');
+        $this->post('/daftar', [...$borang, 'amaun' => 100])->assertRedirect('https://bayar.test/BARU1');
+
+        // Yuran bulan pertama tidak ditagih dua kali
+        $this->assertEquals(0, $this->bakiBulanIni());
+
+        $yuran = app(\App\Services\YuranBulanan::class);
+        $daftar = Daftar::first();
+        $this->assertEquals(90, $yuran->bakiPendaftaran($daftar->id));
+
+        $user = User::firstWhere('email', 'ibu@example.test');
+        $user->update(['email' => 'baru@example.test']);
+        \Tarsoft\Toyyibpay\ToyyibpayFacade::swap(new class {
+            public function createBill($kategori, $bil): array { return [(object) ['BillCode' => 'BAKI1']]; }
+            public function billPaymentLink($kod): string { return 'https://bayar.test/'.$kod; }
+        });
+        $bayar = ['type' => 'registration', 'daftar_id' => $daftar->id];
+
+        $this->actingAs($user)->post('/pay-yuran', [...$bayar, 'amount' => 91])->assertSessionHas('error');
+        $this->post('/pay-yuran', [...$bayar, 'amount' => 90])->assertRedirect('https://bayar.test/BAKI1');
+        $this->get('/toyyibpay/callback?status_id=1&billcode=BAKI1')->assertRedirectContains('/bayaran-berjaya/');
+
+        $this->assertEquals(0, $yuran->bakiPendaftaran($daftar->id));
+        $this->assertSame(1, User::where('role', 'user')->count()); // tiada akaun kedua
+        $this->get(app(\App\Services\MesejWasap::class)->pautanResit(Transaction::first()))->assertOk();
     }
 
     public function test_buka_akaun_tanpa_bayaran_guna_password_borang(): void

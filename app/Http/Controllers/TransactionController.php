@@ -74,7 +74,7 @@ class TransactionController extends Controller
         $bulanan = $request->type === 'monthly';
 
         $data = $request->validate([
-            'type' => ['required', Rule::in(['monthly', 'module', 'other'])],
+            'type' => ['required', Rule::in(['monthly', 'module', 'other', 'registration'])],
             'daftar_id' => ['required', 'integer'],
             'amount' => ['required', 'numeric', 'min:1', 'max:9999'],
             'bulan' => [Rule::requiredIf($bulanan), 'nullable', Rule::in(YuranBulanan::BULAN)],
@@ -100,10 +100,23 @@ class TransactionController extends Controller
             }
         }
 
+        $hargaPenuh = $bulanan ? $anak['yuran'] : $jumlah;
+
+        if ($data['type'] === 'registration') {
+            $baki = $yuran->bakiPendaftaran($anak['daftar_id']);
+
+            if ($baki <= 0 || $jumlah > $baki) {
+                return back()->with('error', $baki <= 0 ? 'Bayaran pendaftaran sudah selesai.' : 'Baki pendaftaran hanya RM '.number_format($baki, 2).'.');
+            }
+
+            $hargaPenuh = Transaction::where('daftar_id', $anak['daftar_id'])->where('type', 'registration')
+                ->where('status', 'success')->orderBy('id')->value('harga_kelas');
+        }
+
         try {
             $bill = [
-                'billName' => 'Bayaran '.ucfirst($data['type']),
-                'billDescription' => 'Bayaran '.$data['type'].' untuk kelas '.$anak['kelas'],
+                'billName' => $data['type'] === 'registration' ? 'Baki Pendaftaran' : 'Bayaran '.ucfirst($data['type']),
+                'billDescription' => ($data['type'] === 'registration' ? 'Baki pendaftaran' : 'Bayaran '.$data['type']).' untuk kelas '.$anak['kelas'],
                 'billPriceSetting' => 1,
                 'billPayorInfo' => 1,
                 'billExternalReferenceNo' => 'FEES-'.time(),
@@ -130,7 +143,7 @@ class TransactionController extends Controller
                 'bulan' => $bulanan ? $data['bulan'] : null,
                 'tahun' => $bulanan ? $data['tahun'] : null,
                 'kelas' => $anak['kelas'],
-                'harga_kelas' => $bulanan ? $anak['yuran'] : $jumlah,
+                'harga_kelas' => $hargaPenuh,
                 'jumlah' => $jumlah,
                 'bill_code' => $kodBil,
                 'status' => 'pending',
@@ -181,6 +194,7 @@ class TransactionController extends Controller
             'nama' => $anak['nama'],
             'kelas' => $anak['kelas'],
             'yuran' => $anak['yuran'],
+            'baki_daftar' => $yuran->bakiPendaftaran($anak['daftar_id']),
             // status[tahun][bulan] = { dibayar, baki, minimum }
             'status' => collect($senaraiTahun)->mapWithKeys(fn (int $tahun) => [
                 $tahun => collect(YuranBulanan::BULAN)->mapWithKeys(fn (string $bulan) => [

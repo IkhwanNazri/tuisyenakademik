@@ -53,7 +53,7 @@ class PeringatanDanPendaftaranTest extends TestCase
     private function borang(array $ubah = []): array
     {
         return [
-            'kelas' => 'Tahun 5 & 6', 'student_name' => 'Abu', 'mykid' => '150102101234', 'umur' => '11 Tahun', 'gender' => 'Male', 'alamat' => 'Jalan 1',
+            'kelas' => 'Tahun 5 & 6', 'tingkatan' => 'Tahun 5', 'student_name' => 'Abu', 'mykid' => '150102101234', 'umur' => '11 Tahun', 'gender' => 'Male', 'alamat' => 'Jalan 1',
             'guardian_first_name' => 'Ibu Abu', 'guardian_ic' => '850102-10-1234', 'guardian_email' => 'baru@example.test', 'guardian_mobile' => '0123456789',
             'password' => 'rahsia-123', 'password_confirmation' => 'rahsia-123', ...$ubah,
         ];

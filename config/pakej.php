@@ -10,6 +10,7 @@
  * jadual = subjek ikut hari. Mesti sama dengan senarai hari.
  * masa_wasap, nota_yuran = tulisan pada info WhatsApp sahaja
  * harga_subjek = yuran ikut bilangan subjek dipilih (1 atau lebih), bukan satu harga untuk semua
+ * tahap = kelas gabungan: ibu bapa pilih Tahun/Tingkatan anak (dipaparkan pada resit)
  * pilih_subjek = bilangan subjek yang ibu bapa pilih daripada jadual. Tiada = ambil semua subjek.
  */
 return [
@@ -43,6 +44,7 @@ return [
         ],
         [
             'nama' => 'Tahun 3 & 4',
+            'tahap' => ['Tahun 3', 'Tahun 4'],
             'subjek' => 'Bahasa Melayu, Bahasa Inggeris, Matematik dan Sains',
             'pendaftaran' => 30, 'modul' => 100, 'yuran' => 100, 'jumlah' => 230,
             'hari' => ['Isnin', 'Selasa'], 'masa' => '8.00pm - 10.00pm', 'masa_wasap' => '8-10 malam',
@@ -50,6 +52,7 @@ return [
         ],
         [
             'nama' => 'Tahun 5 & 6',
+            'tahap' => ['Tahun 5', 'Tahun 6'],
             'subjek' => 'Bahasa Melayu, Bahasa Inggeris, Matematik dan Sains',
             'pendaftaran' => 30, 'modul' => 100, 'yuran' => 120, 'jumlah' => 250,
             'hari' => ['Khamis', 'Jumaat'], 'masa' => '8.00pm - 10.00pm', 'masa_wasap' => '8-10 malam',
@@ -63,7 +66,8 @@ return [
             'jadual' => ['Sabtu' => ['Bahasa Inggeris', 'Matematik']],
         ],
         [
-            'nama' => 'Tingkatan 2 & 3', 'nota_yuran' => '2 subjek',
+            'nama' => 'Tingkatan 2 & 3',
+            'tahap' => ['Tingkatan 2', 'Tingkatan 3'], 'nota_yuran' => '2 subjek',
             'subjek' => 'Bahasa Inggeris dan Matematik',
             'pendaftaran' => 30, 'modul' => 80, 'yuran' => 80, 'jumlah' => 190,
             'hari' => ['Sabtu'], 'masa' => '10.30am - 12.30pm', 'masa_wasap' => '10.30 pagi - 12.30 tengah hari',

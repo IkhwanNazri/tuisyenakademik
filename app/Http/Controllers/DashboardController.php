@@ -33,6 +33,7 @@ class DashboardController extends Controller
                 'pelajar_id' => $a['pelajar_id'],
                 'nama' => $a['nama'],
                 'kelas' => $a['kelas'],
+                'bakiDaftar' => $yuran->bakiPendaftaran($a['daftar_id']),
                 'statusBulanan' => $yuran->statusSetahun($a, $tahun),
                 'yuran' => collect($yuran->semak($a, $bulan, $tahun))->only('dibayar', 'baki'),
                 'kehadiran' => $this->kehadiranBulanIni($a, $kalendar),

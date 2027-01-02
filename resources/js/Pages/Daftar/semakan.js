@@ -6,9 +6,20 @@ const wajib = (form, medan) => Object.fromEntries(
 
 const cukup12 = (ic) => ic.replace(/\D/g, '').length === 12
 
-const semakKelas = (form, { pilihSubjek, subjekBebas, adaTingkatan }) => ({
+/** Bayaran sebahagian: sekurang-kurangnya separuh, tidak lebih daripada jumlah. */
+const semakAmaun = (form, jumlah) => {
+    const minimum = Math.ceil(jumlah * 50) / 100
+    const amaun = Number(form.amaun)
+
+    return form.cara === 'sebahagian' && !(amaun >= minimum && amaun <= jumlah)
+        ? { amaun: `Masukkan jumlah antara RM${minimum} dan RM${jumlah}.` }
+        : {}
+}
+
+const semakKelas = (form, { pilihSubjek, subjekBebas, tahap = [], jumlah }) => ({
+    ...semakAmaun(form, jumlah),
     ...wajib(form, { kelas: 'Sila pilih satu kelas dahulu.' }),
-    ...(adaTingkatan && !form.tingkatan ? { tingkatan: 'Sila pilih Tingkatan 4 atau 5.' } : {}),
+    ...(tahap.length && !form.tingkatan ? { tingkatan: `Sila pilih ${tahap.join(' atau ')}.` } : {}),
     ...(pilihSubjek && form.subjek.length !== pilihSubjek ? { subjek: `Sila pilih ${pilihSubjek} subjek.` } : {}),
     ...(subjekBebas && !form.subjek.length ? { subjek: 'Sila pilih sekurang-kurangnya 1 subjek.' } : {}),
 })
@@ -61,7 +72,7 @@ export const semakLangkah = (langkah, form, pilihan) => SEMAKAN[langkah](form, p
 
 /** Langkah mana yang mengandungi ralat dari server. */
 export const langkahBagiRalat = (ralat) => {
-    if (ralat.kelas || ralat.tingkatan || ralat.harga_kelas || Object.keys(ralat).some((kunci) => kunci.startsWith('subjek'))) return 1
+    if (ralat.kelas || ralat.tingkatan || ralat.harga_kelas || ralat.amaun || Object.keys(ralat).some((kunci) => kunci.startsWith('subjek'))) return 1
     if (['student_name', 'mykid', 'umur', 'gender'].some((kunci) => ralat[kunci])) return 2
     return 3
 }

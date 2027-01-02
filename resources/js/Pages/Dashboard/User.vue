@@ -4,7 +4,7 @@
  * Data: DashboardController@user
  */
 import { computed } from 'vue'
-import { Head } from '@inertiajs/vue3'
+import { Head, Link } from '@inertiajs/vue3'
 import AppLayout from '../../Layouts/AppLayout.vue'
 import PopupYuran from '../../Components/PopupYuran.vue'
 import KadApp from './IbuBapa/KadApp.vue'
@@ -16,9 +16,10 @@ import { useAlertKelas } from '../../composables/useAlertKelas.js'
 import { useAnakDipilih } from '../../composables/useAnakDipilih.js'
 import { useIsMobile } from '../../composables/useIsMobile.js'
 import { useTutorial } from '../../composables/useTutorial.js'
+import { rm } from '../../composables/format.js'
 
 const props = defineProps({
-    anak: { type: Array, required: true }, // [{ daftar_id, pelajar_id, nama, kelas, statusBulanan, yuran, kehadiran }]
+    anak: { type: Array, required: true }, // [{ daftar_id, pelajar_id, nama, kelas, bakiDaftar, statusBulanan, yuran, kehadiran }]
     tahun: { type: Number, required: true },
     jumlahBayaran: { type: Number, required: true },
     kunciPopup: { type: String, required: true },
@@ -47,6 +48,14 @@ const yuranAnak = computed(() => yuranBelum.value.filter((y) => y.daftar_id === 
             <p v-if="!anak.length" class="rounded-2xl bg-amber-100 p-4 text-sm text-amber-950">
                 Tiada rekod pelajar lagi. Rekod akan muncul selepas pembayaran pendaftaran berjaya.
             </p>
+
+            <Link
+                v-for="a in anak.filter((x) => x.bakiDaftar > 0)" :key="a.daftar_id" href="/user/bayaran"
+                class="flex items-center justify-between gap-3 rounded-2xl bg-amber-100 p-4 text-amber-950"
+            >
+                <span class="min-w-0 text-sm">Baki pendaftaran <strong class="break-words">{{ a.nama }}</strong> wajib dibayar</span>
+                <span class="shrink-0 text-lg font-bold tabular-nums">{{ rm(a.bakiDaftar) }} &rsaquo;</span>
+            </Link>
 
             <KadIc />
             <KadApp />

@@ -26,10 +26,18 @@ const kumpulan = computed(() => Object.entries(props.kelas.ikut_tingkatan ?? { '
     kad: Object.entries(jadual).flatMap(([hari, senarai]) => senarai.map((s, i) => ({ subjek: s, hari, masa: props.kelas.slot?.[i] ?? props.kelas.masa }))),
 })))
 // Bayar ikut subjek: waktu yang ditunjuk ikut tingkatan yang dipilih
-const tingkatan = computed(() => Object.keys(props.kelas.ikut_tingkatan ?? {}))
-const kadSubjek = computed(() => (tingkatan.value.length ? kumpulan.value.find((g) => g.nama === props.form.tingkatan)?.kad : kumpulan.value[0]?.kad) ?? [])
+const tingkatan = computed(() => props.kelas.tahap ?? Object.keys(props.kelas.ikut_tingkatan ?? {}))
+const namaTahap = computed(() => (tingkatan.value[0]?.startsWith('Tahun') ? 'Tahun' : 'Tingkatan'))
+const kadSubjek = computed(() => (props.kelas.ikut_tingkatan ? kumpulan.value.find((g) => g.nama === props.form.tingkatan)?.kad : kumpulan.value[0]?.kad) ?? [])
 const ralatSubjek = computed(() => Object.entries(props.ralat).find(([kunci]) => kunci.startsWith('subjek'))?.[1])
 const penuh = computed(() => props.form.subjek.length >= props.kelas.pilih_subjek)
+
+// Jumlah penuh, sama dengan kiraan pada Index.vue dan server
+const jumlah = computed(() => props.kelas.jumlah
+    + Math.max(0, props.form.subjek.length - 1) * (props.kelas.harga_subjek ?? 0)
+    - (props.form.bayaran === 'lama' ? props.kelas.pendaftaran : 0))
+const minimum = computed(() => Math.ceil(jumlah.value * 50) / 100)
+const baki = computed(() => Math.max(0, Math.round((jumlah.value - (Number(props.form.amaun) || 0)) * 100) / 100))
 </script>
 
 <template>
@@ -73,7 +81,7 @@ const penuh = computed(() => props.form.subjek.length >= props.kelas.pilih_subje
         </fieldset>
 
         <fieldset v-if="tingkatan.length" class="mt-5">
-            <legend class="mb-2.5 text-[1.0625rem] font-bold leading-snug">Anak anda Tingkatan berapa?</legend>
+            <legend class="mb-2.5 text-[1.0625rem] font-bold leading-snug">Anak anda {{ namaTahap }} berapa?</legend>
             <p v-if="ralat.tingkatan" role="alert" tabindex="-1" class="mb-2.5 font-medium text-[#B3243F] outline-none">{{ ralat.tingkatan }}</p>
             <div class="grid grid-cols-2 gap-2.5">
                 <KadPilihan v-for="t in tingkatan" :key="t" v-model="form.tingkatan" nama="tingkatan" :nilai="t">
@@ -116,6 +124,25 @@ const penuh = computed(() => props.form.subjek.length >= props.kelas.pilih_subje
                 </li>
             </ul>
         </section>
+
+        <fieldset class="mt-5">
+            <legend class="mb-2.5 text-[1.0625rem] font-bold leading-snug">Cara bayaran</legend>
+            <div class="grid grid-cols-2 gap-2.5">
+                <KadPilihan v-model="form.cara" nama="cara" nilai="penuh">
+                    <span class="font-bold leading-tight">Bayar penuh<br><span class="text-sm font-medium">RM{{ jumlah }}</span></span>
+                </KadPilihan>
+                <KadPilihan v-model="form.cara" nama="cara" nilai="sebahagian">
+                    <span class="font-bold leading-tight">Bayar sebahagian<br><span class="text-sm font-medium">Dari RM{{ minimum }}</span></span>
+                </KadPilihan>
+            </div>
+            <div v-if="form.cara === 'sebahagian'" class="mt-3">
+                <label for="amaun" class="mb-1.5 block font-semibold">Jumlah dibayar sekarang (RM)</label>
+                <input id="amaun" v-model="form.amaun" type="number" inputmode="decimal" step="0.01" :min="minimum" :max="jumlah" :placeholder="String(minimum)"
+                    :aria-invalid="Boolean(ralat.amaun)" class="kaca squircle [--jejari:18px] h-14 w-full border-0 px-4 text-xl font-bold focus:ring-0" :class="{ 'kaca--ralat': ralat.amaun }">
+                <p v-if="ralat.amaun" role="alert" class="mt-2 font-medium text-[#B3243F]">{{ ralat.amaun }}</p>
+                <p v-else class="mt-2 text-[#51477A]">Baki <strong>RM{{ baki }}</strong> wajib dibayar kemudian dalam akaun anda.</p>
+            </div>
+        </fieldset>
     </div>
 </template>
 
