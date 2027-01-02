@@ -212,4 +212,30 @@ class PeringatanDanPendaftaranTest extends TestCase
             ->has('anak.0.akanDatang', 1)->where('anak.0.akanDatang.0.masa', '9.00am'));
         $this->get('/panel/ujian')->assertRedirect();
     }
+
+    public function test_jenis_pelajar_dan_tapisan_pendaftaran(): void
+    {
+        $this->withoutVite();
+        $asas = ['kelas' => 'Tingkatan 1', 'student_name' => 'A', 'guardian_first_name' => 'B', 'guardian_email' => 'b@example.test', 'guardian_mobile' => '0123456789', 'alamat' => 'X', 'gender' => 'Lelaki', 'umur' => '13', 'guardian_ic' => '850102101234', 'password' => 'rahsia-123', 'status' => 'paid'];
+        $lama = \App\Models\Daftar::create([...$asas, 'harga_kelas' => 160]);
+        $baru = \App\Models\Daftar::create([...$asas, 'harga_kelas' => 190]);
+
+        $this->assertSame(['lama', 'baru'], [$lama->jenisPelajar(), $baru->jenisPelajar()]);
+        $this->actingAs($this->admin())->get('/panel/pendaftaran?status=lama')
+            ->assertInertia(fn ($p) => $p->has('senarai.data', 1)->where('senarai.data.0.jenis', 'lama')->where('jumlah.baru', 1));
+    }
+
+    public function test_ingatkan_jadual_satu_kelas(): void
+    {
+        $this->travelTo('2027-01-04 09:00'); // Isnin
+        $kelas = \App\Models\Kelas::create(['nama' => 'Tingkatan 1', 'harga_pendaftaran' => 30, 'yuran_bulanan' => 80]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post("/panel/kelas/{$kelas->id}/ingatkan")->assertSessionHas('success');
+        $this->post("/panel/kelas/{$kelas->id}/ingatkan")->assertSessionHas('success');
+
+        $p = \App\Models\PeringatanKelas::sole();
+        $this->assertSame('2027-01-09', $p->tarikh->toDateString());
+        $this->assertSame('Bahasa Inggeris, Matematik', $p->topik);
+    }
 }

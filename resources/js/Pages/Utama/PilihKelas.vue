@@ -68,8 +68,8 @@ onBeforeUnmount(() => pemerhati?.disconnect())
                                     <div class="isi">
                                         <h3>{{ k.nama }}</h3>
                                         <p>{{ k.waktu }}</p>
-                                        <div class="harga"><strong><CountUp :to="k.yuran" prefix="RM" :duration="1.1" /><small> sebulan</small></strong><a :href="k.pautan" class="btn daftar" :aria-label="`Daftar ${k.nama}`">Daftar</a></div>
-                                        <p class="pertama">Bayaran pertama RM{{ k.jumlah }}, termasuk buku & modul</p>
+                                        <div class="harga"><strong><CountUp :to="k.yuran" prefix="RM" :duration="1.1" /><small>{{ k.harga_subjek ? ' satu subjek' : ' sebulan' }}</small></strong><a :href="k.pautan" class="btn daftar" :aria-label="`Daftar ${k.nama}`">Daftar</a></div>
+                                        <p class="pertama">Bayaran pertama {{ k.harga_subjek ? 'dari ' : '' }}RM{{ k.jumlah }}, termasuk buku & modul</p>
                                     </div>
                                 </SpotlightCard>
                             </article>

@@ -6,22 +6,30 @@ use App\Http\Controllers\Controller;
 use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\Pelajar;
+use App\Models\PeringatanKelas;
+use App\Services\HantarPeringatan;
+use App\Services\KelasAkanDatang;
+use App\Services\YuranBulanan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /** CRUD senarai kelas. */
 class KelasController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, YuranBulanan $yuran, KelasAkanDatang $akanDatang): Response
     {
+        // Pendaftaran yang yuran bulan ini masih berbaki
+        $berbaki = $yuran->semuaBulanIni()->where('baki', '>', 0)->pluck('daftar_id')->flip();
+
         $cari = trim((string) $request->query('cari', ''));
 
         $semuaGuru = Guru::orderBy('nama')->get(['nama', 'kelas']);
 
         $senarai = Kelas::query()
-            ->with(['pelajars' => fn ($q) => $q->with('daftar:id,guardian_first_name,guardian_mobile')->orderBy('nama')])
+            ->with(['pelajars' => fn ($q) => $q->with('daftar:id,guardian_first_name,guardian_mobile,kelas,harga_kelas')->orderBy('nama')])
             ->when($cari !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('nama', 'like', "%{$cari}%")
                 ->orWhere('tingkatan', 'like', "%{$cari}%")))
@@ -31,11 +39,15 @@ class KelasController extends Controller
             ->through(fn (Kelas $k) => [
                 ...$k->only(['id', 'nama', 'tingkatan', 'harga_pendaftaran', 'yuran_bulanan']),
                 'guru' => $semuaGuru->filter(fn (Guru $g) => in_array($k->nama, $g->kelas ?? [], true))->pluck('nama')->implode(', ') ?: null,
+                'akanDatang' => ($tarikh = $akanDatang->untuk($k->nama)['tarikh'] ?? null)
+                    ? Carbon::parse($tarikh)->locale('ms')->translatedFormat('l, j F') : null,
                 'pelajar' => $k->pelajars->map(fn (Pelajar $p) => [
                     'id' => $p->id,
                     'nama' => $p->nama,
                     'penjaga' => $p->daftar?->guardian_first_name,
                     'telefon' => $p->daftar?->guardian_mobile,
+                    'jenis' => $p->daftar?->jenisPelajar(),
+                    'belumBayar' => $berbaki->has($p->daftar_id),
                 ]),
             ]);
 
@@ -49,6 +61,35 @@ class KelasController extends Controller
                 'tiadaGuru' => Kelas::whereNotIn('nama', $semuaGuru->pluck('kelas')->flatten()->filter()->all())->count(),
             ],
         ]);
+    }
+
+    /** Peringatan jadual: kelas seterusnya ikut jadual, kepada ibu bapa kelas itu. Tekan semula tidak hantar dua kali. */
+    public function ingatkan(Kelas $kelas, KelasAkanDatang $akanDatang, HantarPeringatan $penghantar): RedirectResponse
+    {
+        $seterusnya = $akanDatang->untuk($kelas->nama);
+
+        if (! $seterusnya) {
+            return back()->with('error', 'Kelas ini tiada jadual. Buat peringatan di halaman Peringatan.');
+        }
+
+        $pakej = collect(config('pakej.kelas'))->firstWhere('nama', $kelas->nama);
+        $tarikh = Carbon::parse($seterusnya['tarikh']);
+
+        // Admin sudah buat peringatan untuk tarikh itu: guna yang sama
+        $peringatan = PeringatanKelas::where('kelas', $kelas->nama)->whereDate('tarikh', $tarikh)->first()
+            ?? PeringatanKelas::create([
+                'kelas' => $kelas->nama,
+                'tarikh' => $tarikh->toDateString(),
+                'topik' => implode(', ', $pakej['jadual'][$tarikh->locale('ms')->translatedFormat('l')] ?? [$pakej['subjek']]),
+                'masa' => $pakej['masa'],
+            ]);
+
+        PeringatanKelas::withoutTimestamps(fn () => $peringatan->update(['dihantar_pada' => now()]));
+        $bil = $penghantar->kelas($peringatan);
+
+        return back()->with('success', $bil > 0
+            ? "Peringatan kelas {$peringatan->tarikhPenuh()}: {$bil} mesej sedang dihantar."
+            : "Alert kelas {$peringatan->tarikhPenuh()} sudah keluar. Tiada mesej baru untuk dihantar.");
     }
 
     public function store(Request $request): RedirectResponse

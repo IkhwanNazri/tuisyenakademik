@@ -30,7 +30,8 @@ const bayaranAsal = props.jenis === 'lama' ? 'lama' : 'penuh'
 
 const form = useForm({
     kelas: props.kelasDipilih,
-    subjek: [], // hanya kelas dengan pilih_subjek
+    tingkatan: '', // hanya kelas dengan ikut_tingkatan
+    subjek: [], // hanya kelas dengan pilih_subjek atau harga_subjek
     bayaran: bayaranAsal, // penuh = pelajar baru | lama = tanpa yuran pendaftaran
     student_name: '', mykid: '', tiada_mykid: false, umur: '', gender: '',
     guardian_first_name: props.akaun?.nama ?? '', guardian_mobile: props.akaun?.telefon ?? '',
@@ -40,7 +41,9 @@ const form = useForm({
 
 // ---------- Kelas & bayaran ----------
 const kelas = computed(() => props.senaraiKelas.find((k) => k.nama === form.kelas) ?? null)
-const bayaran = computed(() => (kelas.value?.jumlah ?? 0) - (form.bayaran === 'lama' ? kelas.value?.pendaftaran ?? 0 : 0))
+// jumlah dalam pakej sudah termasuk satu subjek
+const subjekTambahan = computed(() => Math.max(0, form.subjek.length - 1) * (kelas.value?.harga_subjek ?? 0))
+const bayaran = computed(() => (kelas.value?.jumlah ?? 0) + subjekTambahan.value - (form.bayaran === 'lama' ? kelas.value?.pendaftaran ?? 0 : 0))
 
 // ---------- Langkah ----------
 const langkah = ref(1)
@@ -65,6 +68,7 @@ const tunjukKelas = async (sah) => {
 }
 watch(() => form.kelas, () => {
     form.subjek = []
+    form.tingkatan = ''
     form.bayaran = bayaranAsal
 })
 const kembali = () => {
@@ -121,7 +125,7 @@ const pergi = async (sasaran) => {
     if (diSenarai.value && kelas.value) return tunjukKelas(true)
 
     for (let n = 1; n < sasaran; n++) {
-        const jumpa = semakLangkah(n, form, { sudahLogin: props.akaun !== null, passwordMinimum: props.passwordMinimum, pilihSubjek: kelas.value?.pilih_subjek, subjekBebas: kelas.value?.subjek_bebas })
+        const jumpa = semakLangkah(n, form, { sudahLogin: props.akaun !== null, passwordMinimum: props.passwordMinimum, pilihSubjek: kelas.value?.pilih_subjek, subjekBebas: kelas.value?.subjek_bebas, adaTingkatan: Boolean(kelas.value?.ikut_tingkatan) })
 
         if (Object.keys(jumpa).length) {
             ralatSetempat.value = jumpa
@@ -205,7 +209,7 @@ const hantar = () => {
             </div>
         </main>
 
-        <PanelRingkasan
+        <PanelRingkasan :bil-subjek="form.subjek.length"
             class="sticky top-4 hidden h-[calc(100dvh-2rem)] min-h-[760px] lg:flex"
             :kelas="kelas" :nama-pelajar="form.student_name" :bayaran="bayaran" :pelajar-lama="form.bayaran === 'lama'" :putaran="(langkah - 1) * 45" :sesi="sesi"
         />

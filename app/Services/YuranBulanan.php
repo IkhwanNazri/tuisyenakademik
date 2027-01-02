@@ -177,7 +177,7 @@ class YuranBulanan
             'pelajar_id' => $daftar->pelajar?->id,
             'nama' => $daftar->pelajar?->nama ?? $daftar->student_name,
             'kelas' => $kelas,
-            'yuran' => $this->yuranKelas($kelas),
+            'yuran' => $this->yuranKelas($kelas) * $this->bilanganSubjek($kelas, $daftar->subjek),
             'telefon' => $daftar->guardian_mobile,
             'tarikh_daftar' => $pendaftaran->tarikh ?? $pendaftaran->created_at,
             // RM30 pendaftaran sahaja tidak termasuk yuran bulan pertama
@@ -200,6 +200,16 @@ class YuranBulanan
         $pakej = collect([...config('pakej.kelas'), config('pakej.ujian')])->firstWhere('nama', $kelas);
 
         return (float) ($pakej['yuran'] ?? 0);
+    }
+
+    /** Kelas berharga ikut subjek: darab bilangan subjek. Rekod tanpa subjek kekal 2 (RM100, harga asal). */
+    private function bilanganSubjek(string $kelas, ?string $subjek): int
+    {
+        if (! isset(collect(config('pakej.kelas'))->firstWhere('nama', $kelas)['harga_subjek'])) {
+            return 1;
+        }
+
+        return count(array_filter(array_map('trim', explode(',', (string) $subjek)))) ?: 2;
     }
 
     private function yuranPendaftaran(?string $kelas): float

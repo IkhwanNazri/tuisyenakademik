@@ -9,6 +9,7 @@
  * jumlah = bayaran pertama pelajar baru (pendaftaran + modul + yuran bulan pertama)
  * jadual = subjek ikut hari. Mesti sama dengan senarai hari.
  * masa_wasap, nota_yuran = tulisan pada info WhatsApp sahaja
+ * harga_subjek = yuran ikut bilangan subjek dipilih (1 atau lebih), bukan satu harga untuk semua
  * pilih_subjek = bilangan subjek yang ibu bapa pilih daripada jadual. Tiada = ambil semua subjek.
  */
 return [
@@ -71,7 +72,8 @@ return [
         [
             'nama' => 'Tingkatan 4 & 5',
             'subjek' => 'Bahasa Melayu, Bahasa Inggeris, Matematik dan Sejarah',
-            'pendaftaran' => 30, 'modul' => 100, 'yuran' => 100, 'jumlah' => 230,
+            // Bayar ikut subjek dipilih. yuran = RM satu subjek sebulan, jumlah = bayaran pertama untuk 1 subjek
+            'pendaftaran' => 30, 'modul' => 100, 'yuran' => 50, 'jumlah' => 180, 'harga_subjek' => 50,
             'hari' => ['Rabu', 'Sabtu'], 'masa' => '8.00pm - 10.00pm', 'masa_wasap' => '8-10 malam',
             'jadual' => ['Rabu' => ['Sejarah', 'Bahasa Inggeris'], 'Sabtu' => ['Matematik', 'Bahasa Melayu']],
             // Susunan waktu berbeza bagi Tingkatan 4 dan 5. Ikut susunan `slot`.

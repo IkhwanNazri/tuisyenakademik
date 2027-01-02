@@ -32,7 +32,7 @@ const pilih = (a) => {
         <h1 class="text-2xl font-bold leading-[1.35] tracking-tight">Hai, <span class="sorot bg-[#FFD84D] text-[#241A3D]">{{ nama }}</span></h1>
 
         <Transition name="tukar" mode="out-in">
-            <div v-if="semasa" :key="dipilih" class="mt-1.5">
+            <div v-if="semasa" :key="dipilih" data-tour="hero" class="mt-1.5">
                 <p class="text-lg font-semibold leading-[1.45]">
                     <span class="sorot bg-white text-purple-900">{{ namaPendek(semasa.nama) }}</span>
                     {{ kelas ? 'ada kelas' : 'belum ada kelas' }}

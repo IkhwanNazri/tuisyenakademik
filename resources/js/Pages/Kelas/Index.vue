@@ -1,5 +1,7 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
+import { router } from '@inertiajs/vue3'
+import LencanaJenis from '../../Components/LencanaJenis.vue'
 import HalamanCrud from '../../Components/HalamanCrud.vue'
 import Helaian from '../../Components/Helaian.vue'
 import { rm } from '../../composables/format.js'
@@ -25,6 +27,17 @@ const lajur = [
     { kunci: 'harga_pendaftaran', label: 'Pendaftaran' },
     { kunci: 'yuran_bulanan', label: 'Bulanan' },
 ]
+
+// Peringatan jadual (email, notification app, WhatsApp jika diisi) untuk kelas seterusnya
+const menghantar = ref(false)
+const ingatkan = (kelas) => {
+    if (!confirm(`Ingatkan ibu bapa ${kelas.nama} tentang kelas ${kelas.akanDatang}?`)) return
+    router.post(`/panel/kelas/${kelas.id}/ingatkan`, {}, {
+        preserveScroll: true,
+        onStart: () => { menghantar.value = true },
+        onFinish: () => { menghantar.value = false },
+    })
+}
 
 // Senarai pelajar bagi kelas yang ditekan
 const helaian = ref(null)
@@ -60,6 +73,9 @@ const medan = [
             </button>
             <span v-else class="text-gray-500">Belum ada</span>
         </template>
+        <template #tindakan="{ baris }">
+            <button v-if="baris.akanDatang && baris.pelajar.length" type="button" :disabled="menghantar" class="rounded-lg px-2.5 py-2 text-green-700 hover:bg-green-50 disabled:opacity-50 dark:text-green-400 dark:hover:bg-white/5" @click="ingatkan(baris)">Ingatkan jadual</button>
+        </template>
         <template #sel-harga_pendaftaran="{ baris }">{{ rm(baris.harga_pendaftaran) }}</template>
         <template #sel-yuran_bulanan="{ baris }">{{ rm(baris.yuran_bulanan) }}</template>
     </HalamanCrud>
@@ -70,6 +86,10 @@ const medan = [
                 <span class="w-6 shrink-0 tabular-nums text-[#6B6680] dark:text-[#A9A4C0]">{{ i + 1 }}</span>
                 <span class="min-w-0">
                     <span class="block break-words font-medium">{{ p.nama }}</span>
+                    <span class="flex flex-wrap items-center gap-1.5">
+                        <LencanaJenis :jenis="p.jenis" />
+                        <span v-if="p.belumBayar" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Yuran belum bayar</span>
+                    </span>
                     <span v-if="p.penjaga" class="text-sm text-[#6B6680] dark:text-[#A9A4C0]">{{ p.penjaga }}, {{ p.telefon }}</span>
                 </span>
             </li>

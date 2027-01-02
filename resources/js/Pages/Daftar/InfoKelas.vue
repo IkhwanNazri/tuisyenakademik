@@ -16,7 +16,7 @@ defineEmits(['tukar'])
 const harga = computed(() => [
     { label: 'Daftar (sekali)', nilai: props.kelas.pendaftaran },
     { label: 'Buku & modul', nilai: props.kelas.modul },
-    { label: 'Sebulan', nilai: props.kelas.yuran },
+    { label: props.kelas.harga_subjek ? 'Satu subjek sebulan' : 'Sebulan', nilai: props.kelas.yuran },
 ].slice(props.form.bayaran === 'lama' ? 1 : 0)) // pelajar lama tiada yuran daftar
 const subjek = computed(() => Object.values(props.kelas.jadual ?? {}).flat())
 const pilihan = computed(() => props.kelas.pilih_subjek || props.kelas.subjek_bebas)
@@ -25,6 +25,9 @@ const kumpulan = computed(() => Object.entries(props.kelas.ikut_tingkatan ?? { '
     nama,
     kad: Object.entries(jadual).flatMap(([hari, senarai]) => senarai.map((s, i) => ({ subjek: s, hari, masa: props.kelas.slot?.[i] ?? props.kelas.masa }))),
 })))
+// Bayar ikut subjek: waktu yang ditunjuk ikut tingkatan yang dipilih
+const tingkatan = computed(() => Object.keys(props.kelas.ikut_tingkatan ?? {}))
+const kadSubjek = computed(() => (tingkatan.value.length ? kumpulan.value.find((g) => g.nama === props.form.tingkatan)?.kad : kumpulan.value[0]?.kad) ?? [])
 const ralatSubjek = computed(() => Object.entries(props.ralat).find(([kunci]) => kunci.startsWith('subjek'))?.[1])
 const penuh = computed(() => props.form.subjek.length >= props.kelas.pilih_subjek)
 </script>
@@ -69,7 +72,30 @@ const penuh = computed(() => props.form.subjek.length >= props.kelas.pilih_subje
             </div>
         </fieldset>
 
-      <fieldset v-if="pilihan" class="mt-5">
+        <fieldset v-if="tingkatan.length" class="mt-5">
+            <legend class="mb-2.5 text-[1.0625rem] font-bold leading-snug">Anak anda Tingkatan berapa?</legend>
+            <p v-if="ralat.tingkatan" role="alert" tabindex="-1" class="mb-2.5 font-medium text-[#B3243F] outline-none">{{ ralat.tingkatan }}</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <KadPilihan v-for="t in tingkatan" :key="t" v-model="form.tingkatan" nama="tingkatan" :nilai="t">
+                    <span class="text-lg font-bold leading-tight">{{ t }}</span>
+                </KadPilihan>
+            </div>
+        </fieldset>
+
+        <fieldset v-if="kelas.harga_subjek && kadSubjek.length" class="mt-5">
+            <legend class="mb-2.5 text-[1.0625rem] font-bold leading-snug">Pilih subjek (RM{{ kelas.harga_subjek }} sebulan setiap satu)</legend>
+            <p v-if="ralatSubjek" role="alert" tabindex="-1" class="mb-2.5 font-medium text-[#B3243F] outline-none">{{ ralatSubjek }}</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <label v-for="k in kadSubjek" :key="k.subjek" class="pilih squircle [--jejari:20px] relative flex cursor-pointer flex-col p-3.5" :class="{ subjek: form.subjek.includes(k.subjek) }">
+                    <input v-model="form.subjek" type="checkbox" :value="k.subjek" class="absolute right-3 top-3 size-6 rounded-md border-2 border-[#43209C] text-[#43209C] focus:ring-[#43209C]">
+                    <IkonWarna :nama="k.subjek" class="size-9" />
+                    <span class="mt-2 font-bold leading-tight">{{ k.subjek }}</span>
+                    <span class="mt-1 text-sm leading-snug">{{ k.hari }}<br>{{ k.masa }}</span>
+                </label>
+            </div>
+        </fieldset>
+
+      <fieldset v-else-if="pilihan && !kelas.harga_subjek" class="mt-5">
     <legend class="mb-2.5 text-[1.0625rem] font-bold leading-snug">{{ kelas.subjek_bebas ? 'Pilih subjek yang anak nak belajar' : `Pilih ${kelas.pilih_subjek} subjek` }}</legend>
             <p v-if="ralatSubjek" role="alert" tabindex="-1" class="mb-2.5 font-medium text-[#B3243F] outline-none">{{ ralatSubjek }}</p>
             <div class="grid grid-cols-2 gap-2.5">
@@ -99,6 +125,8 @@ const penuh = computed(() => props.form.subjek.length >= props.kelas.pilih_subje
     background: linear-gradient(180deg, #FFF0A3 0%, #FFDF55 46%, #FFCF22 54%, #FFC400 100%);
     box-shadow: inset 0 2px 0 rgba(255, 255, 255, .9), inset 0 -4px 6px rgba(181, 116, 0, .35), 0 10px 18px -10px rgba(190, 125, 0, .8);
 }
+.pilih { background: #fff; box-shadow: inset 0 0 0 2px #D2C7EE; }
+.pilih.subjek { background: linear-gradient(180deg, #FFF0A3 0%, #FFDF55 46%, #FFCF22 54%, #FFC400 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .9), inset 0 -4px 6px rgba(181, 116, 0, .35), 0 10px 18px -10px rgba(190, 125, 0, .8); }
 .harga {
     background: linear-gradient(180deg, #8C63EE 0%, #6A3CD4 46%, #5526C2 54%, #43189F 100%);
     box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -4px 6px rgba(20, 0, 80, .4), 0 10px 18px -10px rgba(45, 16, 120, .85);

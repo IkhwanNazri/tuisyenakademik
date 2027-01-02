@@ -55,11 +55,13 @@ class MesejWasap
             ->implode("\n");
         $nota = isset($kelas['nota_yuran']) ? " ({$kelas['nota_yuran']})" : '';
 
+        $setiap = isset($kelas['harga_subjek']) ? ' setiap subjek' : $nota;
+
         return implode("\n\n", [
             '_*'.self::NAMA_PUSAT." Tg Karang Sel*_",
             'Info Tuisyen Sesi '.config('pakej.sesi')."\n*".mb_strtoupper($kelas['nama']).'*',
             "📌JADUAL\n{$jadual}\n{$kelas['masa_wasap']}",
-            "📌YURAN\na. Pendaftaran : RM{$kelas['pendaftaran']}\nb. Modul/buku : RM{$kelas['modul']}{$nota}\nc. Bulanan : RM{$kelas['yuran']}{$nota}",
+            "📌YURAN\na. Pendaftaran : RM{$kelas['pendaftaran']}\nb. Modul/buku : RM{$kelas['modul']}{$nota}\nc. Bulanan : RM{$kelas['yuran']}{$setiap}",
             "📌LOKASI\n".implode("\n", config('pusat.lokasi')),
             "📌DAFTAR DI SINI\n".route('daftar', ['kelas' => Str::slug($kelas['nama'])]),
             'Terima kasih kerana memilih pusat tuisyen kami untuk anak anda👍🏻',

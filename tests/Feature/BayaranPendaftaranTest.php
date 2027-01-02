@@ -212,16 +212,17 @@ class BayaranPendaftaranTest extends TestCase
     public function test_semua_pelajar_ambil_semua_subjek(): void
     {
         $this->bilDijangka(20000);
-        $this->post('/daftar', $this->borang(['kelas' => 'Tingkatan 4 & 5', 'bayaran' => 'lama']))->assertRedirect('https://bayar.test/BARU1');
+        $this->post('/daftar', $this->borang(['kelas' => 'Tahun 3 & 4', 'bayaran' => 'lama']))->assertRedirect('https://bayar.test/BARU1');
 
         $this->assertNull(Daftar::first()->subjek);
     }
 
     public function test_kelas_dengan_pilih_subjek_mesti_pilih_ikut_bilangan(): void
     {
-        config(['pakej.kelas.5.pilih_subjek' => 2]);
+        // Kelas harga tetap yang minta pilih dua subjek
+        config(['pakej.kelas.5' => [...\Illuminate\Support\Arr::except(config('pakej.kelas.5'), 'harga_subjek'), 'pilih_subjek' => 2, 'jumlah' => 230]]);
         $this->bilDijangka(23000);
-        $borang = $this->borang(['kelas' => 'Tingkatan 4 & 5']);
+        $borang = $this->borang(['kelas' => 'Tingkatan 4 & 5', 'tingkatan' => 'Tingkatan 4']);
 
         $this->post('/daftar', $borang)->assertSessionHasErrors(['subjek' => 'Sila pilih 2 subjek.']);
         $this->post('/daftar', [...$borang, 'subjek' => ['Sejarah']])->assertSessionHasErrors('subjek');
@@ -229,6 +230,18 @@ class BayaranPendaftaranTest extends TestCase
         $this->post('/daftar', [...$borang, 'subjek' => ['Sejarah', 'Matematik']])->assertRedirect('https://bayar.test/BARU1');
 
         $this->assertSame('Sejarah, Matematik', Daftar::first()->subjek);
+    }
+
+    public function test_tingkatan_45_bayar_ikut_subjek(): void
+    {
+        $this->bilDijangka(23000); // 30 daftar + 100 modul + 2 subjek x 50
+        $borang = $this->borang(['kelas' => 'Tingkatan 4 & 5']);
+
+        $this->post('/daftar', $borang)->assertSessionHasErrors(['subjek', 'tingkatan']);
+        $this->post('/daftar', [...$borang, 'tingkatan' => 'Tingkatan 5', 'subjek' => ['Sejarah', 'Matematik']])->assertRedirect('https://bayar.test/BARU1');
+        $this->assertSame('Tingkatan 5', Daftar::first()->tingkatan);
+
+        $this->assertSame('baru', Daftar::first()->jenisPelajar());
     }
 
     public function test_info_kelas_untuk_whatsapp_dan_linknya(): void

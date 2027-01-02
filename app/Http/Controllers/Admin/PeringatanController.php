@@ -139,7 +139,7 @@ class PeringatanController extends Controller
     {
         $status = Hantaran::untuk('kelas', (string) $peringatan->id)->get()->groupBy('daftar_id');
 
-        return $this->penghantar->pelajarKelas($peringatan->kelas)
+        return $this->penghantar->pelajarHadir($peringatan)
             ->map(fn (Pelajar $p) => [
                 'id' => $p->id,
                 'pelajar' => $p->nama,

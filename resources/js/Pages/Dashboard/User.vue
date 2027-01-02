@@ -15,6 +15,7 @@ import PaparDesktop from './IbuBapa/PaparDesktop.vue'
 import { useAlertKelas } from '../../composables/useAlertKelas.js'
 import { useAnakDipilih } from '../../composables/useAnakDipilih.js'
 import { useIsMobile } from '../../composables/useIsMobile.js'
+import { useTutorial } from '../../composables/useTutorial.js'
 
 const props = defineProps({
     anak: { type: Array, required: true }, // [{ daftar_id, pelajar_id, nama, kelas, statusBulanan, yuran, kehadiran }]
@@ -27,6 +28,7 @@ const props = defineProps({
 })
 
 const telefon = useIsMobile()
+useTutorial(telefon)
 
 const { yuranBelum } = useAlertKelas()
 const { dipilih, semasa } = useAnakDipilih(() => props.anak)
@@ -58,4 +60,12 @@ const yuranAnak = computed(() => yuranBelum.value.filter((y) => y.daftar_id === 
 /* Lembaran putih naik menutup hero */
 .lembaran { border-radius: 30px 30px 0 0; background: #F8F5FD; }
 .dark .lembaran { background: #0F0E17; }
+</style>
+
+<style>
+.tutorial-pop.driver-popover { border-radius: 22px; padding: 18px; color: #29233F; font-family: inherit; }
+.tutorial-pop .driver-popover-title { font-family: inherit; font-size: 18px; }
+.tutorial-pop .driver-popover-description { font-family: inherit; font-size: 15px; }
+.tutorial-pop .driver-popover-footer button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #F3EFFA; color: #29233F; font-size: 14px; font-weight: 600; text-shadow: none; }
+.tutorial-pop .driver-popover-footer .driver-popover-next-btn { background: #43209C; color: #fff; }
 </style>

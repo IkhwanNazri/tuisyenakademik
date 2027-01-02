@@ -22,7 +22,7 @@ const gaya = (p) => {
         <div class="mx-auto grid max-w-md grid-cols-5 items-center">
             <component
                 :is="p.href ? Link : 'button'" v-for="p in pautan" :key="p.label"
-                :href="p.href" :type="p.href ? undefined : 'button'" :aria-current="p.href && aktif(p) ? 'page' : undefined"
+                :data-tour="`nav-${p.label}`" :href="p.href" :type="p.href ? undefined : 'button'" :aria-current="p.href && aktif(p) ? 'page' : undefined"
                 class="butang flex flex-col items-center justify-center gap-1 text-xs"
                 :class="gaya(p)"
                 v-on="p.tekan ? { click: p.tekan } : {}"

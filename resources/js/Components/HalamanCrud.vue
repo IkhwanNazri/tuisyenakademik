@@ -58,22 +58,28 @@ const pilihTab = (kunci) => {
 const nilaiKosong = () => Object.fromEntries(props.medan.map((m) => [m.kunci, m.asal ?? '']))
 const form = useForm(nilaiKosong())
 const idEdit = ref(null) // null = mod tambah
-const borang = ref(null)
+const terbuka = ref(false) // true = halaman borang, senarai disorok
 
 const isiBorang = (nilai) => {
     form.clearErrors()
     props.medan.forEach((m) => { form[m.kunci] = nilai[m.kunci] ?? '' })
 }
 
-const mulaEdit = (baris) => {
-    idEdit.value = baris.id
-    isiBorang(baris)
-    borang.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
+const bukaBorang = (id, nilai) => {
+    idEdit.value = id
+    isiBorang(nilai)
+    terbuka.value = true
+    window.scrollTo({ top: 0 })
 }
 
+const mulaTambah = () => bukaBorang(null, nilaiKosong())
+const mulaEdit = (baris) => bukaBorang(baris.id, baris)
+
 const batal = () => {
+    terbuka.value = false
     idEdit.value = null
     isiBorang(nilaiKosong())
+    window.scrollTo({ top: 0 })
 }
 
 // Fail tidak boleh dihantar dengan PUT, jadi guna POST + _method
@@ -118,18 +124,24 @@ const teksButang = computed(() => {
     <AppLayout :title="tajuk">
         <div class="space-y-5 text-[#29233F] dark:text-[#EEEBFA]">
             <!-- RINGKASAN -->
-            <dl class="flex flex-wrap items-baseline gap-x-8 gap-y-2 px-1 text-[13px]">
+            <dl v-show="!terbuka" class="flex flex-wrap items-baseline gap-x-8 gap-y-2 px-1 text-[13px]">
                 <div v-for="r in ringkasan" :key="r.label" class="flex items-baseline gap-2">
                     <dt class="text-[#6B6680] dark:text-[#8F8AA8]">{{ r.label }}</dt>
                     <dd class="text-[16px] font-semibold">{{ r.awalan }}<CountUp :ke="r.nilai" /></dd>
                 </div>
             </dl>
 
-            <slot name="atas" />
+            <div v-show="!terbuka" class="space-y-5">
+                <slot name="atas" />
+            </div>
 
-            <div class="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]">
-                <!-- BORANG TAMBAH / EDIT -->
-                <section ref="borang" :class="kadClass" class="h-fit p-6">
+            <div>
+                <!-- HALAMAN TAMBAH / EDIT -->
+                <section v-if="terbuka" :class="kadClass" class="mx-auto w-full max-w-2xl p-6">
+                    <button type="button" class="-ml-2 mb-3 flex h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-purple-800 hover:bg-[#F3EFFA] dark:text-purple-300 dark:hover:bg-white/5" @click="batal">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+                        Kembali ke senarai
+                    </button>
                     <h3 class="mb-5 text-[16px] font-semibold">{{ idEdit ? 'Edit rekod' : 'Tambah rekod' }}</h3>
 
                     <form class="grid grid-cols-2 gap-4" @submit.prevent="simpan">
@@ -171,7 +183,7 @@ const teksButang = computed(() => {
                                 {{ teksButang }}
                             </button>
                             <button
-                                v-if="idEdit" type="button"
+                                type="button"
                                 class="h-11 rounded-full px-5 text-sm font-medium text-[#6B6680] ring-1 ring-[#E4DCF7] hover:bg-[#F3EFFA] dark:text-[#C9C4DE] dark:ring-white/10 dark:hover:bg-white/5"
                                 @click="batal"
                             >
@@ -181,7 +193,11 @@ const teksButang = computed(() => {
                     </form>
                 </section>
 
-                <div class="min-w-0 space-y-5">
+                <div v-show="!terbuka" class="min-w-0 space-y-5">
+                    <button type="button" class="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-purple-900 px-6 text-sm font-semibold text-white transition hover:bg-purple-800 active:scale-[.98] sm:ml-auto sm:w-auto" @click="mulaTambah">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="size-4" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                        Tambah rekod
+                    </button>
                     <!-- CARIAN & TAB -->
                     <section :class="kadClass" class="p-5">
                         <input v-model="cari" type="search" :placeholder="petunjukCari" :aria-label="petunjukCari" :class="inputClass" />

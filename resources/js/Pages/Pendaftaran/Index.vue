@@ -4,6 +4,7 @@ import { router, usePage } from '@inertiajs/vue3'
 import HalamanCrud from '../../Components/HalamanCrud.vue'
 import SalinInfoKelas from './SalinInfoKelas.vue'
 import LencanaStatus from '../../Components/LencanaStatus.vue'
+import LencanaJenis from '../../Components/LencanaJenis.vue'
 import { rm } from '../../composables/format.js'
 
 // Data datang dari Admin\PendaftaranController@index
@@ -35,6 +36,8 @@ const tab = computed(() => [
     { kunci: 'semua', label: 'Semua', bil: props.jumlah.semua },
     { kunci: 'paid', label: 'Sudah bayar', bil: props.jumlah.paid },
     { kunci: 'belum', label: 'Belum bayar', bil: belumBayar.value },
+    { kunci: 'lama', label: 'Pelajar lama', bil: props.jumlah.lama },
+    { kunci: 'baru', label: 'Pelajar baru', bil: props.jumlah.baru },
 ])
 
 const lajur = [
@@ -96,9 +99,9 @@ const medan = computed(() => [
         </template>
         <template #sel-kelas="{ baris }">
             <p>{{ baris.kelas }}</p>
-            <p class="text-xs text-gray-500">{{ rm(baris.harga_kelas) }}<template v-if="baris.pelajarLama">, tanpa yuran daftar</template></p>
-            <span v-if="baris.pelajarLama" class="inline-block rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Pelajar lama</span>
-            <p v-if="baris.subjek" class="text-xs text-gray-500">{{ baris.subjek }}</p>
+            <p class="text-xs text-gray-500">{{ rm(baris.harga_kelas) }}</p>
+            <LencanaJenis :jenis="baris.jenis" />
+            <p v-if="baris.subjek" class="text-xs text-gray-500">{{ [baris.tingkatan, baris.subjek].filter(Boolean).join(': ') }}</p>
         </template>
         <template #sel-status="{ baris }"><LencanaStatus :status="baris.status" /></template>
         <template #tindakan="{ baris }">

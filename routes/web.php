@@ -117,6 +117,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('banner', Admin\BannerController::class)->only($crud);
         Route::resource('markah', Admin\MarkahController::class)->only($crud);
         Route::resource('ujian', Admin\UjianController::class)->only($crud);
+        Route::post('kelas/{kelas}/ingatkan', [Admin\KelasController::class, 'ingatkan'])->name('kelas.ingatkan');
         Route::post('pelajar/ingatkan', [Admin\PelajarController::class, 'ingatkan'])->name('pelajar.ingatkan');
         Route::post('peringatan/hantar-semua', [Admin\PeringatanController::class, 'hantarSemua'])->name('peringatan.hantar-semua');
         Route::post('peringatan/{peringatan}/hantar', [Admin\PeringatanController::class, 'hantar'])->name('peringatan.hantar');

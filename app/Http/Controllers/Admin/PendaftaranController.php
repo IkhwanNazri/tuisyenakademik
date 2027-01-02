@@ -27,8 +27,6 @@ class PendaftaranController extends Controller
     {
         $cari = trim((string) $request->query('cari', ''));
         $status = $request->query('status', 'semua');
-        // Harga pelajar lama: tanpa yuran pendaftaran
-        $hargaLama = collect(config('pakej.kelas'))->mapWithKeys(fn ($k) => [$k['nama'] => (float) ($k['jumlah'] - $k['pendaftaran'])]);
 
         $senarai = Daftar::query()
             ->when($cari !== '', fn ($q) => $q->where(function ($q) use ($cari) {
@@ -39,18 +37,19 @@ class PendaftaranController extends Controller
                     ->orWhere('mykid', 'like', "%{$cari}%");
             }))
             ->when($status === 'paid', fn ($q) => $q->where('status', 'paid'))
+            ->when(in_array($status, ['lama', 'baru'], true), fn ($q) => $q->jenis($status))
             ->when($status === 'belum', fn ($q) => $q->where(fn ($q) => $q->where('status', '!=', 'paid')->orWhereNull('status')))
             ->latest()
             ->paginate(10)
             ->withQueryString()
             ->through(fn (Daftar $d) => [
                 ...$d->only([
-                    'id', 'student_name', 'mykid', 'gender', 'kelas', 'subjek', 'harga_kelas', 'alamat',
+                    'id', 'student_name', 'mykid', 'gender', 'kelas', 'tingkatan', 'subjek', 'harga_kelas', 'alamat',
                     'guardian_first_name', 'guardian_email', 'guardian_mobile', 'status',
                 ]),
                 // IC akaun ialah yang dipakai untuk login. Ibu bapa mungkin mengisinya sendiri di Profil
                 'guardian_ic' => ($akaun = $d->akaunIbuBapa()) ? $akaun->ic : $d->guardian_ic,
-                'pelajarLama' => (float) $d->harga_kelas === ($hargaLama[$d->kelas] ?? null),
+                'jenis' => $d->jenisPelajar(),
                 'adaAkaun' => Transaction::where('daftar_id', $d->id)
                     ->where('type', 'registration')
                     ->where('status', 'success')
@@ -64,6 +63,8 @@ class PendaftaranController extends Controller
             'jumlah' => [
                 'semua' => Daftar::count(),
                 'paid' => Daftar::where('status', 'paid')->count(),
+                'lama' => Daftar::jenis('lama')->count(),
+                'baru' => Daftar::jenis('baru')->count(),
             ],
             'ujian' => config('pakej.ujian.aktif') ? ['jumlah' => config('pakej.ujian.jumlah'), 'pautan' => $wasap->ujianBayaran()] : null,
             'infoKelas' => collect(config('pakej.kelas'))->map(fn (array $k) => ['nama' => $k['nama'], 'teks' => $wasap->infoKelas($k)]),

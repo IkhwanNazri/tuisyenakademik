@@ -34,7 +34,7 @@ defineEmits(['tukar'])
                     <span class="flex min-h-[7rem] w-full flex-col justify-between py-1 lg:min-h-[6.5rem] [@media(min-width:1024px)_and_(min-height:900px)]:min-h-[9rem]">
                         <span class="flex items-center justify-between gap-1">
                             <IkonWarna :nama="k.nama" class="size-10 shrink-0 lg:size-12" />
-                            <span class="text-xl font-bold leading-none lg:text-2xl">RM{{ jenis === 'lama' ? k.jumlah - k.pendaftaran : k.jumlah }}</span>
+                            <span class="text-xl font-bold leading-none lg:text-2xl"><small v-if="k.harga_subjek" class="mr-1 text-sm font-medium">dari</small>RM{{ jenis === 'lama' ? k.jumlah - k.pendaftaran : k.jumlah }}</span>
                         </span>
                         <span class="mt-3 block lg:mt-2">
                             <span class="block text-[1.0625rem] font-bold leading-tight max-[359px]:text-[.9375rem] lg:text-xl">{{ k.nama }}</span>

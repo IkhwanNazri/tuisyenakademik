@@ -32,6 +32,10 @@ const kehadiran = ref(null)
 const yuran = ref(null)
 const lain = ref(null)
 const isyarat = (nama) => () => window.dispatchEvent(new Event(nama))
+const ulangTutorial = () => {
+    lain.value.tutup()
+    window.dispatchEvent(new Event('mula-tutorial'))
+}
 
 // href = halaman, buka = helaian. perluAnak: disorok jika belum ada anak
 const IKON = [
@@ -55,7 +59,7 @@ const IKON = [
         <nav aria-label="Menu utama" class="grid grid-cols-4 gap-y-1.5">
             <component
                 :is="m.buka ? 'button' : Link" v-for="m in IKON.filter((x) => !x.perluAnak || semasa)" :key="m.label"
-                :href="m.href" :type="m.buka ? 'button' : undefined"
+                :data-tour="m.label" :href="m.href" :type="m.buka ? 'button' : undefined"
                 class="ikon-menu flex flex-col items-center gap-1.5 rounded-2xl py-1.5 text-[13px] font-semibold"
                 v-on="m.buka ? { click: m.buka } : {}"
             >
@@ -84,6 +88,7 @@ const IKON = [
                 <h3 class="mb-2 font-semibold">Kedudukan anak</h3>
                 <SusunAnak :anak="anak" />
             </template>
+            <button type="button" class="mt-4 h-12 w-full rounded-full bg-[#F3EFFA] font-semibold active:scale-[.98] dark:bg-white/10" @click="ulangTutorial">Tunjuk cara guna</button>
             <a href="/daftar" class="mt-4 grid h-12 place-items-center rounded-full bg-purple-900 font-semibold text-white active:scale-[.98] dark:bg-violet-600">Daftar anak lain</a>
         </Helaian>
     </div>

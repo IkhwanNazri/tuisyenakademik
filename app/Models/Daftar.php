@@ -11,7 +11,7 @@ class Daftar extends Model
         // 1.0 Enrollment Information
         
         // 2.0 Student Details
-        'student_name', 'mykid', 'gender' ,'kelas','subjek','jumlah','harga_kelas','alamat','umur',
+        'student_name', 'mykid', 'gender' ,'kelas','tingkatan','subjek','jumlah','harga_kelas','alamat','umur',
         // 3.0 Guardian Info
         'guardian_first_name', 'guardian_ic', 'guardian_email',  'guardian_mobile',
         // 4.0 Spouse Info
@@ -46,5 +46,49 @@ class Daftar extends Model
     public function pelajar(): HasOne
     {
         return $this->hasOne(Pelajar::class, 'daftar_id');
+    }
+
+    /**
+     * Harga yang menandakan pelajar lama atau baru, ikut kelas.
+     * Lama = tanpa yuran pendaftaran (atau pendaftaran sahaja, cara sebelum ini).
+     *
+     * @return array<string, array{lama: float[], baru: float[]}>
+     */
+    public static function hargaIkutJenis(): array
+    {
+        return collect(config('pakej.kelas'))->mapWithKeys(function (array $k) {
+            // Kelas ikut subjek ada satu harga bagi setiap bilangan subjek
+            $bil = isset($k['harga_subjek']) ? count(array_merge(...array_values($k['jadual']))) : 1;
+            $baru = array_map(fn (int $i) => (float) ($k['jumlah'] + $i * ($k['harga_subjek'] ?? 0)), range(0, $bil - 1));
+
+            return [$k['nama'] => [
+                'lama' => $k['pendaftaran'] > 0 ? [...array_map(fn (float $h) => $h - $k['pendaftaran'], $baru), (float) $k['pendaftaran']] : [],
+                'baru' => $baru,
+            ]];
+        })->all();
+    }
+
+    /** 'lama', 'baru', atau null jika harga diubah sendiri oleh admin. */
+    public function jenisPelajar(): ?string
+    {
+        foreach (self::hargaIkutJenis()[$this->kelas] ?? [] as $jenis => $harga) {
+            if (in_array((float) $this->harga_kelas, $harga, true)) {
+                return $jenis;
+            }
+        }
+
+        return null;
+    }
+
+    public function scopeJenis($query, string $jenis)
+    {
+        return $query->where(function ($q) use ($jenis) {
+            $q->whereRaw('1 = 0');
+            foreach (self::hargaIkutJenis() as $kelas => $harga) {
+                if ($harga[$jenis]) {
+                    $q->orWhere(fn ($q) => $q->where('kelas', $kelas)->whereIn('harga_kelas', $harga[$jenis]));
+                }
+            }
+        });
     }
 }

@@ -58,7 +58,8 @@ class DaftarController extends Controller
         $kelas = array_map(fn (array $k) => [
             ...$k,
             // Kelas satu subjek tiada pilihan. Tingkatan 4 & 5 kekal ikut pilih_subjek
-            'subjek_bebas' => config('pakej.pilih_bebas') && ! isset($k['pilih_subjek']) && count(array_merge(...array_values($k['jadual']))) > 1,
+            'subjek_bebas' => isset($k['harga_subjek'])
+                || (config('pakej.pilih_bebas') && ! isset($k['pilih_subjek']) && count(array_merge(...array_values($k['jadual']))) > 1),
         ], config('pakej.kelas'));
 
         return $ujian ? [config('pakej.ujian'), ...$kelas] : $kelas;
@@ -133,7 +134,9 @@ class DaftarController extends Controller
 
             // Pelajar lama tidak bayar yuran pendaftaran: modul dan yuran bulan pertama sahaja
             $pelajarLama = $request->bayaran === 'lama' && ($pakej['pendaftaran'] ?? 0) > 0;
-            $request->merge(['harga_kelas' => $pakej ? $pakej['jumlah'] - ($pelajarLama ? $pakej['pendaftaran'] : 0) : null]);
+            // jumlah dalam pakej sudah termasuk satu subjek
+            $subjekTambahan = max(0, count(array_unique((array) $request->subjek)) - 1) * ($pakej['harga_subjek'] ?? 0);
+            $request->merge(['harga_kelas' => $pakej ? $pakej['jumlah'] + $subjekTambahan - ($pelajarLama ? $pakej['pendaftaran'] : 0) : null]);
 
 
 
@@ -147,6 +150,7 @@ class DaftarController extends Controller
 
                 'kelas' => 'required|string',
                 'harga_kelas' => 'required|numeric|min:0',
+                'tingkatan' => isset($pakej['ikut_tingkatan']) ? ['required', Rule::in(array_keys($pakej['ikut_tingkatan']))] : ['exclude'],
                 'subjek' => $adaSubjek ? ['required', 'array', $subjekBebas ? 'min:1' : 'size:'.$pilihSubjek] : ['exclude'],
                 'subjek.*' => $adaSubjek ? ['distinct', Rule::in(array_merge(...array_values($pakej['jadual'])))] : ['exclude'],
 
@@ -175,6 +179,7 @@ class DaftarController extends Controller
                 // Custom error messages dalam Bahasa Melayu
 
                 'kelas.required' => 'Sila pilih kelas.',
+                'tingkatan.*' => 'Sila pilih Tingkatan 4 atau 5.',
                 'subjek.*' => $mesejSubjek,
                 'subjek.*.*' => $mesejSubjek,
                 'harga_kelas.required' => 'Harga kelas diperlukan.',
@@ -233,6 +238,7 @@ class DaftarController extends Controller
 
                 'kelas' => $request->kelas,
                 'harga_kelas' => $request->harga_kelas,
+                'tingkatan' => isset($pakej['ikut_tingkatan']) ? $request->tingkatan : null,
                 'subjek' => $adaSubjek ? implode(', ', $request->subjek) : null,
 
                 // 2.0 Student Details
