@@ -1,1 +1,0 @@
-import{r as s,j as a,G as i}from"./inertia-B9R84mAo.js";const r="(max-width: 767px)",m=()=>{const e=window.matchMedia(r),n=s(e.matches),t=o=>{n.value=o.matches};return a(()=>e.addEventListener("change",t)),i(()=>e.removeEventListener("change",t)),n};export{m as u};

@@ -44,6 +44,8 @@ class PeringatanController extends Controller
                 'gambar' => $p->pautanBanner(),
                 'masaLengkap' => $p->masaLengkap(),
                 'dihantar' => $p->dihantar_pada?->format('d/m/Y H:i'),
+                'hantar_pada' => $p->hantar_pada?->format('Y-m-d\TH:i'),
+                'dijadualkan' => $p->dihantar_pada ? null : $p->hantar_pada?->format('d/m/Y H:i'),
                 'wasapGroup' => $p->masaLengkap() ? $wasap->peringatanKelas($p) : null,
                 'penerima' => $this->penerima($p, $wasap),
             ]);
@@ -78,7 +80,14 @@ class PeringatanController extends Controller
             $this->padamGambar($peringatan);
         }
 
-        $peringatan->update($data);
+        $peringatan->fill($data);
+
+        // Jadual baru pada masa depan: hantar sekali lagi bila sampai masanya
+        if ($peringatan->isDirty('hantar_pada') && $peringatan->hantar_pada?->isFuture()) {
+            $peringatan->dihantar_pada = null;
+        }
+
+        $peringatan->save();
 
         // Isi berubah = ibu bapa boleh dihantar mesej yang baru
         if ($peringatan->wasChanged()) {
@@ -131,7 +140,7 @@ class PeringatanController extends Controller
 
     private function belumDihantar(): Builder
     {
-        return PeringatanKelas::whereDate('tarikh', '>=', now())->whereNull('dihantar_pada');
+        return PeringatanKelas::whereDate('tarikh', '>=', now())->whereNull('dihantar_pada')->whereNull('hantar_pada');
     }
 
     /** Ibu bapa dalam kelas ini, dengan status email/WhatsApp dan link WhatsApp manual. */
@@ -158,6 +167,7 @@ class PeringatanController extends Controller
             'topik' => ['required', 'string', 'max:120'],
             'tarikh' => ['required', 'date'],
             'nota' => ['nullable', 'string', 'max:200'],
+            'hantar_pada' => ['nullable', 'date'],
             'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
             ...JulatMasa::PERATURAN,
         ], JulatMasa::MESEJ);

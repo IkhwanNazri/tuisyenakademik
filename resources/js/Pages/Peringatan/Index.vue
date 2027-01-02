@@ -37,6 +37,7 @@ const medan = computed(() => [
     { kunci: 'mula', label: 'Masa mula', jenis: 'time', separuh: true },
     { kunci: 'tamat', label: 'Masa tamat', jenis: 'time', separuh: true, bantuan: 'Kosongkan jika ikut jadual biasa kelas.' },
     { kunci: 'nota', label: 'Nota (contoh: Bawa buku latihan)' },
+    { kunci: 'hantar_pada', label: 'Hantar notification pada', jenis: 'datetime-local', bantuan: 'Kosongkan jika mahu tekan Hantar sendiri.' },
     { kunci: 'gambar', label: 'Banner', jenis: 'gambar', bantuan: 'Tidak wajib. Jika kosong, sistem buat banner dengan nama kelas, tarikh dan masa.' },
 ])
 
@@ -98,7 +99,7 @@ const tekanLuar = (e) => {
         <template #sel-tarikh="{ baris }"><p>{{ baris.tarikh }}</p><p class="text-xs" :class="baris.masaLengkap ? 'text-gray-500' : 'font-semibold text-red-600'">{{ baris.masa }}<template v-if="!baris.masaLengkap"> (tiada am/pm, tekan Edit)</template></p></template>
         <template #sel-gambar="{ baris }"><img :src="baris.gambar" alt="" loading="lazy" class="aspect-[1200/630] w-28 min-w-28 rounded-lg object-cover"></template>
         <template #sel-dihantar="{ baris }">
-            <p>{{ baris.dihantar ?? 'Belum' }}</p>
+            <p>{{ baris.dihantar ?? (baris.dijadualkan ? `Dijadualkan ${baris.dijadualkan}` : 'Belum') }}</p>
             <p v-if="semuaHantaran(baris).length" class="text-xs text-gray-500">
                 {{ bil(baris, 'dihantar') }} mesej dihantar<span v-if="bil(baris, 'gagal')" class="font-semibold text-red-600">, {{ bil(baris, 'gagal') }} gagal</span>
             </p>

@@ -10,9 +10,9 @@ class PeringatanKelas extends Model
 {
     protected $table = 'peringatan_kelas';
 
-    protected $fillable = ['kelas', 'topik', 'tarikh', 'masa', 'nota', 'gambar', 'dihantar_pada'];
+    protected $fillable = ['kelas', 'topik', 'tarikh', 'masa', 'nota', 'gambar', 'hantar_pada', 'dihantar_pada'];
 
-    protected $casts = ['tarikh' => 'date', 'dihantar_pada' => 'datetime'];
+    protected $casts = ['tarikh' => 'date', 'dihantar_pada' => 'datetime', 'hantar_pada' => 'datetime'];
 
     protected static function booted(): void
     {

@@ -238,4 +238,18 @@ class PeringatanDanPendaftaranTest extends TestCase
         $this->assertSame('2027-01-09', $p->tarikh->toDateString());
         $this->assertSame('Bahasa Inggeris, Matematik', $p->topik);
     }
+
+    public function test_peringatan_dijadualkan_dihantar_bila_sampai_masa(): void
+    {
+        $this->travelTo('2027-01-04 09:00');
+        $data = ['kelas' => 'Tingkatan 1', 'topik' => 'Bab 1', 'tarikh' => '2027-01-09', 'hantar_pada' => '2027-01-08T20:00'];
+        $this->actingAs($this->admin())->post('/panel/peringatan', $data)->assertSessionHasNoErrors();
+
+        $this->artisan('peringatan:hantar');
+        $this->assertNull(\App\Models\PeringatanKelas::sole()->dihantar_pada);
+
+        $this->travelTo('2027-01-08 20:01');
+        $this->artisan('peringatan:hantar');
+        $this->assertNotNull(\App\Models\PeringatanKelas::sole()->dihantar_pada);
+    }
 }
