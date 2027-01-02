@@ -121,6 +121,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('pelajar/ingatkan', [Admin\PelajarController::class, 'ingatkan'])->name('pelajar.ingatkan');
         Route::post('peringatan/hantar-semua', [Admin\PeringatanController::class, 'hantarSemua'])->name('peringatan.hantar-semua');
         Route::post('peringatan/{peringatan}/hantar', [Admin\PeringatanController::class, 'hantar'])->name('peringatan.hantar');
+        Route::post('peringatan/{peringatan}/ingatkan', [Admin\PeringatanController::class, 'ingatkan'])->name('peringatan.ingatkan');
         Route::resource('peringatan', Admin\PeringatanController::class)->only($crud);
         Route::get('kad-pelajar', Admin\KadPelajarController::class)->name('kad');
         Route::get('imbas-qr', [Admin\KehadiranController::class, 'imbas'])->name('imbas');

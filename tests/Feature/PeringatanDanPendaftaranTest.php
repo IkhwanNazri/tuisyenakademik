@@ -273,5 +273,12 @@ class PeringatanDanPendaftaranTest extends TestCase
         $this->post("/panel/kelas/{$kelas->id}/ingatkan")->assertSessionHas('success');
         $this->assertNotNull(\App\Models\PeringatanKelas::where('topik', 'Bab 2')->sole()->dihantar_pada);
         $this->assertSame(3, $hantaran());
+
+        // Ingatkan: yang sudah dihantar pun dihantar semula
+        $p = \App\Models\PeringatanKelas::where('topik', 'Bab 2')->sole();
+        \App\Models\Hantaran::untuk('kelas', (string) $p->id)->update(['status' => 'dihantar']);
+        $lama = \App\Models\Hantaran::untuk('kelas', (string) $p->id)->max('id');
+        $this->post("/panel/peringatan/{$p->id}/ingatkan")->assertSessionHas('success');
+        $this->assertGreaterThan($lama, \App\Models\Hantaran::untuk('kelas', (string) $p->id)->max('id'));
     }
 }

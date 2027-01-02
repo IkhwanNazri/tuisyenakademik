@@ -60,6 +60,10 @@ const hantarSemua = () => {
     if (confirm(`Hantar ${cara.value} kepada semua ibu bapa kelas ini?\n\n${senarai}`)) pos('/panel/peringatan/hantar-semua')
 }
 
+const ingatkan = (baris) => {
+    if (confirm(`Hantar ${cara.value} kepada ${baris.penerima.length} ibu bapa ${baris.kelas}?\n\n${baris.topik}, ${baris.tarikh}, ${baris.masa}`)) pos(`/panel/peringatan/${baris.id}/ingatkan`)
+}
+
 // Sudah semua dapat = tiada apa untuk dihantar lagi
 const selesai = (baris) => baris.dihantar && !bil(baris, 'gagal')
     && baris.penerima.every((p) => props.saluran.every((s) => p.hantaran.some((h) => h.saluran === s && h.status === 'dihantar')))
@@ -106,6 +110,7 @@ const tekanLuar = (e) => {
         </template>
         <template #tindakan="{ baris }">
             <button v-if="baris.masaLengkap" type="button" class="rounded-lg px-2.5 py-2 text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:bg-white/5" @click="buka(baris)">{{ baris.dihantar ? 'Status' : 'Hantar' }}</button>
+            <button v-if="baris.masaLengkap && baris.penerima.length" type="button" :disabled="menghantar || bil(baris, 'menunggu') > 0" class="rounded-lg px-2.5 py-2 text-amber-700 hover:bg-amber-50 disabled:opacity-50 dark:text-amber-400 dark:hover:bg-white/5" @click="ingatkan(baris)">Ingatkan</button>
         </template>
     </HalamanCrud>
 

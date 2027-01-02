@@ -124,6 +124,19 @@ class PeringatanController extends Controller
         return back()->with('success', $this->ayat($this->lancar($peringatan)));
     }
 
+    /** Ingatkan sekali lagi: semua ibu bapa kelas itu dapat semula, termasuk yang sudah menerima. */
+    public function ingatkan(PeringatanKelas $peringatan): RedirectResponse
+    {
+        if (! $peringatan->masaLengkap()) {
+            return back()->with('error', 'Masa kelas tiada am/pm. Tekan Edit dan isi masa dahulu.');
+        }
+
+        // Yang sedang dihantar dibiarkan, supaya tekan dua kali tidak menghantar dua kali
+        Hantaran::untuk('kelas', (string) $peringatan->id)->where('status', '!=', Hantaran::MENUNGGU)->delete();
+
+        return back()->with('success', $this->ayat($this->lancar($peringatan)));
+    }
+
     /** Semua peringatan akan datang yang belum dihantar, sekali tekan. */
     public function hantarSemua(): RedirectResponse
     {
